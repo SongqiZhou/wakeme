@@ -8,11 +8,11 @@
 
 <br />
 
-**English** · [简体中文](README_CN.md)
+**English** · [简体中文](README_CN.md) · [📖 User Guide](docs/USER_GUIDE.md) · [📖 中文用户手册](docs/USER_GUIDE_CN.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-10B981.svg?style=flat-square)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-06B6D4.svg?style=flat-square)](pyproject.toml)
-[![MCP Ready](https://img.shields.io/badge/MCP-Native%20Server-8B5CF6.svg?style=flat-square)](#-mcp-integration-claude-code--cursor--openclaw)
+[![MCP Ready](https://img.shields.io/badge/MCP-Native%20Server-8B5CF6.svg?style=flat-square)](#-mcp-integration--openaimcpfs-sandbox-support)
 [![Local First](https://img.shields.io/badge/Privacy-Local--First%20%26%20BYOK-F59E0B.svg?style=flat-square)](#-security--privacy)
 
 <h3>Tell it what to watch in plain English.<br />It prowls the web 24/7 — and only wakes you up when something actually matters.</h3>
@@ -55,6 +55,8 @@ Traditional RSS feeds, page-diff SaaS tools, and brittle web scrapers drown you 
 
 ## 30-Second Quickstart
 
+> 📖 **New to terminals or want a step-by-step walkthrough?** Read the **[Complete User Guide (EN)](docs/USER_GUIDE.md)** / **[保姆级中文用户手册](docs/USER_GUIDE_CN.md)**.
+
 ```bash
 git clone https://github.com/SongqiZhou/wakeme.git
 cd wakeme
@@ -65,11 +67,11 @@ pip install -e .
 
 Open the [`launchers/`](launchers) folder and double-click the file for your system. The first run installs WakeMe (Python 3.10+ required), then your browser opens the dashboard; **⚙ Settings** does the rest.
 
-| System | Double-click |
+| System | Double-click / Launch |
 | :--- | :--- |
-| macOS | `launchers/start_wakeme.command` (first time: right-click → Open) |
-| Windows | `launchers/start_wakeme.bat` |
-| Linux | `launchers/start_wakeme.sh` (allow it to run as a program) |
+| macOS | `launchers/start_wakeme.command` *(if downloaded as ZIP and blocked by Gatekeeper: System Settings → Privacy & Security → Open Anyway, or run `bash launchers/start_wakeme.sh`)* |
+| Windows | `launchers/start_wakeme.bat` *(if SmartScreen appears: More info → Run anyway)* |
+| Linux | `launchers/start_wakeme.sh` *(allow executing as program, or run `bash launchers/start_wakeme.sh`)* |
 
 ### 1. Say hello, then let the wizard set you up
 

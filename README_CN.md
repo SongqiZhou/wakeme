@@ -8,11 +8,11 @@
 
 <br />
 
-[English](README.md) · **简体中文**
+[English](README.md) · **简体中文** · [📖 保姆级中文用户手册](docs/USER_GUIDE_CN.md) · [📖 User Guide (EN)](docs/USER_GUIDE.md)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-10B981.svg?style=flat-square)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-06B6D4.svg?style=flat-square)](pyproject.toml)
-[![MCP Ready](https://img.shields.io/badge/MCP-原生接入-8B5CF6.svg?style=flat-square)](#-mcp-接入claude-code--cursor--openclaw)
+[![MCP Ready](https://img.shields.io/badge/MCP-原生接入-8B5CF6.svg?style=flat-square)](#-mcp-接入与-openaimcpfs-沙盒原生兼容)
 [![Local First](https://img.shields.io/badge/隐私安全-本地优先%20%26%20自带Key-F59E0B.svg?style=flat-square)](#-安全与隐私设计)
 
 <h3>说一句人话，7×24 小时帮你盯紧全网动态。<br />过滤 95% 噪音，只在真正发生重要变化时叫醒你。</h3>
@@ -55,6 +55,8 @@
 
 ## 30 秒快速上手
 
+> 📖 **不会用命令行、想一步步跟着点？** 直接看 **[保姆级中文用户手册](docs/USER_GUIDE_CN.md)** · **[English User Guide](docs/USER_GUIDE.md)**。
+
 ```bash
 git clone https://github.com/SongqiZhou/wakeme.git
 cd wakeme
@@ -65,11 +67,11 @@ pip install -e .
 
 打开 [`launchers/`](launchers) 文件夹，双击对应系统的文件。首次运行会自动安装 WakeMe（需要 Python 3.10+），随后浏览器自动打开控制台，其余的在 **⚙ 设置** 里点选完成。
 
-| 系统 | 双击 |
+| 系统 | 双击 / 启动方式 |
 | :--- | :--- |
-| macOS | `launchers/start_wakeme.command`（首次请右键 → 打开） |
-| Windows | `launchers/start_wakeme.bat` |
-| Linux | `launchers/start_wakeme.sh`（需允许作为程序执行） |
+| macOS | `launchers/start_wakeme.command` *（若通过浏览器下载 ZIP 被系统拦截：系统设置 → 隐私与安全性 → 仍要打开；或在终端运行 `bash launchers/start_wakeme.sh` 免弹窗）* |
+| Windows | `launchers/start_wakeme.bat` *（若出现蓝屏保护提示：更多信息 → 仍要运行）* |
+| Linux | `launchers/start_wakeme.sh` *（右键属性允许作为程序执行，或运行 `bash launchers/start_wakeme.sh`）* |
 
 ### 1. 先打个招呼，再让向导帮你配好
 
