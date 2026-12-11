@@ -31,13 +31,13 @@ WakeMe only requires **Python 3.10 or newer** (no Docker, no Node.js build step)
 ## 2. Download WakeMe
 
 ### Option A: No Git Needed (Download ZIP)
-1. Visit https://github.com/SongqiZhou/wakeme
+1. Visit https://github.com/SongqiZhou/WakeMe
 2. Click the green **`<> Code`** button → **`Download ZIP`**
 3. Unzip the archive into a folder you like (e.g. `Documents/wakeme`).
 
 ### Option B: With Git (Recommended — avoids macOS ZIP quarantine warnings)
 ```bash
-git clone https://github.com/SongqiZhou/wakeme.git
+git clone https://github.com/SongqiZhou/WakeMe.git
 cd wakeme
 ```
 

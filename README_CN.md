@@ -58,7 +58,7 @@
 > 📖 **不会用命令行、想一步步跟着点？** 直接看 **[保姆级中文用户手册](docs/USER_GUIDE_CN.md)** · **[English User Guide](docs/USER_GUIDE.md)**。
 
 ```bash
-git clone https://github.com/SongqiZhou/wakeme.git
+git clone https://github.com/SongqiZhou/WakeMe.git
 cd wakeme
 pip install -e .
 ```

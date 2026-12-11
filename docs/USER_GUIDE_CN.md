@@ -32,13 +32,13 @@ WakeMe 运行只需要 **Python 3.10 或更高版本**（无需安装 Docker，�
 ## 2. 下载 WakeMe 到本地电脑
 
 ### 方式 A：不会用 Git（推荐新手，纯鼠标操作）
-1. 打开 GitHub 仓库页面：https://github.com/SongqiZhou/wakeme
+1. 打开 GitHub 仓库页面：https://github.com/SongqiZhou/WakeMe
 2. 点击页面右上角绿色的 **`<> Code`** 按钮 → 选择 **`Download ZIP`**；
 3. 将下载好的压缩包解压到你常用的目录（例如桌面或文档里的 `wakeme` 文件夹）。
 
 ### 方式 B：会用 Git（推荐，macOS 不会弹安全警告）
 ```bash
-git clone https://github.com/SongqiZhou/wakeme.git
+git clone https://github.com/SongqiZhou/WakeMe.git
 cd wakeme
 ```
 

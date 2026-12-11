@@ -58,7 +58,7 @@ Traditional RSS feeds, page-diff SaaS tools, and brittle web scrapers drown you 
 > 📖 **New to terminals or want a step-by-step walkthrough?** Read the **[Complete User Guide (EN)](docs/USER_GUIDE.md)** / **[保姆级中文用户手册](docs/USER_GUIDE_CN.md)**.
 
 ```bash
-git clone https://github.com/SongqiZhou/wakeme.git
+git clone https://github.com/SongqiZhou/WakeMe.git
 cd wakeme
 pip install -e .
 ```

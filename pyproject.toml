@@ -38,9 +38,9 @@ dev = [
 wakeme = "wakeme.cli:app"
 
 [project.urls]
-Homepage = "https://github.com/SongqiZhou/wakeme"
-Repository = "https://github.com/SongqiZhou/wakeme"
-Issues = "https://github.com/SongqiZhou/wakeme/issues"
+Homepage = "https://github.com/SongqiZhou/WakeMe"
+Repository = "https://github.com/SongqiZhou/WakeMe"
+Issues = "https://github.com/SongqiZhou/WakeMe/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
