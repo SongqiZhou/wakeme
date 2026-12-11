@@ -85,7 +85,6 @@ ENV_OVERRIDES: dict[str, str] = {
     "NTFY_SERVER": "channels.ntfy_server",
     "NTFY_TOKEN": "channels.ntfy_token",
     "BARK_URL": "channels.bark_url",
-    "SERVERCHAN_SENDKEY": "channels.serverchan_sendkey",
     # Sources
     "X_BEARER_TOKEN": "x.bearer_token",
     "WAKEME_X_RSS_BASE": "x.rss_base_url",
@@ -116,7 +115,6 @@ SECRET_KEYS = {
     "ntfy_topic",
     "ntfy_token",
     "bark_url",
-    "serverchan_sendkey",
     "bearer_token",
 }
 
@@ -270,8 +268,8 @@ _CHANNEL_OF_FIELD = {
     name: "webhook" if name.startswith("generic_") else name.split("_", 1)[0] for name in _CHANNEL_SECRETS
 }
 #: Channels with an on/off switch in the Settings Center (the terminal has none).
-TOGGLEABLE_CHANNELS = ("desktop", "ntfy", "bark", "serverchan", "feishu", "dingtalk", "telegram", "slack", "discord",
-                       "webhook", "markdown")
+TOGGLEABLE_CHANNELS = ("desktop", "ntfy", "bark", "feishu", "dingtalk", "telegram", "slack", "discord", "webhook",
+                       "markdown")
 _MAX_VALUE_CHARS = 4096
 
 
@@ -326,7 +324,6 @@ class SettingsPatch(BaseModel):
     ntfy_server: str | None = None
     ntfy_token: str | None = None
     bark_url: str | None = None
-    serverchan_sendkey: str | None = None
     markdown_dir: str | None = None
     channel_toggles: dict[str, StrictBool] = Field(default_factory=dict)
     # Sources
@@ -388,13 +385,6 @@ class SettingsPatch(BaseModel):
     def _topic(cls, value: str | None) -> str | None:
         if value and not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", value):
             raise ValueError("must be just the topic name — letters, digits, - and _ only, e.g. wakeme-mysecret99")
-        return value
-
-    @field_validator("serverchan_sendkey")
-    @classmethod
-    def _sendkey(cls, value: str | None) -> str | None:
-        if value and not re.fullmatch(r"[A-Za-z0-9_-]+", value):
-            raise ValueError("must be just the SendKey, e.g. SCT… or sctp…")
         return value
 
     @field_validator("bark_url")

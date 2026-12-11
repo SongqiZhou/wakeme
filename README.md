@@ -49,7 +49,7 @@ Traditional RSS feeds, page-diff SaaS tools, and brittle web scrapers drown you 
 | **Multi-Source Fetchers** | Web HTML (boilerplate stripped), GitHub Releases/Tags, Hacker News, Reddit JSON, X (Twitter) accounts, RSS/Atom, Local Files | `0` |
 | **L1 Structural Diff Gate** | Normalizes dynamic timestamps, relative times, CSRF hashes & whitespace; extracts price/version/count signals | `0` (~95% filtered) |
 | **L2 Intelligence Judge** | OpenAI / Claude / DeepSeek / Ollama (BYOK) or Offline Heuristic evaluates diff vs. your intent → structured JSON | Only on real deltas |
-| **Delivery & Control Plane** | Desktop pop-ups, ntfy, Bark, WeChat (ServerChan), Feishu (Lark), DingTalk, Slack, Discord, Telegram, Generic Webhook, Rich Terminal, Markdown Digests, Web UI, MCP | `0` |
+| **Delivery & Control Plane** | Desktop pop-ups, ntfy, Bark, Feishu (Lark), DingTalk, Slack, Discord, Telegram, Generic Webhook, Rich Terminal, Markdown Digests, Web UI, MCP | `0` |
 
 ---
 
@@ -170,8 +170,8 @@ wakeme import examples/watches.example.yaml
 - **⚙ Settings** configures everything without a terminal; changes are saved to `~/.wakeme/config.yaml` (mode `600`, previous version kept as `.bak`) and apply to the dashboard immediately, no restart (a separately running `wakeme daemon` reads them when it starts):
   - **💻 Local AI CLIs** — see which of the 10 CLIs are installed and logged in. Missing one? **Install** sets it up with live progress, no terminal needed (npm-based CLIs need [Node.js](https://nodejs.org/)). Claude Code, Codex and Kimi log in right from the page (official sign-in link + device code); Gemini, Qwen Code, iFlow, CodeBuddy, OpenCode and Grok show step-by-step instructions.
   - **🌐 LLM API Keys** — paste a key for any of the 14 presets, pick a model, **Test Brain**, **Save & Activate**.
-  - **🔔 Wake-Up Channels & Sources** — the easiest first: desktop pop-ups, ntfy, Bark, WeChat, then Feishu, DingTalk, Telegram, Slack, Discord, webhook and Markdown. Each has an **on/off switch**, short setup steps and **Send Test**. Switching a channel off keeps its saved address and keys. New watches use every channel you set up; existing watches keep theirs. X (Twitter) access is set up here too.
-- **EN | 中文** and **light / dark theme** toggles (light by default, remembered per browser). All API data is rendered as text, never HTML.
+  - **🔔 Wake-Up Channels & Sources** — the easiest first: desktop pop-ups, ntfy and Bark, then Feishu, DingTalk, Telegram, Slack, Discord, webhook and Markdown. Each has an **on/off switch**, short setup steps and **Send Test**. Switching a channel off keeps its saved address and keys. New watches use every channel you set up; existing watches keep theirs. X (Twitter) access is set up here too.
+- **EN | 中文** and **light / dark theme** toggles (English and light by default, remembered per browser). All API data is rendered as text, never HTML.
 
 ---
 
@@ -214,7 +214,6 @@ Local CLIs only run when you pick one explicitly (`--provider`, `WAKEME_LLM_PROV
 export WAKEME_DESKTOP=1                                   # pop-ups on this computer, nothing else to set up
 export NTFY_TOPIC="wakeme-mysecret99"                     # ntfy app for iPhone / Android, no account
 export BARK_URL="https://api.day.app/your-key"            # Bark app for iPhone
-export SERVERCHAN_SENDKEY="SCT..."                        # WeChat via ServerChan
 
 # Team chat
 export FEISHU_WEBHOOK_URL="https://open.feishu.cn/open-apis/bot/v2/hook/..."
@@ -272,7 +271,7 @@ Agents that prefer the shell can read [`SKILL.md`](SKILL.md) and call `wakeme te
 | Native MCP server for AI agents | No | No | **Built-in (`wakeme mcp`)** |
 | Guided onboarding | No | No | **Wizard + 5 templates + one-click demo** |
 | Follow-up questions about an alert | No | DIY | **Built-in chat** |
-| Desktop / ntfy / Bark / WeChat / Feishu / DingTalk / Slack / Discord / Telegram | Extra glue | DIY | **Out of the box** |
+| Desktop / ntfy / Bark / Feishu / DingTalk / Slack / Discord / Telegram | Extra glue | DIY | **Out of the box** |
 
 ---
 

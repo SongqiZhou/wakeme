@@ -132,7 +132,7 @@ _STOPWORDS = {
     "minutes", "minute", "hours", "hour", "daily", "weekly", "day", "days", "times", "time",
     "please", "also", "there", "they", "them", "their", "have", "has", "will", "would", "should",
     "feishu", "lark", "slack", "telegram", "discord", "dingtalk", "markdown", "console", "webhook",
-    "ntfy", "serverchan", "twitter", "tweet", "tweets",
+    "ntfy", "twitter", "tweet", "tweets",
     "http", "https", "www", "com", "github", "competitor", "competitors", "important", "matters",
     "goes", "gets", "get", "post", "posts", "posted", "like", "just", "over", "under", "more", "less",
     "stories", "story", "points", "pts", "items", "item", "news", "hacker", "updates", "stuff",

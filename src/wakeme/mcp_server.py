@@ -53,7 +53,7 @@ TOOLS: list[dict[str, Any]] = [
                 "urls": {"type": "array", "items": {"type": "string"}, "description": "Extra target URLs."},
                 "interval": {"type": "string", "description": "Polling interval, e.g. 30m, 2h, 1d."},
                 "channels": {"type": "array", "items": {"type": "string"},
-                             "description": "console, markdown, desktop, ntfy, bark, serverchan, feishu, dingtalk, slack, "
+                             "description": "console, markdown, desktop, ntfy, bark, feishu, dingtalk, slack, "
                                             "telegram, discord, webhook"},
                 "name": {"type": "string"},
                 "min_urgency": {"type": "string", "enum": ["low", "medium", "high", "critical"]},

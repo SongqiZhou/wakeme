@@ -208,7 +208,7 @@ QUICKSTART: tuple[tuple[str, str], ...] = (
     ("wakeme init", "30-second setup wizard: brain, wake-up channel, starter watch"),
     ("wakeme demo", "3-step offline demo — no API key needed"),
     ("wakeme ui", "Radar web dashboard with a one-click demo"),
-    ('wakeme add "盯紧 github://openai/codex 发新版本叫醒我"', "deploy a watch in plain English / 中文"),
+    ('wakeme add "Watch github://openai/codex for new releases every 30m"', "deploy a watch in plain English"),
 )
 
 
@@ -253,7 +253,7 @@ def _welcome(state: State) -> None:
         Group(
             Text.assemble(("🔔 WakeMe", "bold bright_white"), (" · Only wakes you up when it matters", "bold"),
                           (f"   v{__version__}", "dim")),
-            Text("Tell it what to watch in plain English (or 中文). It prowls the web 24/7 and stays quiet "
+            Text("Tell it what to watch in plain English. It prowls the web 24/7 and stays quiet "
                  "until something actually matters.", style="dim"),
             Text(""),
             info,
@@ -315,7 +315,6 @@ CHANNEL_ENV_HINT = {
     "webhook": "WAKEME_WEBHOOK_URL",
     "ntfy": "NTFY_TOPIC",
     "bark": "BARK_URL",
-    "serverchan": "SERVERCHAN_SENDKEY",
 }
 
 

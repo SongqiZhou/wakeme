@@ -158,7 +158,6 @@ ALL_SECRETS = {
         "ntfy_server": "https://ntfy.example.com",
         "ntfy_token": "tk_TOPSECRET-11",
         "bark_url": "https://api.day.app/TOPSECRET-12",
-        "serverchan_sendkey": "SCT123TOPSECRET-13",
     },
     "x": {"x_bearer_token": "AAAA-TOPSECRET-14-BBBB", "x_rss_base_url": "https://rsshub.example.com?key=TOPSECRET-15"},
 }
@@ -169,8 +168,8 @@ def test_settings_lists_everything_unconfigured(web_app: WakeMeWebApp, config_pa
     data = call(web_app, "GET", "/api/settings").json()
     assert [p["name"] for p in data["llm_presets"]] == list(API_PRESETS) and len(data["llm_presets"]) == 14
     assert [c["name"] for c in data["cli_backends"]] == list(CLI_AUTH_SPECS) and len(data["cli_backends"]) == 10
-    assert list(data["channels"]) == ["desktop", "ntfy", "bark", "serverchan", "feishu", "dingtalk", "telegram",
-                                      "slack", "discord", "webhook", "markdown"]  # easiest first
+    assert list(data["channels"]) == ["desktop", "ntfy", "bark", "feishu", "dingtalk", "telegram", "slack",
+                                      "discord", "webhook", "markdown"]  # easiest first
     assert data["sources"] == {"x": {"configured": False, "backend": None, "masked": None, "rss_base_url": None}}
     active = data["active"]
     assert active["mode"] == "heuristic" and active["provider"] == "none"
@@ -1129,6 +1128,8 @@ def test_launcher_files() -> None:
     for name in ("start_wakeme.sh", "start_wakeme.bat"):
         text = (LAUNCHERS / name).read_text(encoding="utf-8")
         assert "wakeme ui --open" in text and "http://127.0.0.1:" in text and "8765" in text
+    for path in LAUNCHERS.iterdir():  # installation speaks English only
+        assert not re.search(r"[\u3000-\u9fff\uff00-\uffef]", path.read_text(encoding="utf-8")), path.name
 
 
 @posix_only
@@ -1141,7 +1142,8 @@ def test_launcher_explains_a_missing_python(tmp_path: Path, sandbox: Path) -> No
                       encoding="utf-8")
     (tmp_path / "bin" / "dirname").symlink_to("/usr/bin/dirname")
     result = subprocess.run(["/bin/bash", str(script)], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=30)
-    assert result.returncode == 1 and "https://www.python.org/downloads/" in result.stderr and "未找到" in result.stderr
+    assert result.returncode == 1 and "https://www.python.org/downloads/" in result.stderr and result.stderr.count("\n") <= 2
+    assert not re.search(r"[\u3000-\u9fff]", result.stdout + result.stderr)
 
 
 def test_ui_open_flag(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

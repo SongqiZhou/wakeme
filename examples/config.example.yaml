@@ -142,9 +142,6 @@ channels:
   # Bark: iPhone (env: BARK_URL). Copy the test URL the app shows.
   # bark_url: https://api.day.app/your-key
 
-  # WeChat 微信 via ServerChan Server酱 (env: SERVERCHAN_SENDKEY). SCT... and sctp... keys both work.
-  # serverchan_sendkey: SCT...
-
   # Switched-off channels stay silent but keep their settings (the on/off switches in ⚙ Settings).
   # disabled_channels: [slack, telegram]
 

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import stat
 from pathlib import Path
 from typing import Any
@@ -49,10 +50,11 @@ def test_bare_wakeme_shows_welcome_card_without_side_effects(home: Path) -> None
     assert result.exit_code == 0, result.output
     out = result.output
     assert "🔔 WakeMe · Only wakes you up when it matters" in out
-    for command in ("wakeme init", "wakeme demo", "wakeme ui", 'wakeme add "盯紧 github://openai/codex 发新版本叫醒我"'):
+    for command in ("wakeme init", "wakeme demo", "wakeme ui",
+                    'wakeme add "Watch github://openai/codex for new releases every 30m"'):
         assert command in out, command
     assert "Heuristic" in out and "not set up yet" in out
-    assert "Usage:" not in out
+    assert "Usage:" not in out and not re.search(r"[一-鿿]", out)
     assert not home.exists()  # saying hello never creates a config dir or database
 
 

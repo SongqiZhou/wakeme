@@ -36,7 +36,7 @@ __all__ = [
 log = logging.getLogger(__name__)
 
 KNOWN_CHANNELS = ("console", "markdown", "feishu", "dingtalk", "slack", "telegram", "discord", "webhook",
-                  "desktop", "ntfy", "bark", "serverchan")
+                  "desktop", "ntfy", "bark")
 
 CHANNEL_HINTS: dict[str, list[str]] = {
     "feishu": ["飞书", "feishu", "lark"],
@@ -49,7 +49,6 @@ CHANNEL_HINTS: dict[str, list[str]] = {
     "desktop": ["desktop notification", "desktop notifications", "桌面通知", "桌面弹窗", "桌面提醒"],
     "ntfy": ["ntfy"],
     "bark": ["via bark", "on bark", "to bark", "bark 推送", "bark推送", "发bark", "用bark", "发 bark", "用 bark"],
-    "serverchan": ["serverchan", "server酱", "server 酱", "微信推送", "微信通知", "推送到微信", "发微信", "发到微信"],
 }
 
 _SCHEME_URL_RE = re.compile(
@@ -370,8 +369,7 @@ Return ONE JSON object with keys:
 {"name": short title (<= 48 chars, same language as the request),
  "urls": [targets], "source_type": "web|rss|github_releases|hackernews|reddit|local|x",
  "interval_seconds": int (>= 60), "channels": subset of
- ["console","markdown","feishu","dingtalk","slack","telegram","discord","webhook","desktop","ntfy","bark",
- "serverchan"],
+ ["console","markdown","feishu","dingtalk","slack","telegram","discord","webhook","desktop","ntfy","bark"],
  "tags": [<= 5 short lowercase tags], "keywords": [<= 10 trigger keywords that indicate relevance],
  "min_urgency": "low|medium|high|critical"}
 Targets may use shorthands: github://owner/repo (releases), hn://top, hn://new,

@@ -367,7 +367,6 @@ def _channels_json(config: AppConfig) -> dict[str, Any]:
         "ntfy": {"masked": mask_secret(c.ntfy_topic), "server": public_url(c.ntfy_server),
                  "token_set": bool(c.ntfy_token)},
         "bark": {"masked": mask_secret(c.bark_url)},
-        "serverchan": {"masked": mask_secret(c.serverchan_sendkey)},
         "feishu": {"masked": mask_secret(c.feishu_webhook_url), "secret_set": bool(c.feishu_secret)},
         "dingtalk": {"masked": mask_secret(c.dingtalk_webhook_url), "secret_set": bool(c.dingtalk_secret)},
         "telegram": {"masked": mask_secret(c.telegram_bot_token), "chat_id_set": bool(c.telegram_chat_id)},

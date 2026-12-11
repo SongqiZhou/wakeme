@@ -1,4 +1,4 @@
-"""Desktop, ntfy, Bark and ServerChan notifications, and the on/off switch of every channel."""
+"""Desktop, ntfy and Bark notifications, and the on/off switch of every channel."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ from wakeme.config import SettingsError, apply_settings_patch, load_config, reda
 from wakeme.models import AppConfig, ChannelConfig, IntelReport, Urgency, WatchSpec
 from wakeme.notifiers import NotifierDispatcher, desktop
 from wakeme.notifiers.desktop import DesktopNotifier, applescript_string, build_desktop_command
-from wakeme.notifiers.webhook import NotifyError, WebhookNotifier, bark_endpoint, serverchan_endpoint
+from wakeme.notifiers.webhook import NotifyError, WebhookNotifier, bark_endpoint
 from wakeme.planner import extract_channels
 from wakeme.web.app import WakeMeWebApp, create_app
 
@@ -91,31 +91,11 @@ def test_bark_accepts_the_example_links_of_the_app(pasted: str, endpoint: str) -
     assert bark_endpoint(pasted) == endpoint
 
 
-# ======================================================================= ServerChan
-@pytest.mark.parametrize(("key", "url"), [
-    ("SCT123abc", "https://sctapi.ftqq.com/SCT123abc.send"),
-    ("sctp456tXyZ", "https://456.push.ft07.com/send/sctp456tXyZ.send"),
-])
-def test_serverchan_endpoint(key: str, url: str) -> None:
-    status, [request] = deliver(ChannelConfig(serverchan_sendkey=key), "serverchan", httpx.Response(200, json={"code": 0}))
-    body = json.loads(request.content)
-    assert status == "ok" and str(request.url) == url
-    assert len(body["title"]) <= 32 and "Price cut" in body["desp"] and "https://acme.example/pricing" in body["desp"]
-
-
-def test_serverchan_key_cannot_choose_the_host() -> None:
-    for key in ("sctp1t@evil.example/x", "../x", "SCT?x"):
-        with pytest.raises(NotifyError):
-            serverchan_endpoint(key)
-
-
 # ======================================================================= errors
 @pytest.mark.parametrize(("channels", "channel", "answer", "secret"), [
     ({"ntfy_topic": "SECRETTOPIC"}, "ntfy", httpx.Response(403, text="no access to SECRETTOPIC"), "SECRETTOPIC"),
     ({"bark_url": "https://api.day.app/SECRETKEY"}, "bark",
      httpx.Response(200, json={"code": 400, "message": "failed to get SECRETKEY"}), "SECRETKEY"),
-    ({"serverchan_sendkey": "SCTSECRET"}, "serverchan",
-     httpx.Response(200, json={"code": 40001, "message": "bad SCTSECRET"}), "SCTSECRET"),
     ({"ntfy_topic": "SECRETTOPIC"}, "ntfy", httpx.ConnectError("SECRETTOPIC"), "SECRETTOPIC"),
     ({"ntfy_topic": "t"}, "ntfy", httpx.Response(301, headers={"location": "https://x"}), "nothing"),
 ])
@@ -271,7 +251,7 @@ def test_toggle_keeps_env_secrets_out_of_the_file(config: AppConfig, storage: An
 @pytest.mark.parametrize("patch", [
     {"channel_toggles": {"pager": True}}, {"channel_toggles": {"console": False}}, {"channel_toggles": {"ntfy": "no"}},
     {"ntfy_topic": "https://ntfy.sh/x"}, {"ntfy_topic": "a b"}, {"bark_url": "https://api.day.app/"},
-    {"serverchan_sendkey": "SCT/../x"}, {"x_rss_base_url": "ftp://x"}, {"x_rss_base_url": "https://h/••••••"},
+    {"x_rss_base_url": "ftp://x"}, {"x_rss_base_url": "https://h/••••••"},
     {"x_bearer_token": "a b"},
 ])
 def test_bad_channel_settings_are_rejected(patch: dict[str, Any]) -> None:
@@ -282,13 +262,13 @@ def test_bad_channel_settings_are_rejected(patch: dict[str, Any]) -> None:
 def test_new_secrets_are_redacted_and_read_from_the_environment() -> None:
     config = load_config(use_file=False, env={
         "WAKEME_DESKTOP": "1", "NTFY_TOPIC": "topic-TOPSECRET", "NTFY_TOKEN": "tk-TOPSECRET", "NTFY_SERVER": "https://n.example",
-        "BARK_URL": "https://api.day.app/TOPSECRET", "SERVERCHAN_SENDKEY": "SCT-TOPSECRET"})
-    assert config.channels.configured_channels() == ["console", "markdown", "desktop", "ntfy", "bark", "serverchan"]
+        "BARK_URL": "https://api.day.app/TOPSECRET"})
+    assert config.channels.configured_channels() == ["console", "markdown", "desktop", "ntfy", "bark"]
     assert "TOPSECRET" not in json.dumps(redact_config(config)) and "TOPSECRET" not in repr(config)
 
 
 @pytest.mark.parametrize(("channel", "settings"), [
-    ("ntfy", {"ntfy_topic": "t"}), ("bark", {"bark_url": "https://api.day.app/K"}), ("wechat", {"serverchan_sendkey": "SCT1"}),
+    ("ntfy", {"ntfy_topic": "t"}), ("bark", {"bark_url": "https://api.day.app/K"}),
 ])
 def test_send_test_works_even_while_switched_off(config: AppConfig, storage: Any, channel: str,
                                                  settings: dict[str, str]) -> None:
@@ -302,6 +282,6 @@ def test_send_test_works_even_while_switched_off(config: AppConfig, storage: Any
 
 
 def test_planner_understands_the_new_channels() -> None:
-    assert extract_channels("降价就发微信推送") == ["serverchan"]
+    assert extract_channels("降价就用 Bark 推送") == ["bark"]
     assert extract_channels("ping me via ntfy and a desktop notification") == ["desktop", "ntfy"]
     assert extract_channels("watch the dog bark collar price") == []

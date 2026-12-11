@@ -49,7 +49,7 @@
 | **多源抓取器** | 通用网页（自动去噪）、GitHub Releases/Tags、Hacker News、Reddit、X（Twitter）账号、RSS/Atom、本地文件 | `0` |
 | **L1 结构化门控** | 清洗时间戳 / 相对时间 / CSRF 哈希 / 空白抖动，提取价格、版本号与数量信号，计算指纹与 Diff | `0`（拦掉 ~95% 噪音） |
 | **L2 语义研判 Agent** | 兼容 OpenAI / Claude / DeepSeek / Ollama（自带 Key）或离线启发式引擎，过滤水贴并输出结构化 JSON 情报 | 仅实质变动时调用 |
-| **触达与控制平面** | 本机桌面弹窗、ntfy、Bark、微信（Server酱）、飞书（支持加签）、钉钉（支持加签）、Telegram、Slack、Discord、通用 Webhook、终端卡片、Markdown 日报、Web 雷达大屏、MCP | `0` |
+| **触达与控制平面** | 本机桌面弹窗、ntfy、Bark、飞书（支持加签）、钉钉（支持加签）、Telegram、Slack、Discord、通用 Webhook、终端卡片、Markdown 日报、Web 雷达大屏、MCP | `0` |
 
 ---
 
@@ -170,8 +170,8 @@ wakeme import examples/watches.example.yaml
 - **⚙ 设置中心**：全程无需终端。改动保存到 `~/.wakeme/config.yaml`（权限 `600`，旧版本保留为 `.bak`）并在控制台里立即生效，无需重启（单独运行的 `wakeme daemon` 会在启动时读取）：
   - **💻 本地免 Key CLI**：一眼看清 10 个 CLI 是否已安装、已登录。没装？点 **一键安装** 即可，实时显示进度，全程无需终端（基于 npm 的 CLI 需先装 [Node.js](https://nodejs.org/)）。Claude Code、Codex、Kimi 可直接在页面内登录（官方登录链接 + 设备码）；Gemini、Qwen Code、iFlow、CodeBuddy、OpenCode、Grok 提供分步指引。
   - **🌐 大模型 API 配置**：14 家预设任选，粘贴 Key、选模型、**测试连通**、**保存并生效**。
-  - **🔔 叫醒渠道与信息源**：最简单的排在最前：本机桌面弹窗、ntfy、Bark、微信，然后是飞书、钉钉、Telegram、Slack、Discord、通用 Webhook、Markdown。每个渠道都有 **开关**、简短的获取步骤和 **发送测试**。关闭渠道不会删除已保存的地址和密钥。新建的监控会自动使用已配置的渠道，已有监控保持原样。X（Twitter）的数据来源也在这里配置。
-- **EN | 中文**、**浅色 / 深色主题** 一键切换（默认浅色，按浏览器记忆）；所有接口数据都以纯文本渲染，不拼接 HTML。
+  - **🔔 叫醒渠道与信息源**：最简单的排在最前：本机桌面弹窗、ntfy、Bark，然后是飞书、钉钉、Telegram、Slack、Discord、通用 Webhook、Markdown。每个渠道都有 **开关**、简短的获取步骤和 **发送测试**。关闭渠道不会删除已保存的地址和密钥。新建的监控会自动使用已配置的渠道，已有监控保持原样。X（Twitter）的数据来源也在这里配置。
+- **EN | 中文**、**浅色 / 深色主题** 一键切换（默认英文、浅色，按浏览器记忆；点右上角 **中文** 即可切换）；所有接口数据都以纯文本渲染，不拼接 HTML。
 
 ---
 
@@ -208,7 +208,6 @@ wakeme --provider ollama run               # 本地 Ollama，无需 Key
 export WAKEME_DESKTOP=1                                   # 本机桌面弹窗，无需其他配置
 export NTFY_TOPIC="wakeme-mysecret99"                     # ntfy App（苹果 / 安卓），免注册
 export BARK_URL="https://api.day.app/你的key"             # Bark App（iPhone）
-export SERVERCHAN_SENDKEY="SCT..."                        # 微信推送（Server酱）
 
 # 团队聊天工具
 export FEISHU_WEBHOOK_URL="https://open.feishu.cn/open-apis/bot/v2/hook/..."

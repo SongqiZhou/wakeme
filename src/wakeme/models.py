@@ -575,7 +575,7 @@ class LLMConfig(_Model):
 
 CHANNEL_ALIASES = {
     "lark": "feishu", "md": "markdown", "terminal": "console", "tg": "telegram", "ding": "dingtalk",
-    "notification": "desktop", "wechat": "serverchan", "weixin": "serverchan", "微信": "serverchan",
+    "notification": "desktop",
 }
 
 
@@ -596,7 +596,6 @@ class ChannelConfig(_Model):
     ntfy_server: str = "https://ntfy.sh"
     ntfy_token: str | None = Field(default=None, repr=False)
     bark_url: str | None = Field(default=None, repr=False)
-    serverchan_sendkey: str | None = Field(default=None, repr=False)
     markdown_dir: str = "briefings"
     #: Native OS notifications need no credentials, only this switch.
     desktop_enabled: bool = False
@@ -629,7 +628,6 @@ class ChannelConfig(_Model):
             "desktop": True,
             "ntfy": bool(self.ntfy_topic),
             "bark": bool(self.bark_url),
-            "serverchan": bool(self.serverchan_sendkey),
         }.get(channel, False)
 
     def is_switched_off(self, channel: str) -> bool:
@@ -643,7 +641,7 @@ class ChannelConfig(_Model):
         """Every channel that will deliver (configured and not switched off)."""
         return [name for name in (
             "console", "markdown", "feishu", "dingtalk", "telegram", "slack", "discord", "webhook",
-            "desktop", "ntfy", "bark", "serverchan",
+            "desktop", "ntfy", "bark",
         ) if self.is_enabled(name)]
 
 

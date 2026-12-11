@@ -47,7 +47,7 @@ wakeme/
 │   │   ├── __init__.py         # Notifier registry & dispatcher
 │   │   ├── console.py          # Rich terminal intel card
 │   │   ├── desktop.py          # Native pop-ups: osascript (macOS), notify-send (Linux), PowerShell (Windows)
-│   │   ├── webhook.py          # ntfy, Bark, ServerChan, Feishu (Lark), DingTalk, Slack, Discord, Telegram, Generic JSON Webhook
+│   │   ├── webhook.py          # ntfy, Bark, Feishu (Lark), DingTalk, Slack, Discord, Telegram, Generic JSON Webhook
 │   │   └── markdown.py         # Local Markdown intel digest archiver (`briefings/YYYY-MM-DD.md`)
 │   ├── cli_auth.py             # Login status of the 10 local AI CLIs + whitelisted OAuth/device-code login and one-click install sessions
 │   ├── engine.py               # Core WatchEngine: run_watch, run_all, daemon loop, sandboxed CLI demo + in-dashboard demo

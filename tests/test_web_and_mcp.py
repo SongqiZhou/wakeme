@@ -125,11 +125,32 @@ def test_language_toggle_markup_and_detection() -> None:
     assert [(lang, label) for lang, _, label in buttons] == [("en", "EN"), ("zh", "中文")]
     assert 'class="sep"' in toggle.group(1)
     js = _main_script(html)
-    # Persisted under the agreed key; defaults to zh only for zh* browser locales.
+    # Persisted under the agreed key; English unless 中文 was chosen before, whatever the browser speaks.
     assert 'localStorage.getItem("wakeme_lang")' in js
     assert "localStorage.setItem(LANG_KEY" in js and 'const LANG_KEY = "wakeme_lang"' in js
-    assert "navigator.language" in js and 'nav.startsWith("zh") ? "zh" : "en"' in js
-    assert "document.documentElement.lang" in js
+    assert "navigator.language" not in js and 'return saved === "zh" ? "zh" : "en";' in js
+    assert "let lang = initialLang();" in js and "document.documentElement.lang" in js
+    assert '<html lang="en"' in html
+
+
+@pytest.mark.parametrize(("storage", "expected"), [
+    ("{ getItem: () => null }", "en"),
+    ('{ getItem: () => "en" }', "en"),
+    ('{ getItem: () => "fr" }', "en"),
+    ('{ getItem: (key) => (key === "wakeme_lang" ? "zh" : null) }', "zh"),
+    ('{ getItem: () => { throw new Error("blocked"); } }', "en"),
+])
+def test_initial_language_is_english_unless_chinese_was_saved(storage: str, expected: str) -> None:
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node is not installed")
+    match = re.search(r"function initialLang\(\) \{.*?\n  \}", _main_script(_index_html()), re.S)
+    assert match
+    script = (f'const navigator = {{ language: "zh-CN", languages: ["zh-CN"] }}; const localStorage = {storage};\n'
+              f"{match.group(0)}\nconsole.log(initialLang());")
+    result = subprocess.run([node, "-e", f"{{{script}}}"], capture_output=True, text=True, timeout=60)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip() == expected
 
 
 def test_translation_dictionary_is_complete_and_safe() -> None:
@@ -243,10 +264,15 @@ def test_calm_light_dark_theme_toggle() -> None:
     assert light - dark == shared and dark <= light
 
 
-def test_dashboard_has_no_decorative_motion_or_gradients() -> None:
+def test_dashboard_has_no_decorative_motion_or_effects() -> None:
     css = _index_html().split("<style>", 1)[1].split("</style>", 1)[0]
     assert re.findall(r"@keyframes (\w+)", css) == ["spin"]  # the in-flight request spinner only
-    for effect in ("gradient(", "drop-shadow(", "background-image", "text-shadow"):
+    # Exactly three still gradients: the canvas mist (one per theme) and the shading of primary buttons.
+    assert re.findall(r"([\w-]+): ([\w-]+)-gradient\(", css) == [
+        ("--mist", "radial"), ("--mist", "radial"), ("background", "linear")]
+    assert css.count("gradient(") == 3
+    # No dot grid or other tiled pattern, and no glowing text or icons.
+    for effect in ("drop-shadow(", "background-image", "background-size", "text-shadow"):
         assert effect not in css, effect
 
 

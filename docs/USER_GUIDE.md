@@ -89,7 +89,7 @@ wakeme ui --open
 
 ## 4. 4-Step Visual Walkthrough in Your Browser
 
-Once **`http://127.0.0.1:8765`** opens (switch **EN | 中文** anytime at top-right):
+Once **`http://127.0.0.1:8765`** opens (in English by default; switch **EN | 中文** anytime at top-right):
 
 ### Step 1: Click `▶ Try Live Demo` (Zero Setup Required)
 Watch WakeMe run a complete 3-step simulation right in front of you:
@@ -111,14 +111,13 @@ Click **`⚙ Settings`** at the top-right to open the Visual Settings Center:
   No key or CLI needed! WakeMe still blocks noise at L1 and detects price cuts, major releases, CVEs, and keyword hits deterministically at 0 tokens.
 
 ### Step 3: Choose How to Be Woken Up (`🔔 Wake-Up Channels & Sources`)
-Pick one or more. The first four take seconds:
+Pick one or more. The first three take seconds:
 
 | Channel | What to do |
 | :--- | :--- |
 | **💻 Desktop notification** | Flip the switch. The pop-up appears on the computer WakeMe runs on. |
 | **📱 ntfy** (iPhone / Android, no account) | Install the [ntfy app](https://ntfy.sh/), click **`Suggest a private name`**, and subscribe to that name in the app. Anyone who knows the name can read your alerts, so keep it hard to guess. |
 | **📱 Bark** (iPhone) | Install [Bark](https://github.com/Finb/Bark), copy the test URL it shows, and paste it. |
-| **💬 WeChat via ServerChan** | Scan the QR code at [sct.ftqq.com](https://sct.ftqq.com/), copy your SendKey, and paste it. |
 | **Feishu, DingTalk, Telegram, Slack, Discord, webhook, Markdown** | Open **`How to get it`** on the card and follow its 1–3 steps. |
 
 Then click **`Send Test`** and check that the message arrives.
