@@ -132,11 +132,12 @@ _STOPWORDS = {
     "minutes", "minute", "hours", "hour", "daily", "weekly", "day", "days", "times", "time",
     "please", "also", "there", "they", "them", "their", "have", "has", "will", "would", "should",
     "feishu", "lark", "slack", "telegram", "discord", "dingtalk", "markdown", "console", "webhook",
+    "ntfy", "serverchan", "twitter", "tweet", "tweets",
     "http", "https", "www", "com", "github", "competitor", "competitors", "important", "matters",
     "goes", "gets", "get", "post", "posts", "posted", "like", "just", "over", "under", "more", "less",
     "stories", "story", "points", "pts", "items", "item", "news", "hacker", "updates", "stuff",
 }
-_URL_RE = re.compile(r"(?:https?|github|hn|reddit|file)://\S+|\b\S+\.(?:com|io|ai|dev|org|net|app|co)\S*", re.I)
+_URL_RE = re.compile(r"(?:https?|github|hn|reddit|file|x)://\S+|\b\S+\.(?:com|io|ai|dev|org|net|app|co)\S*", re.I)
 _WORD_RE = re.compile(r"[a-zA-Z][a-zA-Z0-9+#.\-]{2,}")
 _DIGITS_RE = re.compile(r"\d+(?:[.,]\d+)*")
 _PUNCT_RE = re.compile(r"[\W_]+", re.UNICODE)

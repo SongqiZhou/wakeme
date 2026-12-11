@@ -43,7 +43,7 @@ TOOLS: list[dict[str, Any]] = [
         "description": (
             "Create a surveillance watch from a plain-language intent (English or Chinese). "
             "Supports web pages, RSS/Atom, GitHub releases (github://owner/repo), Hacker News "
-            "(hn://top, hn://search?q=...), Reddit (reddit://sub) and local files. Example: "
+            "(hn://top, hn://search?q=...), Reddit (reddit://sub), X accounts (x://@user) and local files. Example: "
             "'Watch https://linear.app/pricing for price drops every 6h, notify Slack'."
         ),
         "inputSchema": {
@@ -53,7 +53,8 @@ TOOLS: list[dict[str, Any]] = [
                 "urls": {"type": "array", "items": {"type": "string"}, "description": "Extra target URLs."},
                 "interval": {"type": "string", "description": "Polling interval, e.g. 30m, 2h, 1d."},
                 "channels": {"type": "array", "items": {"type": "string"},
-                             "description": "console, markdown, feishu, dingtalk, slack, telegram, discord, webhook"},
+                             "description": "console, markdown, desktop, ntfy, bark, serverchan, feishu, dingtalk, slack, "
+                                            "telegram, discord, webhook"},
                 "name": {"type": "string"},
                 "min_urgency": {"type": "string", "enum": ["low", "medium", "high", "critical"]},
                 "run_baseline": {"type": "boolean", "description": "Capture a baseline snapshot immediately.", "default": False},

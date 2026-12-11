@@ -11,7 +11,7 @@ from typing import Any, Mapping
 from urllib.parse import urlsplit
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, StrictBool, ValidationError, field_validator
 
 from .models import AppConfig, ChannelConfig, LLMConfig
 from .providers import API_PRESETS, CLI_BACKENDS, normalize_provider_name, split_cli_command
@@ -23,12 +23,14 @@ __all__ = [
     "SavedSettings",
     "SettingsError",
     "SettingsPatch",
+    "TOGGLEABLE_CHANNELS",
     "active_env_overrides",
     "apply_settings_patch",
     "find_config_file",
     "load_config",
     "redact_config",
     "mask_secret",
+    "public_url",
     "default_home",
     "save_settings_to_yaml",
     "settings_path",
@@ -78,6 +80,15 @@ ENV_OVERRIDES: dict[str, str] = {
     "SLACK_WEBHOOK_URL": "channels.slack_webhook_url",
     "DISCORD_WEBHOOK_URL": "channels.discord_webhook_url",
     "WAKEME_WEBHOOK_URL": "channels.generic_webhook_url",
+    "WAKEME_DESKTOP": "channels.desktop_enabled",
+    "NTFY_TOPIC": "channels.ntfy_topic",
+    "NTFY_SERVER": "channels.ntfy_server",
+    "NTFY_TOKEN": "channels.ntfy_token",
+    "BARK_URL": "channels.bark_url",
+    "SERVERCHAN_SENDKEY": "channels.serverchan_sendkey",
+    # Sources
+    "X_BEARER_TOKEN": "x.bearer_token",
+    "WAKEME_X_RSS_BASE": "x.rss_base_url",
 }
 
 SECRET_KEYS = {
@@ -102,6 +113,11 @@ SECRET_KEYS = {
     "slack_webhook_url",
     "discord_webhook_url",
     "generic_webhook_url",
+    "ntfy_topic",
+    "ntfy_token",
+    "bark_url",
+    "serverchan_sendkey",
+    "bearer_token",
 }
 
 
@@ -212,6 +228,13 @@ def mask_secret(value: str | None) -> str | None:
     return f"{value[:4]}••••••{value[-3:]}"
 
 
+def public_url(value: str | None) -> str | None:
+    """A non-secret URL setting for display; masked only if it carries ``user:pass@`` or ``?key=…``."""
+    if value and ("@" in value or "?" in value):
+        return mask_secret(value)
+    return value
+
+
 def redact_config(config: AppConfig | Mapping[str, Any]) -> dict[str, Any]:
     """Return a JSON-safe dict of the config with every secret masked."""
     data = config.model_dump(mode="json") if isinstance(config, AppConfig) else dict(config)
@@ -219,7 +242,8 @@ def redact_config(config: AppConfig | Mapping[str, Any]) -> dict[str, Any]:
     def _walk(node: Any) -> Any:
         if isinstance(node, dict):
             return {
-                key: (mask_secret(val) if key in SECRET_KEYS and isinstance(val, str) else _walk(val))
+                key: (mask_secret(val) if key in SECRET_KEYS and isinstance(val, str)
+                      else public_url(val) if key in ("rss_base_url", "ntfy_server") else _walk(val))
                 for key, val in node.items()
             }
         if isinstance(node, list):
@@ -234,22 +258,36 @@ class SettingsError(ValueError):
     """A settings change was rejected. The message never contains a submitted value."""
 
 
-_CHANNEL_SECRETS = tuple(name for name in ChannelConfig.model_fields if name != "markdown_dir")
+_CHANNEL_SECRETS = tuple(name for name in ChannelConfig.model_fields
+                         if name not in ("markdown_dir", "desktop_enabled", "disabled_channels"))
 _LLM_SECRETS = tuple(p.config_field for p in API_PRESETS.values() if p.config_field)
-#: Fields that ``clear_secrets`` may reset (``telegram_chat_id`` is not secret, but is cleared the same way).
-CLEARABLE_FIELDS = frozenset((*_LLM_SECRETS, *_CHANNEL_SECRETS))
+#: Settings field -> config path, for the fields whose name differs from the one in ``config.yaml``.
+_X_FIELDS = {"x_bearer_token": "x.bearer_token", "x_rss_base_url": "x.rss_base_url"}
+#: Fields that ``clear_secrets`` may reset (a few, like ``telegram_chat_id``, are not secret but are cleared
+#: the same way).
+CLEARABLE_FIELDS = frozenset((*_LLM_SECRETS, *_CHANNEL_SECRETS, *_X_FIELDS))
 _CHANNEL_OF_FIELD = {
     name: "webhook" if name.startswith("generic_") else name.split("_", 1)[0] for name in _CHANNEL_SECRETS
 }
+#: Channels with an on/off switch in the Settings Center (the terminal has none).
+TOGGLEABLE_CHANNELS = ("desktop", "ntfy", "bark", "serverchan", "feishu", "dingtalk", "telegram", "slack", "discord",
+                       "webhook", "markdown")
 _MAX_VALUE_CHARS = 4096
+
+
+def _dotted(name: str) -> str:
+    if name in _X_FIELDS:
+        return _X_FIELDS[name]
+    return f"{'llm' if name in LLMConfig.model_fields else 'channels'}.{name}"
 
 
 class SettingsPatch(BaseModel):
     """The editable subset of :class:`AppConfig`, as sent by the Web Settings Center.
 
-    Omitted, ``null`` and blank values mean "keep what is there" — except ``model`` and
-    ``provider_base_url``, where an explicit blank means "back to the preset default". Secrets are
-    only ever removed through ``clear_secrets``.
+    Omitted, ``null`` and blank values mean "keep what is there" — except ``model``,
+    ``provider_base_url``, ``ntfy_server`` and ``x_rss_base_url``, where an explicit blank means "back
+    to the default". Secrets are only ever removed through ``clear_secrets``; switching a channel off
+    with ``channel_toggles`` never removes them.
     """
 
     model_config = ConfigDict(extra="forbid", hide_input_in_errors=True)
@@ -284,7 +322,16 @@ class SettingsPatch(BaseModel):
     slack_webhook_url: str | None = None
     discord_webhook_url: str | None = None
     generic_webhook_url: str | None = None
+    ntfy_topic: str | None = None
+    ntfy_server: str | None = None
+    ntfy_token: str | None = None
+    bark_url: str | None = None
+    serverchan_sendkey: str | None = None
     markdown_dir: str | None = None
+    channel_toggles: dict[str, StrictBool] = Field(default_factory=dict)
+    # Sources
+    x_bearer_token: str | None = None
+    x_rss_base_url: str | None = None
     clear_secrets: list[str] = Field(default_factory=list)
 
     @field_validator("*", mode="after")
@@ -310,7 +357,7 @@ class SettingsPatch(BaseModel):
                              + ", ".join((*API_PRESETS, *CLI_BACKENDS))) from None
 
     @field_validator("provider_base_url", "feishu_webhook_url", "dingtalk_webhook_url", "slack_webhook_url",
-                     "discord_webhook_url", "generic_webhook_url")
+                     "discord_webhook_url", "generic_webhook_url", "ntfy_server", "bark_url", "x_rss_base_url")
     @classmethod
     def _http_url(cls, value: str | None) -> str | None:
         if value:
@@ -322,15 +369,46 @@ class SettingsPatch(BaseModel):
                 ok = False
             if not ok:
                 raise ValueError("must be a full http:// or https:// URL")
+            if "•" in value:
+                raise ValueError("is the masked value — paste the full URL")
         return value
 
     @field_validator("api_key", "anthropic_api_key", "deepseek_api_key", "dashscope_api_key", "moonshot_api_key",
                      "zhipu_api_key", "minimax_api_key", "ark_api_key", "siliconflow_api_key", "xai_api_key",
-                     "gemini_api_key", "openrouter_api_key", "groq_api_key", "telegram_bot_token")
+                     "gemini_api_key", "openrouter_api_key", "groq_api_key", "telegram_bot_token",
+                     "ntfy_token", "x_bearer_token")
     @classmethod
     def _header_safe(cls, value: str | None) -> str | None:
         if value and not re.fullmatch(r"[!-~]+", value):
             raise ValueError("must not contain spaces or non-ASCII characters (was something extra pasted?)")
+        return value
+
+    @field_validator("ntfy_topic")
+    @classmethod
+    def _topic(cls, value: str | None) -> str | None:
+        if value and not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", value):
+            raise ValueError("must be just the topic name — letters, digits, - and _ only, e.g. wakeme-mysecret99")
+        return value
+
+    @field_validator("serverchan_sendkey")
+    @classmethod
+    def _sendkey(cls, value: str | None) -> str | None:
+        if value and not re.fullmatch(r"[A-Za-z0-9_-]+", value):
+            raise ValueError("must be just the SendKey, e.g. SCT… or sctp…")
+        return value
+
+    @field_validator("bark_url")
+    @classmethod
+    def _bark_key(cls, value: str | None) -> str | None:
+        if value and not urlsplit(value).path.strip("/"):
+            raise ValueError("must include your device key, e.g. https://api.day.app/<device_key>")
+        return value
+
+    @field_validator("channel_toggles")
+    @classmethod
+    def _toggles(cls, value: dict[str, bool]) -> dict[str, bool]:
+        if not set(value) <= set(TOGGLEABLE_CHANNELS):
+            raise ValueError("may only contain: " + ", ".join(TOGGLEABLE_CHANNELS))
         return value
 
     @field_validator("cli_command")
@@ -369,10 +447,10 @@ def settings_path(config: AppConfig) -> Path:
 
 
 def active_env_overrides(env: Mapping[str, str] | None = None) -> list[str]:
-    """Env vars that are set and will win over saved brain/channel settings after a restart."""
+    """Env vars that are set and will win over saved settings after a restart."""
     env = os.environ if env is None else env
     return [name for name, dotted in ENV_OVERRIDES.items()
-            if dotted.startswith(("llm.", "channels.")) and env.get(name)]
+            if dotted.startswith(("llm.", "channels.", "x.")) and env.get(name)]
 
 
 def _explain(exc: ValidationError) -> str:
@@ -393,7 +471,7 @@ def _resolve_patch(patch: Mapping[str, Any] | SettingsPatch, current: AppConfig)
             raise SettingsError(_explain(exc)) from None
     changes: dict[str, Any] = {}
     for name in patch.clear_secrets:
-        changes[f"{'llm' if name in LLMConfig.model_fields else 'channels'}.{name}"] = None
+        changes[_dotted(name)] = None
 
     target = patch.provider or current.llm.resolved_provider()
     if patch.provider:
@@ -416,9 +494,12 @@ def _resolve_patch(patch: Mapping[str, Any] | SettingsPatch, current: AppConfig)
         changes["llm.cli_command"] = patch.cli_command
     if patch.allow_cli_auto is not None:
         changes["llm.allow_cli_auto"] = patch.allow_cli_auto
-    for name in (*_LLM_SECRETS, *_CHANNEL_SECRETS, "markdown_dir"):
+    for name in (*_LLM_SECRETS, *_CHANNEL_SECRETS, "markdown_dir", *_X_FIELDS):
         if name != "api_key" and getattr(patch, name):
-            changes[f"{'llm' if name in LLMConfig.model_fields else 'channels'}.{name}"] = getattr(patch, name)
+            changes[_dotted(name)] = getattr(patch, name)
+    for name in ("ntfy_server", "x_rss_base_url"):
+        if getattr(patch, name) == "":
+            changes[_dotted(name)] = None
     return patch, changes
 
 
@@ -446,18 +527,55 @@ def _apply_changes(data: dict[str, Any], changes: Mapping[str, Any]) -> None:
                 data[section].pop(name, None)
 
 
-def _sync_default_channels(data: dict[str, Any], changes: Mapping[str, Any], channels: ChannelConfig) -> None:
-    """New watches should use a channel the moment it is set up (and stop when it is removed)."""
+def _disabled_in(section: Mapping[str, Any]) -> list[str]:
+    """``disabled_channels`` of a raw config mapping, normalized (hand-written YAML may hold a string)."""
+    try:
+        return ChannelConfig(disabled_channels=section.get("disabled_channels")).disabled_channels
+    except ValidationError as exc:
+        raise SettingsError(_explain(exc)) from None
+
+
+def _apply_toggles(data: dict[str, Any], toggles: Mapping[str, bool]) -> None:
+    """Flip channel switches in a config mapping in place, leaving every saved URL / key alone."""
+    if not toggles:
+        return
+    if not isinstance(data.get("channels"), dict):
+        data["channels"] = {}
+    section = data["channels"]
+    disabled = _disabled_in(section)
+    for channel, on in toggles.items():
+        if channel == "desktop":
+            section["desktop_enabled"] = on
+        if on or channel == "desktop":
+            disabled = [c for c in disabled if c != channel]
+        elif channel not in disabled:
+            disabled.append(channel)
+    section["disabled_channels"] = disabled
+
+
+def _sync_default_channels(
+    data: dict[str, Any], changes: Mapping[str, Any], toggles: Mapping[str, bool], channels: ChannelConfig,
+) -> None:
+    """New watches should use a channel the moment it is set up (and stop when it is removed).
+
+    Switching a channel off leaves the defaults alone, so switching it back on restores everything.
+    """
     touched = {_CHANNEL_OF_FIELD[n] for n in (d.partition(".")[2] for d in changes) if n in _CHANNEL_OF_FIELD}
+    touched |= {name for name, on in toggles.items() if on}
     if not touched:
         return
     defaults = [str(c) for c in (data.get("default_channels") or ["console", "markdown"])]
-    configured = channels.configured_channels()
     for channel in sorted(touched):
-        if channel in configured and channel not in defaults:
-            defaults.append(channel)
-        elif channel not in configured and channel in defaults:
+        if channels.is_configured(channel):
+            if channel not in defaults:
+                defaults.append(channel)
+            continue
+        if channel in defaults:
             defaults.remove(channel)
+        section = data.get("channels")
+        if isinstance(section, dict) and channel in (disabled := _disabled_in(section)):
+            # Removed for good: if it is ever set up again it should start switched on.
+            section["disabled_channels"] = [c for c in disabled if c != channel]
     data["default_channels"] = defaults
 
 
@@ -471,8 +589,9 @@ def _validated(data: Mapping[str, Any]) -> AppConfig:
 def _patched(current: AppConfig, patch: SettingsPatch, changes: Mapping[str, Any]) -> AppConfig:
     data = current.model_dump()
     _apply_changes(data, changes)
+    _apply_toggles(data, patch.channel_toggles)
     config = _validated(data)
-    _sync_default_channels(data, changes, config.channels)
+    _sync_default_channels(data, changes, patch.channel_toggles, config.channels)
     config = _validated(data)
     chosen = patch.provider
     if chosen and chosen not in ("auto", "none") and config.llm.resolved_provider() == "none":
@@ -538,7 +657,8 @@ def save_settings_to_yaml(
         except (yaml.YAMLError, ValueError):  # the parser quotes file content, so don't relay it
             raise SettingsError(f"{path} is not a valid YAML config — fix or remove it first") from None
     _apply_changes(data, changes)
-    _sync_default_channels(data, changes, config.channels)
+    _apply_toggles(data, parsed.channel_toggles)
+    _sync_default_channels(data, changes, parsed.channel_toggles, config.channels)
     _validated(data)
 
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)

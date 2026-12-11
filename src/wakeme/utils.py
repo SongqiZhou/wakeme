@@ -146,6 +146,8 @@ def domain_of(url: str | None) -> str:
     parsed = urlparse(url if "://" in url else f"https://{url}")
     if parsed.scheme in {"github", "hn", "reddit"}:
         return f"{parsed.scheme}:{(parsed.netloc + parsed.path).strip('/')}"
+    if parsed.scheme == "x":
+        return "x:@" + (parsed.netloc + parsed.path).strip("/").lstrip("@")
     if parsed.scheme == "file":
         return "local:" + (parsed.path.rsplit("/", 1)[-1] or parsed.path)
     host = parsed.netloc or parsed.path.split("/")[0]

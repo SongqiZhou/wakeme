@@ -39,6 +39,9 @@ from .utils import estimate_judge_tokens, format_interval, truncate, utcnow
 
 __all__ = ["WatchEngine", "FetchFunc", "run_demo"]
 
+#: How much of the triggering diff is kept with an alert, for follow-up questions.
+ALERT_DIFF_CHARS = 4000
+
 FetchFunc = Callable[[str, SourceType, dict[str, str]], Awaitable[FetchResult]]
 
 
@@ -97,6 +100,7 @@ class WatchEngine:
             user_agent=self.config.user_agent,
             headers=watch.headers,
             client=self.http_client,
+            x_config=self.config.x,
         )
 
     # ------------------------------------------------------------------ check
@@ -163,7 +167,8 @@ class WatchEngine:
                 if dry_run:
                     outcome.deliveries = await self.dispatcher.dispatch(report, watch, ["console"])
                 else:
-                    alert = AlertRecord.from_report(watch, report)
+                    alert = AlertRecord.from_report(
+                        watch, report, diff_snippet=truncate(diff.unified_diff, ALERT_DIFF_CHARS))
                     self.storage.add_alert(alert)
                     outcome.alert_id = run.alert_id = alert.id
                     outcome.deliveries = await self.dispatcher.dispatch(report, watch, alert_id=alert.id)
@@ -440,6 +445,7 @@ async def run_demo(
         config = base_config.model_copy(deep=True)
         config.db_path = str(sandbox / "demo.db")
         config.channels.markdown_dir = str(briefings)
+        config.channels.disabled_channels = []  # the sandbox always shows its own briefing
         config.offline = offline
         storage = Storage(config.db_path)
         try:

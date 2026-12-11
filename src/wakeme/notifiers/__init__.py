@@ -9,31 +9,36 @@ from pathlib import Path
 import httpx
 from rich.console import Console
 
-from ..models import AppConfig, IntelReport, WatchSpec
+from ..models import CHANNEL_ALIASES, AppConfig, IntelReport, WatchSpec
 from .console import ConsoleNotifier, render_intel_card, urgency_badge
+from .desktop import DesktopNotifier
 from .markdown import MarkdownNotifier, format_markdown_section
 from .webhook import WEBHOOK_CHANNELS, NotifyError, WebhookNotifier
 
 __all__ = [
     "NotifierDispatcher",
     "ConsoleNotifier",
+    "DesktopNotifier",
     "MarkdownNotifier",
     "WebhookNotifier",
     "NotifyError",
     "render_intel_card",
     "urgency_badge",
     "format_markdown_section",
+    "CHANNEL_ALIASES",
     "SUPPORTED_CHANNELS",
 ]
 
 log = logging.getLogger(__name__)
 
-CHANNEL_ALIASES = {"lark": "feishu", "md": "markdown", "terminal": "console", "tg": "telegram", "ding": "dingtalk"}
-SUPPORTED_CHANNELS = ("console", "markdown", *WEBHOOK_CHANNELS)
+SUPPORTED_CHANNELS = ("console", "markdown", "desktop", *WEBHOOK_CHANNELS)
 
 
 class NotifierDispatcher:
-    """Fan a report out to every channel of a watch; never raises, returns per-channel status."""
+    """Fan a report out to every channel of a watch; never raises, returns per-channel status.
+
+    Channels switched off in the settings are skipped with the status ``"disabled"``.
+    """
 
     def __init__(
         self,
@@ -48,6 +53,7 @@ class NotifierDispatcher:
         self.console_notifier = ConsoleNotifier(console)
         self.markdown_notifier = MarkdownNotifier(markdown_dir or config.channels.markdown_dir)
         self.webhooks = WebhookNotifier(config.channels, client=client, timeout=config.request_timeout)
+        self.desktop_notifier = DesktopNotifier()
         self.external = external
 
     @staticmethod
@@ -59,14 +65,21 @@ class NotifierDispatcher:
                 out.append(ch)
         return out
 
-    async def _send_one(self, channel: str, report: IntelReport, watch: WatchSpec | None, alert_id: str | None) -> str:
+    async def _send_one(self, channel: str, report: IntelReport, watch: WatchSpec | None, alert_id: str | None,
+                        force: bool = False) -> str:
         try:
+            if channel in SUPPORTED_CHANNELS and not force and self.config.channels.is_switched_off(channel):
+                return "disabled"
             if channel == "console":
                 return await self.console_notifier.send(report, watch, alert_id=alert_id)
             if channel == "markdown":
                 if not self.external:
                     return "skipped: dry-run"
                 return await self.markdown_notifier.send(report, watch, alert_id=alert_id)
+            if channel == "desktop":
+                if not self.external:
+                    return "skipped: dry-run"
+                return await self.desktop_notifier.send(report, watch)
             if channel in WEBHOOK_CHANNELS:
                 if not self.external:
                     return "skipped: dry-run"
@@ -86,13 +99,15 @@ class NotifierDispatcher:
         channels: list[str] | None = None,
         *,
         alert_id: str | None = None,
+        force: bool = False,
     ) -> dict[str, str]:
+        """Deliver ``report``. ``force`` also uses channels that are switched off (for Send Test)."""
         chans = self.normalize_channels(channels or (watch.channels if watch else ["console"]))
         # Console first (synchronous rendering order), external channels concurrently.
         results: dict[str, str] = {}
         if "console" in chans:
-            results["console"] = await self._send_one("console", report, watch, alert_id)
+            results["console"] = await self._send_one("console", report, watch, alert_id, force)
         others = [c for c in chans if c != "console"]
-        statuses = await asyncio.gather(*(self._send_one(c, report, watch, alert_id) for c in others))
+        statuses = await asyncio.gather(*(self._send_one(c, report, watch, alert_id, force) for c in others))
         results.update(dict(zip(others, statuses)))
         return results

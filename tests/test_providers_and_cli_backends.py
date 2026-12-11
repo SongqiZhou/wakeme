@@ -55,12 +55,12 @@ PRESET_ENV = {
     "MINIMAX_API_KEY": ("minimax", "https://api.minimax.chat/v1", "MiniMax-Text-01"),
     "ARK_API_KEY": ("doubao", "https://ark.cn-beijing.volces.com/api/v3", "doubao-1-5-pro-32k"),
     "SILICONFLOW_API_KEY": ("siliconflow", "https://api.siliconflow.cn/v1", "Qwen/Qwen2.5-72B-Instruct"),
-    "XAI_API_KEY": ("grok", "https://api.x.ai/v1", "grok-3-mini"),
-    "GROK_API_KEY": ("grok", "https://api.x.ai/v1", "grok-3-mini"),
-    "GEMINI_API_KEY": ("gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash"),
-    "GOOGLE_API_KEY": ("gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash"),
-    "OPENROUTER_API_KEY": ("openrouter", "https://openrouter.ai/api/v1", "anthropic/claude-sonnet-4"),
-    "GROQ_API_KEY": ("groq", "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile"),
+    "XAI_API_KEY": ("grok", "https://api.x.ai/v1", "grok-4.3"),
+    "GROK_API_KEY": ("grok", "https://api.x.ai/v1", "grok-4.3"),
+    "GEMINI_API_KEY": ("gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.5-flash-lite"),
+    "GOOGLE_API_KEY": ("gemini", "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-3.5-flash-lite"),
+    "OPENROUTER_API_KEY": ("openrouter", "https://openrouter.ai/api/v1", "anthropic/claude-sonnet-4.5"),
+    "GROQ_API_KEY": ("groq", "https://api.groq.com/openai/v1", "openai/gpt-oss-120b"),
 }
 NEW_PRESETS = {"grok": "xai_api_key", "gemini": "gemini_api_key", "openrouter": "openrouter_api_key", "groq": "groq_api_key"}
 

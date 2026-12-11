@@ -46,10 +46,10 @@ Traditional RSS feeds, page-diff SaaS tools, and brittle web scrapers drown you 
 
 | Stage | What it does | Token Cost |
 | :--- | :--- | :---: |
-| **Multi-Source Fetchers** | Web HTML (boilerplate stripped), GitHub Releases/Tags, Hacker News, Reddit JSON, RSS/Atom, Local Files | `0` |
+| **Multi-Source Fetchers** | Web HTML (boilerplate stripped), GitHub Releases/Tags, Hacker News, Reddit JSON, X (Twitter) accounts, RSS/Atom, Local Files | `0` |
 | **L1 Structural Diff Gate** | Normalizes dynamic timestamps, relative times, CSRF hashes & whitespace; extracts price/version/count signals | `0` (~95% filtered) |
 | **L2 Intelligence Judge** | OpenAI / Claude / DeepSeek / Ollama (BYOK) or Offline Heuristic evaluates diff vs. your intent → structured JSON | Only on real deltas |
-| **Delivery & Control Plane** | Feishu (Lark), DingTalk, Slack, Discord, Telegram, Generic Webhook, Rich Terminal, Markdown Digests, Web UI, MCP | `0` |
+| **Delivery & Control Plane** | Desktop pop-ups, ntfy, Bark, WeChat (ServerChan), Feishu (Lark), DingTalk, Slack, Discord, Telegram, Generic Webhook, Rich Terminal, Markdown Digests, Web UI, MCP | `0` |
 
 ---
 
@@ -126,6 +126,21 @@ wakeme add "Watch hn://search?q=ai+agents&points=100 for major open-source launc
 wakeme add "盯紧 https://example.com/pricing 只要降价或推出新套餐就发飞书，每30分钟一次"
 ```
 
+**Watch an X (Twitter) account** with `x://@OpenAI`, `https://x.com/OpenAI` or `https://twitter.com/OpenAI`:
+
+```bash
+wakeme add "Watch x://@OpenAI and tell me when they announce a new model, every 1h"
+```
+
+X has no open feed, so choose one source first, in **⚙ Settings → Wake-Up Channels & Sources** or with an environment variable. WakeMe does not scrape x.com. If both are set, the official API is used.
+
+| Source | Setting | Notes |
+| :--- | :--- | :--- |
+| RSS bridge | `WAKEME_X_RSS_BASE=https://rsshub.example.com` | Your own [RSSHub](https://docs.rsshub.app/), or a Nitter instance you trust. Any other URL pattern: `https://host/{username}/rss` |
+| Official X API v2 | `X_BEARER_TOKEN=...` | Needs an X developer account; X bills API reads by its own price list |
+
+Like and repost counts are left out of the comparison, so they never trigger an alert.
+
 Forget a URL and WakeMe tells you exactly what to add instead of failing with a stack trace.
 
 ### 4. Sweep once, run 24/7, or open the Radar Web UI
@@ -149,12 +164,13 @@ wakeme import examples/watches.example.yaml
 `wakeme ui` serves a single-file, zero-CDN dashboard on localhost:
 
 - **▶ Try Live Demo** runs the offline 3-step demo *inside your dashboard*. KPIs, the Watch Fleet and the Live Intel Briefing feed light up immediately: baseline → noise blocked at L1 for 0 tokens → `$99 → $49` + `v2.0.0` flagged **HIGH**. Re-running replaces the previous demo; the demo watch is paused afterwards.
-- **Quick-start template chips** under *Deploy new watch* fill in the prompt and URL in the active language.
+- **Quick-start presets** under *Deploy new watch* fill in the prompt, URL and interval with one click. Press **★ Save** on any watch to keep it as a preset, **+ Add preset** to write your own, or **×** to remove one, built-in or not. **Reset defaults** brings the built-in ones back and keeps yours.
+- **💬 Ask** opens a chat about all your watches and recent alerts; **Ask follow-up** on an alert opens one about that alert, with its full diff and the latest stored page. Your active brain answers. Without one, you get the matching lines from local storage. Conversations are stored locally, one per alert, until you press **Clear**.
 - **🧠 Brain pill** shows the active brain (`Heuristic`, `Claude CLI`, `DeepSeek`, …). Click it to see every detected local CLI and API preset with a copyable switch command. It reports availability only, never secrets.
-- **⚙ Settings** configures everything without a terminal; changes are saved to `~/.wakeme/config.yaml` (mode `600`, previous version kept as `.bak`) and apply immediately, no restart:
+- **⚙ Settings** configures everything without a terminal; changes are saved to `~/.wakeme/config.yaml` (mode `600`, previous version kept as `.bak`) and apply to the dashboard immediately, no restart (a separately running `wakeme daemon` reads them when it starts):
   - **💻 Local AI CLIs** — see which of the 10 CLIs are installed and logged in. Missing one? **Install** sets it up with live progress, no terminal needed (npm-based CLIs need [Node.js](https://nodejs.org/)). Claude Code, Codex and Kimi log in right from the page (official sign-in link + device code); Gemini, Qwen Code, iFlow, CodeBuddy, OpenCode and Grok show step-by-step instructions.
   - **🌐 LLM API Keys** — paste a key for any of the 14 presets, pick a model, **Test Brain**, **Save & Activate**.
-  - **🔔 Wake-Up Channels** — Feishu, DingTalk, Telegram, Slack, Discord, webhook, Markdown, each with **Send Test**. New watches use every channel you set up; existing watches keep theirs.
+  - **🔔 Wake-Up Channels & Sources** — the easiest first: desktop pop-ups, ntfy, Bark, WeChat, then Feishu, DingTalk, Telegram, Slack, Discord, webhook and Markdown. Each has an **on/off switch**, short setup steps and **Send Test**. Switching a channel off keeps its saved address and keys. New watches use every channel you set up; existing watches keep theirs. X (Twitter) access is set up here too.
 - **EN | 中文** and **light / dark theme** toggles (light by default, remembered per browser). All API data is rendered as text, never HTML.
 
 ---
@@ -176,10 +192,10 @@ export ZHIPU_API_KEY="..."                 # GLM 智谱      → glm-4-flash
 export MINIMAX_API_KEY="..."               # MiniMax       → MiniMax-Text-01
 export ARK_API_KEY="..."                   # Doubao 豆包   → doubao-1-5-pro-32k
 export SILICONFLOW_API_KEY="sk-..."        # SiliconFlow   → Qwen/Qwen2.5-72B-Instruct
-export XAI_API_KEY="xai-..."               # xAI Grok      → grok-3-mini      (GROK_API_KEY also works)
-export GEMINI_API_KEY="..."                # Google Gemini → gemini-2.5-flash (GOOGLE_API_KEY also works)
-export OPENROUTER_API_KEY="sk-or-..."      # OpenRouter    → anthropic/claude-sonnet-4
-export GROQ_API_KEY="gsk_..."              # Groq          → llama-3.3-70b-versatile
+export XAI_API_KEY="xai-..."               # xAI Grok      → grok-4.3         (GROK_API_KEY also works)
+export GEMINI_API_KEY="..."                # Google Gemini → gemini-3.5-flash-lite (GOOGLE_API_KEY also works)
+export OPENROUTER_API_KEY="sk-or-..."      # OpenRouter    → anthropic/claude-sonnet-4.5
+export GROQ_API_KEY="gsk_..."              # Groq          → openai/gpt-oss-120b
 export WAKEME_LLM_MODEL="..."              # optional: override the model for whichever provider is active
 
 # Zero API key: reuse a logged-in local AI CLI (run as a subprocess with a timeout, never via a shell)
@@ -194,7 +210,13 @@ export OPENAI_API_KEY="sk-..." OPENAI_BASE_URL="https://llm.example.com/v1" OPEN
 Local CLIs only run when you pick one explicitly (`--provider`, `WAKEME_LLM_PROVIDER`, or `llm.provider`). `provider: auto` never starts one unless you opt in with `WAKEME_CLI_AUTO=1`. If a CLI fails or times out, the offline heuristic judge takes over. See [`examples/config.example.yaml`](examples/config.example.yaml) for every option.
 
 ```bash
-# Optional notification webhooks (use any combination)
+# The simplest channels (use any combination)
+export WAKEME_DESKTOP=1                                   # pop-ups on this computer, nothing else to set up
+export NTFY_TOPIC="wakeme-mysecret99"                     # ntfy app for iPhone / Android, no account
+export BARK_URL="https://api.day.app/your-key"            # Bark app for iPhone
+export SERVERCHAN_SENDKEY="SCT..."                        # WeChat via ServerChan
+
+# Team chat
 export FEISHU_WEBHOOK_URL="https://open.feishu.cn/open-apis/bot/v2/hook/..."
 export DINGTALK_WEBHOOK_URL="https://oapi.dingtalk.com/robot/send?access_token=..."
 export SLACK_WEBHOOK_URL="https://hooks.slack.com/services/..."
@@ -202,6 +224,12 @@ export DISCORD_WEBHOOK_URL="https://discord.com/api/webhooks/..."
 export TELEGRAM_BOT_TOKEN="123456:ABC..."
 export TELEGRAM_CHAT_ID="987654321"
 ```
+
+Choose an ntfy topic name nobody could guess: anyone who knows it can read your alerts. With your own ntfy server or a protected topic, also set `NTFY_SERVER` and `NTFY_TOKEN`.
+
+Desktop pop-ups use `osascript` on macOS, `notify-send` on Linux and PowerShell on Windows, and appear on the computer WakeMe runs on.
+
+To pause a channel without losing its settings, use its switch in ⚙ Settings or list it in the config file: `channels.disabled_channels: [slack]`.
 
 Every alert can also be archived locally to clean daily Markdown digests in `briefings/YYYY-MM-DD.md`.
 
@@ -243,7 +271,8 @@ Agents that prefer the shell can read [`SKILL.md`](SKILL.md) and call `wakeme te
 | Zero-API-Key AI CLI backends (Claude/Codex/Qwen/Kimi/OpenCode/Grok) | No | No | **10 CLIs + 14 API presets** |
 | Native MCP server for AI agents | No | No | **Built-in (`wakeme mcp`)** |
 | Guided onboarding | No | No | **Wizard + 5 templates + one-click demo** |
-| Feishu / DingTalk / Slack / Discord / Telegram | Extra glue | DIY | **Out of the box** |
+| Follow-up questions about an alert | No | DIY | **Built-in chat** |
+| Desktop / ntfy / Bark / WeChat / Feishu / DingTalk / Slack / Discord / Telegram | Extra glue | DIY | **Out of the box** |
 
 ---
 
@@ -253,6 +282,7 @@ Agents that prefer the shell can read [`SKILL.md`](SKILL.md) and call `wakeme te
 - **Secret redaction**: API keys, webhook tokens, and custom request headers are masked in config output and never exposed by the Web API.
 - **Private config**: `wakeme init` creates `~/.wakeme/config.yaml` with mode `600` from the very first byte.
 - **Localhost CSRF protection**: Write endpoints on the Web UI reject cross-origin browser requests (`403 Forbidden`).
+- **Chat context**: A question sends your AI brain the stored alert, diff and page text it is about, and nothing is sent when no brain is connected. Request headers and keys are never included. The chat answers only this computer.
 - **Local-only settings**: The Settings, CLI-login and CLI-install endpoints answer only this computer and refuse public host names (DNS-rebinding protection), because they decide which program WakeMe runs. Behind your own authenticated proxy, set `WAKEME_UI_TRUST_REMOTE=1`.
 - **Write-only secrets in the UI**: Saved keys, tokens and webhooks are only ever shown masked. Logins run a fixed list of official commands, and their output is token-redacted.
 - **Whitelisted installs**: The Install button sends only a CLI's name. WakeMe runs that CLI's hardcoded official command (no shell, 5-minute limit) and withholds your API keys and webhook secrets from the installer.
@@ -266,7 +296,7 @@ Agents that prefer the shell can read [`SKILL.md`](SKILL.md) and call `wakeme te
 PYTHONPATH=src pytest -v
 ```
 
-All **371 unit & integration tests** run completely offline in ~20 seconds with a hard network kill-switch enabled.
+All **567 unit & integration tests** run completely offline in ~30 seconds with a hard network kill-switch enabled.
 
 ---
 

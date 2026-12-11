@@ -20,10 +20,14 @@ __all__ = [
     "DiffResult",
     "IntelReport",
     "AlertRecord",
+    "Preset",
+    "ChatMessage",
     "RunStatus",
     "RunLog",
     "LLMConfig",
+    "CHANNEL_ALIASES",
     "ChannelConfig",
+    "XConfig",
     "AppConfig",
     "CheckOutcome",
 ]
@@ -37,6 +41,7 @@ class SourceType(str, Enum):
     GITHUB_RELEASES = "github_releases"
     HACKERNEWS = "hackernews"
     REDDIT = "reddit"
+    X = "x"
     LOCAL = "local"
 
     def __str__(self) -> str:  # stable across Python 3.10 - 3.14
@@ -273,6 +278,9 @@ class AlertRecord(_Model):
     tokens_used: int = 0
     channels: dict[str, str] = Field(default_factory=dict, description="channel -> delivery status")
     created_at: datetime = Field(default_factory=utcnow)
+    #: The change that triggered the alert, kept so it can be discussed after the page has moved on.
+    #: Stored in SQLite but left out of JSON listings (it can be several kB per alert).
+    diff_snippet: str = Field(default="", exclude=True, repr=False)
 
     @field_validator("urgency", mode="before")
     @classmethod
@@ -280,7 +288,7 @@ class AlertRecord(_Model):
         return Urgency.parse(value, default=Urgency.LOW)
 
     @classmethod
-    def from_report(cls, watch: WatchSpec, report: IntelReport) -> "AlertRecord":
+    def from_report(cls, watch: WatchSpec, report: IntelReport, *, diff_snippet: str = "") -> "AlertRecord":
         return cls(
             watch_id=watch.id,
             watch_name=watch.name,
@@ -293,6 +301,7 @@ class AlertRecord(_Model):
             evidence=list(report.evidence),
             mode=report.mode,
             tokens_used=report.tokens_used,
+            diff_snippet=diff_snippet,
         )
 
     def to_report(self) -> IntelReport:
@@ -308,6 +317,32 @@ class AlertRecord(_Model):
             mode=self.mode,
             tokens_used=self.tokens_used,
         )
+
+
+class Preset(_Model):
+    """A reusable Quick-Start card: everything needed to fill in the composer."""
+
+    id: str = Field(default_factory=lambda: f"p-{new_id()}")
+    title: str = Field(min_length=1, max_length=120)
+    prompt: str = Field(min_length=1, max_length=4000)
+    url: str = Field(default="", max_length=2000)
+    interval_seconds: int = Field(default=3600, ge=10)
+    tags: list[str] = Field(default_factory=list)
+    is_builtin: bool = False
+    sort_order: int = 0
+    created_at: datetime = Field(default_factory=utcnow)
+
+
+class ChatMessage(_Model):
+    """One turn of a follow-up conversation. ``provider`` is ``None`` for offline answers."""
+
+    id: str = Field(default_factory=lambda: new_id(10))
+    scope_key: str
+    role: Literal["user", "assistant"]
+    content: str
+    provider: str | None = None
+    model: str | None = None
+    created_at: datetime = Field(default_factory=utcnow)
 
 
 RunStatus = Literal["baseline", "no_change", "suppressed", "alerted", "error", "skipped"]
@@ -538,8 +573,14 @@ class LLMConfig(_Model):
         return self.model_for(self.resolved_provider())
 
 
+CHANNEL_ALIASES = {
+    "lark": "feishu", "md": "markdown", "terminal": "console", "tg": "telegram", "ding": "dingtalk",
+    "notification": "desktop", "wechat": "serverchan", "weixin": "serverchan", "微信": "serverchan",
+}
+
+
 class ChannelConfig(_Model):
-    """Notification channel credentials (all optional)."""
+    """Notification channel credentials (all optional) and per-channel on/off switches."""
 
     feishu_webhook_url: str | None = Field(default=None, repr=False)
     feishu_secret: str | None = Field(default=None, repr=False)
@@ -550,23 +591,71 @@ class ChannelConfig(_Model):
     slack_webhook_url: str | None = Field(default=None, repr=False)
     discord_webhook_url: str | None = Field(default=None, repr=False)
     generic_webhook_url: str | None = Field(default=None, repr=False)
+    #: ntfy.sh topics are public to anyone who knows the name, so the topic is treated as a secret.
+    ntfy_topic: str | None = Field(default=None, repr=False)
+    ntfy_server: str = "https://ntfy.sh"
+    ntfy_token: str | None = Field(default=None, repr=False)
+    bark_url: str | None = Field(default=None, repr=False)
+    serverchan_sendkey: str | None = Field(default=None, repr=False)
     markdown_dir: str = "briefings"
+    #: Native OS notifications need no credentials, only this switch.
+    desktop_enabled: bool = False
+    #: Channels switched off. Their URLs / keys stay saved; nothing is delivered to them.
+    disabled_channels: list[str] = Field(default_factory=list)
+
+    @field_validator("disabled_channels", mode="before")
+    @classmethod
+    def _normalize_disabled(cls, value: Any) -> Any:
+        if value is None:
+            return []
+        if isinstance(value, str):
+            value = value.replace(",", " ").split()
+        if not isinstance(value, (list, tuple, set)):
+            return value
+        names = (str(v).strip().lower() for v in value)
+        return list(dict.fromkeys(CHANNEL_ALIASES.get(n, n) for n in names if n))
+
+    def is_configured(self, channel: str) -> bool:
+        """Has everything it needs to deliver, whether or not it is switched on."""
+        return {
+            "console": True,
+            "markdown": True,
+            "feishu": bool(self.feishu_webhook_url),
+            "dingtalk": bool(self.dingtalk_webhook_url),
+            "telegram": bool(self.telegram_bot_token and self.telegram_chat_id),
+            "slack": bool(self.slack_webhook_url),
+            "discord": bool(self.discord_webhook_url),
+            "webhook": bool(self.generic_webhook_url),
+            "desktop": True,
+            "ntfy": bool(self.ntfy_topic),
+            "bark": bool(self.bark_url),
+            "serverchan": bool(self.serverchan_sendkey),
+        }.get(channel, False)
+
+    def is_switched_off(self, channel: str) -> bool:
+        return channel in self.disabled_channels or (channel == "desktop" and not self.desktop_enabled)
+
+    def is_enabled(self, channel: str) -> bool:
+        """Will actually deliver: configured *and* switched on."""
+        return self.is_configured(channel) and not self.is_switched_off(channel)
 
     def configured_channels(self) -> list[str]:
-        out = ["console", "markdown"]
-        if self.feishu_webhook_url:
-            out.append("feishu")
-        if self.dingtalk_webhook_url:
-            out.append("dingtalk")
-        if self.telegram_bot_token and self.telegram_chat_id:
-            out.append("telegram")
-        if self.slack_webhook_url:
-            out.append("slack")
-        if self.discord_webhook_url:
-            out.append("discord")
-        if self.generic_webhook_url:
-            out.append("webhook")
-        return out
+        """Every channel that will deliver (configured and not switched off)."""
+        return [name for name in (
+            "console", "markdown", "feishu", "dingtalk", "telegram", "slack", "discord", "webhook",
+            "desktop", "ntfy", "bark", "serverchan",
+        ) if self.is_enabled(name)]
+
+
+class XConfig(_Model):
+    """How to read X (Twitter) accounts: the official API, or an RSS bridge you run or trust."""
+
+    bearer_token: str | None = Field(default=None, repr=False)
+    #: RSSHub (``https://rsshub.example.com``) or Nitter (``https://nitter.example.com/{username}/rss``).
+    rss_base_url: str | None = Field(default=None, repr=False)
+
+    def backend(self) -> Literal["api", "rss"] | None:
+        return "api" if self.bearer_token else "rss" if self.rss_base_url else None
 
 
 def default_db_path() -> str:
@@ -580,6 +669,7 @@ class AppConfig(_Model):
     db_path: str = Field(default_factory=default_db_path)
     llm: LLMConfig = Field(default_factory=LLMConfig)
     channels: ChannelConfig = Field(default_factory=ChannelConfig)
+    x: XConfig = Field(default_factory=XConfig)
     user_agent: str = (
         "WakeMe/0.1 (+https://github.com/SongqiZhou/wakeme; local-first web intelligence agent)"
     )

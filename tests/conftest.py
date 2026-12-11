@@ -29,6 +29,9 @@ _ENV_VARS = [
     "ZHIPUAI_API_KEY", "MINIMAX_API_KEY", "ARK_API_KEY", "SILICONFLOW_API_KEY", "XAI_API_KEY", "GROK_API_KEY",
     "GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENROUTER_API_KEY", "GROQ_API_KEY", "WAKEME_LLM_MODEL",
     "WAKEME_LLM_BASE_URL", "WAKEME_CLI_COMMAND", "WAKEME_CLI_TIMEOUT", "WAKEME_CLI_AUTO",
+    # simple channels + X
+    "WAKEME_DESKTOP", "NTFY_TOPIC", "NTFY_SERVER", "NTFY_TOKEN", "BARK_URL", "SERVERCHAN_SENDKEY",
+    "X_BEARER_TOKEN", "WAKEME_X_RSS_BASE", "WAKEME_UI_TRUST_REMOTE",
 ]
 
 
@@ -99,6 +102,16 @@ class FakeWeb:
 @pytest.fixture
 def fake_web() -> FakeWeb:
     return FakeWeb()
+
+
+def web_call(app: Any, method: str, path: str, *, base: str = "http://test",
+             client: tuple[str, int] = ("127.0.0.1", 5000), **kwargs: Any) -> httpx.Response:
+    """One request against the ASGI app, by default from this machine."""
+    async def go() -> httpx.Response:
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app, client=client), base_url=base) as http:
+            return await http.request(method, path, **kwargs)
+
+    return run(go())
 
 
 def mock_client(handler: Callable[[httpx.Request], httpx.Response]) -> httpx.AsyncClient:

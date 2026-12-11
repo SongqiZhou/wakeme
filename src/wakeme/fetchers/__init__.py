@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 
 import httpx
 
-from ..models import SourceType
+from ..models import SourceType, XConfig
 from .base import (
     DEFAULT_TIMEOUT,
     DEFAULT_USER_AGENT,
@@ -24,6 +24,7 @@ from .local import LocalFetcher, is_local_target, resolve_local_path
 from .reddit import RedditFetcher, parse_reddit_url
 from .rss import RSSFetcher, parse_feed
 from .web import WebFetcher, parse_html
+from .x import XFetcher, is_x_target, parse_x_username
 
 __all__ = [
     "BaseFetcher",
@@ -36,6 +37,7 @@ __all__ = [
     "HackerNewsFetcher",
     "RedditFetcher",
     "LocalFetcher",
+    "XFetcher",
     "FETCHERS",
     "detect_source_type",
     "normalize_target",
@@ -46,6 +48,7 @@ __all__ = [
     "parse_github_repo",
     "parse_hn_url",
     "parse_reddit_url",
+    "parse_x_username",
     "resolve_local_path",
 ]
 
@@ -56,6 +59,7 @@ FETCHERS: dict[SourceType, type[BaseFetcher]] = {
     SourceType.HACKERNEWS: HackerNewsFetcher,
     SourceType.REDDIT: RedditFetcher,
     SourceType.LOCAL: LocalFetcher,
+    SourceType.X: XFetcher,
 }
 
 _GITHUB_REPO_PATH_RE = re.compile(
@@ -90,6 +94,8 @@ def detect_source_type(url: str) -> SourceType:
         return SourceType.HACKERNEWS
     if lower.startswith("reddit://"):
         return SourceType.REDDIT
+    if is_x_target(raw):
+        return SourceType.X
     if is_local_target(raw):
         return SourceType.LOCAL
     parsed = urlparse(normalize_target(raw))
@@ -113,6 +119,7 @@ def get_fetcher(
     user_agent: str | None = None,
     headers: Mapping[str, str] | None = None,
     client: httpx.AsyncClient | None = None,
+    x_config: XConfig | None = None,
 ) -> BaseFetcher:
     st = SourceType(source_type)
     cls = FETCHERS[st]
@@ -124,6 +131,8 @@ def get_fetcher(
     }
     if user_agent:
         kwargs["user_agent"] = user_agent
+    if st == SourceType.X:
+        kwargs["config"] = x_config
     return cls(**kwargs)
 
 
@@ -136,11 +145,13 @@ async def fetch_url(
     user_agent: str | None = DEFAULT_USER_AGENT,
     headers: Mapping[str, str] | None = None,
     client: httpx.AsyncClient | None = None,
+    x_config: XConfig | None = None,
 ) -> FetchResult:
     """Fetch any supported target. ``source_type=None`` auto-detects from the URL.
 
     A watch whose ``source_type`` is generic (``web``) but whose URL is clearly a
     shorthand (``github://``, ``hn://``, ``file://``) still routes to the right fetcher.
+    ``x_config`` says how to read X accounts (default: ``$X_BEARER_TOKEN`` / ``$WAKEME_X_RSS_BASE``).
     """
     target = normalize_target(url)
     detected = detect_source_type(target)
@@ -148,7 +159,7 @@ async def fetch_url(
     if st == SourceType.WEB and detected != SourceType.WEB:
         st = detected
     if st in (SourceType.WEB, SourceType.RSS) and detected in (
-        SourceType.GITHUB_RELEASES, SourceType.HACKERNEWS, SourceType.REDDIT, SourceType.LOCAL
+        SourceType.GITHUB_RELEASES, SourceType.HACKERNEWS, SourceType.REDDIT, SourceType.LOCAL, SourceType.X
     ) and urlparse(target).scheme not in ("http", "https"):
         st = detected
     fetcher = get_fetcher(
@@ -158,5 +169,6 @@ async def fetch_url(
         user_agent=None if st == SourceType.REDDIT else user_agent,
         headers=headers,
         client=client,
+        x_config=x_config,
     )
     return await fetcher.fetch(target)

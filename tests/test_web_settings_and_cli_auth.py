@@ -154,7 +154,13 @@ ALL_SECRETS = {
         "slack_webhook_url": "https://hooks.slack.com/services/T/B/TOPSECRET-6",
         "discord_webhook_url": "https://user:TOPSECRET-7@discord.com/api/webhooks/1/TOPSECRET-7",
         "generic_webhook_url": "https://example.com#TOPSECRET-8",
+        "ntfy_topic": "wakeme-TOPSECRET-10",
+        "ntfy_server": "https://ntfy.example.com",
+        "ntfy_token": "tk_TOPSECRET-11",
+        "bark_url": "https://api.day.app/TOPSECRET-12",
+        "serverchan_sendkey": "SCT123TOPSECRET-13",
     },
+    "x": {"x_bearer_token": "AAAA-TOPSECRET-14-BBBB", "x_rss_base_url": "https://rsshub.example.com?key=TOPSECRET-15"},
 }
 
 
@@ -163,7 +169,9 @@ def test_settings_lists_everything_unconfigured(web_app: WakeMeWebApp, config_pa
     data = call(web_app, "GET", "/api/settings").json()
     assert [p["name"] for p in data["llm_presets"]] == list(API_PRESETS) and len(data["llm_presets"]) == 14
     assert [c["name"] for c in data["cli_backends"]] == list(CLI_AUTH_SPECS) and len(data["cli_backends"]) == 10
-    assert set(data["channels"]) == {"feishu", "dingtalk", "telegram", "slack", "discord", "webhook", "markdown"}
+    assert list(data["channels"]) == ["desktop", "ntfy", "bark", "serverchan", "feishu", "dingtalk", "telegram",
+                                      "slack", "discord", "webhook", "markdown"]  # easiest first
+    assert data["sources"] == {"x": {"configured": False, "backend": None, "masked": None, "rss_base_url": None}}
     active = data["active"]
     assert active["mode"] == "heuristic" and active["provider"] == "none"
     assert active["config_path"] == str(config_path) and active["cli_command_configured"] is False
@@ -176,12 +184,14 @@ def test_settings_lists_everything_unconfigured(web_app: WakeMeWebApp, config_pa
                 "tui_steps_zh", "copy_command", "can_install", "installer_available", "missing_runtime"} <= set(cli)
         assert cli["installed"] is False and cli["auth_status"] == "unknown"
     for name, channel in data["channels"].items():
-        assert channel["configured"] is (name == "markdown")
+        assert channel["configured"] is (name in ("markdown", "desktop"))  # these two need no credentials
+        assert channel["enabled"] is (name == "markdown") and "masked" in channel
 
 
 def test_settings_never_leak_secrets(tmp_path: Path, quiet_console: Console) -> None:
     config = AppConfig(
         db_path=str(tmp_path / "s.db"), channels=ChannelConfig(**ALL_SECRETS["channels"]),
+        x={"bearer_token": ALL_SECRETS["x"]["x_bearer_token"], "rss_base_url": ALL_SECRETS["x"]["x_rss_base_url"]},
         llm=LLMConfig(**ALL_SECRETS["llm"], provider="deepseek", cli_command=["my-cli", "--key=TOPSECRET-9"],
                       provider_base_url="https://me:TOPSECRET@proxy.example:8443/v1?k=TOPSECRET"),
     )
@@ -197,6 +207,9 @@ def test_settings_never_leak_secrets(tmp_path: Path, quiet_console: Console) -> 
     assert all("••••••" in p["masked_key"] for p in data["llm_presets"] if p["requires_key"])
     assert data["channels"]["feishu"]["masked"] == "https://open.feishu.cn/••••••"
     assert data["channels"]["discord"]["masked"] == "https://discord.com/••••••"
+    assert data["channels"]["bark"]["masked"] == "https://api.day.app/••••••"
+    assert data["sources"]["x"] == {"configured": True, "backend": "api", "masked": "AAAA••••••BBB",
+                                    "rss_base_url": "https://rsshub.example.com/••••••"}
 
 
 def test_mask_secret_hides_userinfo_queries_and_short_values() -> None:
@@ -314,14 +327,18 @@ def test_put_rejects_bad_input_without_writing_or_echoing(web_app: WakeMeWebApp,
 
 
 def test_every_secret_field_is_editable_and_clearable() -> None:
-    everything = {**ALL_SECRETS["llm"], **ALL_SECRETS["channels"]}
-    assert SECRET_KEYS <= set(everything)
+    everything = {**ALL_SECRETS["llm"], **ALL_SECRETS["channels"], **ALL_SECRETS["x"]}
+    assert SECRET_KEYS <= {name.removeprefix("x_") for name in everything} | set(everything)
     config = apply_settings_patch(AppConfig(), {"provider": "openai", **everything})
     assert config.llm.model_dump(include=set(ALL_SECRETS["llm"])) == ALL_SECRETS["llm"]
     assert config.channels.model_dump(include=set(ALL_SECRETS["channels"])) == ALL_SECRETS["channels"]
+    assert config.x.bearer_token == ALL_SECRETS["x"]["x_bearer_token"]
+    assert config.x.rss_base_url == ALL_SECRETS["x"]["x_rss_base_url"]
     cleared = apply_settings_patch(config, {"clear_secrets": sorted(everything)})
     assert not any(getattr(cleared.llm, k) for k in ALL_SECRETS["llm"])
-    assert not any(getattr(cleared.channels, k) for k in ALL_SECRETS["channels"])
+    assert cleared.channels.ntfy_server == "https://ntfy.sh"  # has a default rather than "nothing"
+    assert not any(getattr(cleared.channels, k) for k in ALL_SECRETS["channels"] if k != "ntfy_server")
+    assert cleared.x.backend() is None
 
 
 def test_env_secrets_are_never_copied_to_disk(config_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

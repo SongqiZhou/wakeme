@@ -1,4 +1,4 @@
-"""SQLite persistence for watches, snapshots, alerts and run logs.
+"""SQLite persistence for watches, snapshots, alerts, run logs, quick-start presets and chats.
 
 * WAL journal mode for concurrent readers (web UI) + one writer (engine).
 * Versioned, forward-only migrations tracked in ``PRAGMA user_version``.
@@ -10,12 +10,14 @@ from __future__ import annotations
 import json
 import sqlite3
 import threading
+import time
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterable, Iterator
 
-from .models import AlertRecord, RunLog, Snapshot, Urgency, WatchSpec, default_db_path
-from .utils import from_iso, to_iso, utcnow
+from .models import AlertRecord, ChatMessage, Preset, RunLog, Snapshot, Urgency, WatchSpec, default_db_path
+from .templates import list_templates
+from .utils import from_iso, parse_interval, to_iso, utcnow
 
 __all__ = ["Storage", "WatchNotFoundError", "AmbiguousWatchIdError"]
 
@@ -98,6 +100,35 @@ MIGRATIONS: list[str] = [
     CREATE INDEX IF NOT EXISTS idx_runs_started ON runs(started_at DESC);
     CREATE INDEX IF NOT EXISTS idx_runs_watch ON runs(watch_id, started_at DESC);
     """,
+    # v2 — quick-start presets, follow-up chats, and the diff behind each alert
+    """
+    CREATE TABLE IF NOT EXISTS meta (
+        key   TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS presets (
+        id               TEXT PRIMARY KEY,
+        title            TEXT NOT NULL,
+        prompt           TEXT NOT NULL,
+        url              TEXT NOT NULL DEFAULT '',
+        interval_seconds INTEGER NOT NULL DEFAULT 3600,
+        tags_json        TEXT NOT NULL DEFAULT '[]',
+        is_builtin       INTEGER NOT NULL DEFAULT 0,
+        sort_order       INTEGER NOT NULL DEFAULT 0,
+        created_at       TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS chat_messages (
+        id         TEXT PRIMARY KEY,
+        scope_key  TEXT NOT NULL,
+        role       TEXT NOT NULL,
+        content    TEXT NOT NULL,
+        provider   TEXT,
+        model      TEXT,
+        created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_chat_scope ON chat_messages(scope_key, created_at);
+    ALTER TABLE alerts ADD COLUMN diff_snippet TEXT NOT NULL DEFAULT '';
+    """,
 ]
 
 
@@ -130,19 +161,42 @@ class Storage:
         self._conn.row_factory = sqlite3.Row
         with self._lock:
             if self.path != ":memory:":
-                self._conn.execute("PRAGMA journal_mode=WAL")
+                self._enable_wal()
             self._conn.execute("PRAGMA foreign_keys=ON")
             self._conn.execute("PRAGMA synchronous=NORMAL")
             self._migrate()
 
     # ------------------------------------------------------------------ infra
+    def _enable_wal(self) -> None:
+        # SQLite does not apply the connection's timeout to this switch, so two processes opening the same
+        # file at the same moment could fail with "database is locked".
+        deadline = time.monotonic() + 30
+        while True:
+            try:
+                self._conn.execute("PRAGMA journal_mode=WAL")
+                return
+            except sqlite3.OperationalError as exc:
+                if "locked" not in str(exc) or time.monotonic() > deadline:
+                    raise
+                time.sleep(0.02)
+
     def _migrate(self) -> None:
-        current = self._conn.execute("PRAGMA user_version").fetchone()[0]
-        for version, script in enumerate(MIGRATIONS, start=1):
-            if version > current:
-                self._conn.executescript(script)
-                self._conn.execute(f"PRAGMA user_version = {version}")
-        self._conn.commit()
+        if self._conn.execute("PRAGMA user_version").fetchone()[0] >= len(MIGRATIONS):
+            return
+        # One transaction, with the version re-read under the write lock: a daemon and a web UI may both
+        # start on the old schema at the same moment, and an interrupted upgrade must be repeatable.
+        self._conn.execute("BEGIN IMMEDIATE")
+        try:
+            current = self._conn.execute("PRAGMA user_version").fetchone()[0]
+            for version, script in enumerate(MIGRATIONS, start=1):
+                if version > current:
+                    for statement in script.split(";"):
+                        self._conn.execute(statement)
+                    self._conn.execute(f"PRAGMA user_version = {version}")
+            self._conn.commit()
+        except BaseException:
+            self._conn.rollback()
+            raise
 
     @property
     def schema_version(self) -> int:
@@ -274,6 +328,7 @@ class Storage:
             cur = self._conn.execute("DELETE FROM watches WHERE id = ?", (watch_id,))
             self._conn.execute("DELETE FROM snapshots WHERE watch_id = ?", (watch_id,))
             self._conn.execute("DELETE FROM runs WHERE watch_id = ?", (watch_id,))
+            self._conn.execute("DELETE FROM chat_messages WHERE scope_key = ?", (f"watch:{watch_id}",))
             self._conn.commit()
             return cur.rowcount > 0
 
@@ -373,6 +428,7 @@ class Storage:
             tokens_used=row["tokens_used"],
             channels=_loads(row["channels"], {}),
             created_at=from_iso(row["created_at"]) or utcnow(),
+            diff_snippet=row["diff_snippet"],
         )
 
     def add_alert(self, alert: AlertRecord) -> AlertRecord:
@@ -380,8 +436,9 @@ class Storage:
             """
             INSERT OR REPLACE INTO alerts
                 (id, watch_id, watch_name, source_url, urgency, urgency_rank, title, summary,
-                 why_it_matters, recommended_action, evidence, mode, tokens_used, channels, created_at)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 why_it_matters, recommended_action, evidence, mode, tokens_used, channels, created_at,
+                 diff_snippet)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 alert.id,
@@ -399,6 +456,7 @@ class Storage:
                 alert.tokens_used,
                 _dumps(alert.channels),
                 to_iso(alert.created_at),
+                alert.diff_snippet,
             ),
         )
         return alert
@@ -434,7 +492,120 @@ class Storage:
         return [self._alert_from_row(r) for r in self._query(sql, params)]
 
     def delete_alert(self, alert_id: str) -> bool:
+        self.clear_chat_messages(f"alert:{alert_id}")
         return self._execute("DELETE FROM alerts WHERE id = ?", (alert_id,)).rowcount > 0
+
+    # ---------------------------------------------------------------- presets
+    @staticmethod
+    def _preset_from_row(row: sqlite3.Row) -> Preset:
+        return Preset(
+            id=row["id"],
+            title=row["title"],
+            prompt=row["prompt"],
+            url=row["url"],
+            interval_seconds=row["interval_seconds"],
+            tags=_loads(row["tags_json"], []),
+            is_builtin=bool(row["is_builtin"]),
+            sort_order=row["sort_order"],
+            created_at=from_iso(row["created_at"]) or utcnow(),
+        )
+
+    def _write_preset(self, preset: Preset) -> None:
+        self._conn.execute(
+            "INSERT OR REPLACE INTO presets (id, title, prompt, url, interval_seconds, tags_json, is_builtin, "
+            "sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (preset.id, preset.title, preset.prompt, preset.url, preset.interval_seconds, _dumps(preset.tags),
+             int(preset.is_builtin), preset.sort_order, to_iso(preset.created_at)),
+        )
+
+    def _seed_presets(self) -> None:
+        """(Re)write the built-in presets and remember that it happened. Caller holds the lock."""
+        self._conn.execute("DELETE FROM presets WHERE is_builtin = 1")
+        for order, tpl in enumerate(list_templates(), start=-1000):  # before everything the user adds
+            self._write_preset(Preset(
+                id=tpl.slug, title=tpl.title_en, prompt=tpl.prompt_en, url=tpl.url,
+                interval_seconds=parse_interval(tpl.interval), tags=list(tpl.tags), is_builtin=True, sort_order=order,
+            ))
+        self._conn.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('presets_seeded', '1')")
+
+    def _ensure_presets(self) -> None:
+        # The flag, not an empty table, decides: built-ins the user deleted must stay deleted.
+        if not self._conn.execute("SELECT 1 FROM meta WHERE key = 'presets_seeded'").fetchone():
+            self._seed_presets()
+            self._conn.commit()
+
+    def list_presets(self) -> list[Preset]:
+        """Every quick-start preset in display order; the built-ins are added on first use."""
+        with self._lock:
+            self._ensure_presets()
+            rows = self._conn.execute("SELECT * FROM presets ORDER BY sort_order, created_at").fetchall()
+        return [self._preset_from_row(r) for r in rows]
+
+    def save_preset(
+        self,
+        title: str,
+        prompt: str,
+        url: str = "",
+        interval_seconds: int = 3600,
+        tags: list[str] | None = None,
+    ) -> Preset:
+        """Add a custom preset at the end of the list."""
+        with self._lock:
+            self._ensure_presets()
+            last = self._conn.execute("SELECT MAX(sort_order) FROM presets").fetchone()[0]
+            preset = Preset(title=title, prompt=prompt, url=url, interval_seconds=interval_seconds, tags=tags or [],
+                            sort_order=max(0, (last if last is not None else -1) + 1))
+            self._write_preset(preset)
+            self._conn.commit()
+        return preset
+
+    def delete_preset(self, preset_id: str) -> bool:
+        with self._lock:
+            self._ensure_presets()
+            return self._execute("DELETE FROM presets WHERE id = ?", (preset_id,)).rowcount > 0
+
+    def reset_presets(self) -> list[Preset]:
+        """Bring back every built-in preset. Custom presets are kept."""
+        with self._lock:
+            self._seed_presets()
+            self._conn.commit()
+        return self.list_presets()
+
+    # ------------------------------------------------------------------- chat
+    def list_chat_messages(self, scope_key: str, limit: int = 40) -> list[ChatMessage]:
+        """The latest ``limit`` messages of a conversation, oldest first."""
+        rows = self._query(
+            "SELECT * FROM chat_messages WHERE scope_key = ? ORDER BY created_at DESC, rowid DESC LIMIT ?",
+            (scope_key, max(1, int(limit))),
+        )
+        return [
+            ChatMessage(id=r["id"], scope_key=r["scope_key"], role=r["role"], content=r["content"],
+                        provider=r["provider"], model=r["model"], created_at=from_iso(r["created_at"]) or utcnow())
+            for r in reversed(rows)
+        ]
+
+    def add_chat_message(
+        self,
+        scope_key: str,
+        role: str,
+        content: str,
+        *,
+        provider: str | None = None,
+        model: str | None = None,
+        created_at: datetime | None = None,
+    ) -> ChatMessage:
+        message = ChatMessage(scope_key=scope_key, role=role, content=content, provider=provider, model=model,
+                              created_at=created_at or utcnow())
+        self._execute(
+            "INSERT INTO chat_messages (id, scope_key, role, content, provider, model, created_at) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (message.id, message.scope_key, message.role, message.content, message.provider, message.model,
+             to_iso(message.created_at)),
+        )
+        return message
+
+    def clear_chat_messages(self, scope_key: str) -> int:
+        return self._execute("DELETE FROM chat_messages WHERE scope_key = ?", (scope_key,)).rowcount
 
     # ------------------------------------------------------------------- runs
     @staticmethod

@@ -14,9 +14,16 @@ Serves the single-file dashboard (``index.html``) plus a small JSON REST API on 
     GET    /api/alerts                    ?urgency=<min>&limit=&watch_id=
     GET    /api/runs                      ?limit=&watch_id=
     GET    /api/templates                 curated starter templates (EN + 中文)
+    GET    /api/presets                   quick-start cards: built-in and the user's own
+    POST   /api/presets                   add one: title + prompt, or from_watch_id (201)
+    DELETE /api/presets/{id}              remove one (built-in ones too)
+    POST   /api/presets/reset             bring the built-in ones back, keep the rest
+    GET    /api/chat                      ?scope=global|alert:<id>|watch:<id> → conversation so far
+    POST   /api/chat                      ask a follow-up question, answered from stored intel
+    DELETE /api/chat                      ?scope=… forget a conversation
     GET    /api/providers                 active brain + local CLIs / API presets (availability only)
     POST   /api/demo                      one-click offline 3-step demo, persisted into this dashboard
-    GET    /api/settings                  brain / CLI / channel settings, secrets masked (?live=1 asks the CLIs)
+    GET    /api/settings                  brain / CLI / channel / source settings, secrets masked (?live=1 asks the CLIs)
     PUT    /api/settings                  save to config.yaml (0600) and hot-reload
     POST   /api/settings/test-brain       one tiny live request to a brain
     POST   /api/settings/test-channel     one test wake-up notification
@@ -36,8 +43,8 @@ hold auth tokens) and config secrets are never serialized, and unexpected errors
 generic 500 without tracebacks. ``/api/providers`` reports availability booleans only — no
 keys, no base URLs, no CLI argv — so nothing secret can leak from it.
 
-The settings, CLI-login and CLI-install routes can change which local program WakeMe runs, so they are
-guarded more tightly (:meth:`WakeMeWebApp._check_local_admin`): the client must be on this
+The settings, CLI-login and CLI-install routes can change which local program WakeMe runs, and chats
+spend the user's AI budget, so these (and preset changes) are guarded more tightly (:meth:`WakeMeWebApp._check_local_admin`): the client must be on this
 machine, and the ``Host`` must not be a public DNS name, which defeats DNS rebinding (a rebound
 page *is* same-origin, so the ``Origin`` check alone cannot stop it). Set
 ``WAKEME_UI_TRUST_REMOTE=1`` to lift both when the UI sits behind your own authenticated proxy.
@@ -60,6 +67,7 @@ from urllib.parse import parse_qs, urlsplit
 from rich.console import Console
 
 from .. import __version__
+from ..chat import ChatContext, InvalidScopeError, ScopeNotFoundError, answer, build_context, parse_scope
 from ..cli_auth import (
     CLI_AUTH_SPECS,
     AuthStatus,
@@ -76,19 +84,22 @@ from ..cli_auth import (
 )
 from ..config import (
     SECRET_KEYS,
+    TOGGLEABLE_CHANNELS,
     SettingsError,
     active_env_overrides,
     apply_settings_patch,
     load_config,
     mask_secret,
+    public_url,
     save_settings_to_yaml,
     settings_path,
 )
 from ..engine import DASHBOARD_DEMO_WATCH_ID, WatchEngine, run_dashboard_demo
 from ..llm import LLMClient, LLMError
-from ..models import AppConfig, CheckOutcome, IntelReport, RunLog, Urgency, WatchSpec
-from ..notifiers import SUPPORTED_CHANNELS
-from ..planner import plan_watch
+from ..models import AppConfig, ChatMessage, CheckOutcome, IntelReport, Preset, RunLog, Urgency, WatchSpec
+from ..notifiers import CHANNEL_ALIASES, SUPPORTED_CHANNELS
+from ..notifiers.webhook import bark_endpoint
+from ..planner import extract_interval, plan_watch
 from ..providers import (
     API_PRESETS,
     CLI_BACKENDS,
@@ -98,8 +109,8 @@ from ..providers import (
     split_cli_command,
 )
 from ..storage import AmbiguousWatchIdError, Storage, WatchNotFoundError
-from ..templates import list_templates
-from ..utils import format_interval, parse_interval, to_iso, truncate
+from ..templates import TEMPLATES, list_templates
+from ..utils import format_interval, parse_interval, to_iso, truncate, utcnow
 
 __all__ = ["WakeMeWebApp", "create_app", "app", "MAX_BODY_BYTES", "INDEX_PATH"]
 
@@ -114,6 +125,8 @@ MAX_BODY_BYTES = 64 * 1024
 MAX_PROMPT_CHARS = 4000
 MAX_URLS = 20
 MAX_DIFF_CHARS = 8000
+MAX_PRESETS = 100
+MAX_CHAT_CHARS = 4000
 
 _SECURITY_HEADERS: list[tuple[bytes, bytes]] = [
     (b"x-content-type-options", b"nosniff"),
@@ -127,9 +140,8 @@ _INDEX_CSP = (
 #: How long a CLI's own answer to "am I logged in?" outranks the credential-file check.
 LIVE_AUTH_TTL_SECONDS = 120.0
 TEST_BRAIN_TIMEOUT_SECONDS = 45.0
-#: Channels the settings page can configure and test, in display order.
-SETTINGS_CHANNELS = ("feishu", "dingtalk", "telegram", "slack", "discord", "webhook", "markdown")
-_CHANNEL_ALIASES = {"lark": "feishu", "md": "markdown", "tg": "telegram", "terminal": "console"}
+#: Channels the settings page can configure, switch and test, in display order.
+SETTINGS_CHANNELS = TOGGLEABLE_CHANNELS
 
 
 # ----------------------------------------------------------------------------- plumbing
@@ -348,30 +360,62 @@ def _absolute(path: str) -> Path:
 
 
 def _channels_json(config: AppConfig) -> dict[str, Any]:
+    """Per channel: ``configured`` (has what it needs), ``enabled`` (will deliver) and a masked address."""
     c = config.channels
-    ready = set(config.channels.configured_channels())
-    return {
-        "feishu": {"configured": "feishu" in ready, "masked": mask_secret(c.feishu_webhook_url),
-                   "secret_set": bool(c.feishu_secret)},
-        "dingtalk": {"configured": "dingtalk" in ready, "masked": mask_secret(c.dingtalk_webhook_url),
-                     "secret_set": bool(c.dingtalk_secret)},
-        "telegram": {"configured": "telegram" in ready, "masked": mask_secret(c.telegram_bot_token),
-                     "chat_id_set": bool(c.telegram_chat_id)},
-        "slack": {"configured": "slack" in ready, "masked": mask_secret(c.slack_webhook_url)},
-        "discord": {"configured": "discord" in ready, "masked": mask_secret(c.discord_webhook_url)},
-        "webhook": {"configured": "webhook" in ready, "masked": mask_secret(c.generic_webhook_url)},
-        "markdown": {"configured": True, "masked": str(_absolute(c.markdown_dir))},  # a path, not a secret
+    details: dict[str, dict[str, Any]] = {
+        "desktop": {"masked": None},
+        "ntfy": {"masked": mask_secret(c.ntfy_topic), "server": public_url(c.ntfy_server),
+                 "token_set": bool(c.ntfy_token)},
+        "bark": {"masked": mask_secret(c.bark_url)},
+        "serverchan": {"masked": mask_secret(c.serverchan_sendkey)},
+        "feishu": {"masked": mask_secret(c.feishu_webhook_url), "secret_set": bool(c.feishu_secret)},
+        "dingtalk": {"masked": mask_secret(c.dingtalk_webhook_url), "secret_set": bool(c.dingtalk_secret)},
+        "telegram": {"masked": mask_secret(c.telegram_bot_token), "chat_id_set": bool(c.telegram_chat_id)},
+        "slack": {"masked": mask_secret(c.slack_webhook_url)},
+        "discord": {"masked": mask_secret(c.discord_webhook_url)},
+        "webhook": {"masked": mask_secret(c.generic_webhook_url)},
+        "markdown": {"masked": str(_absolute(c.markdown_dir))},  # a path, not a secret
     }
+    return {name: {"configured": c.is_configured(name), "enabled": c.is_enabled(name), **details[name]}
+            for name in SETTINGS_CHANNELS}
+
+
+def _sources_json(config: AppConfig) -> dict[str, Any]:
+    x = config.x
+    return {"x": {"configured": x.backend() is not None, "backend": x.backend(), "masked": mask_secret(x.bearer_token),
+                  "rss_base_url": public_url(x.rss_base_url)}}
+
+
+def _preset_json(preset: Preset) -> dict[str, Any]:
+    data = preset.model_dump(mode="json", exclude={"sort_order"})
+    data["interval"] = format_interval(preset.interval_seconds)
+    template = TEMPLATES.get(preset.id) if preset.is_builtin else None
+    if template is not None:  # built-ins are bilingual; what the user writes is shown as written
+        data.update({
+            "emoji": template.emoji, "url_required": template.url_required,
+            "title_en": template.title_en, "title_zh": template.title_zh,
+            "prompt_en": template.prompt_en, "prompt_zh": template.prompt_zh,
+            "description_en": template.description_en, "description_zh": template.description_zh,
+        })
+    return data
+
+
+def _chat_json(message: ChatMessage) -> dict[str, Any]:
+    return message.model_dump(mode="json", exclude={"scope_key"})
 
 
 def scrub_secrets(config: AppConfig, text: str, limit: int = 400) -> str:
     """Remove every configured secret (and anything token-shaped) from third-party error text."""
     values: list[str] = []
-    for section in (config.llm, config.channels):
+    for section in (config.llm, config.channels, config.x):
         for name in SECRET_KEYS & set(type(section).model_fields):
             value = getattr(section, name)
             if value:
                 values.append(str(value))
+    if config.channels.bark_url:
+        values.append(bark_endpoint(config.channels.bark_url).rsplit("/", 1)[-1])
+    if config.x.rss_base_url and public_url(config.x.rss_base_url) != config.x.rss_base_url:
+        values.append(config.x.rss_base_url)
     for part in split_cli_command(config.llm.cli_command)[1:] if config.llm.cli_command else []:
         # Custom commands may embed credentials ("--key=…"); plain flags stay readable.
         values.append(part.partition("=")[2] if part.startswith("-") else part)
@@ -419,6 +463,13 @@ class WakeMeWebApp:
             ("GET", r"/api/alerts", self.list_alerts),
             ("GET", r"/api/runs", self.list_runs),
             ("GET", r"/api/templates", self.templates),
+            ("GET", r"/api/presets", self.list_presets),
+            ("POST", r"/api/presets", self._local_admin(self.create_preset)),
+            ("POST", r"/api/presets/reset", self._local_admin(self.reset_presets)),
+            ("DELETE", r"/api/presets/(?P<preset_id>[^/]+)", self._local_admin(self.delete_preset)),
+            ("GET", r"/api/chat", self._local_admin(self.get_chat)),
+            ("POST", r"/api/chat", self._local_admin(self.post_chat)),
+            ("DELETE", r"/api/chat", self._local_admin(self.clear_chat)),
             ("GET", r"/api/providers", self.providers),
             ("POST", r"/api/demo", self.demo),
             ("GET", r"/api/settings", self._local_admin(self.get_settings)),
@@ -542,7 +593,7 @@ class WakeMeWebApp:
                 raise HTTPError(415, "Content-Type must be application/json")
 
     def _local_admin(self, handler: Handler) -> Handler:
-        """Wrap a settings / CLI-login / CLI-install handler with :meth:`_check_local_admin`."""
+        """Wrap a handler that only the owner of this machine may use with :meth:`_check_local_admin`."""
 
         async def guarded(request: Request) -> Response:
             self._check_local_admin(request)
@@ -561,7 +612,7 @@ class WakeMeWebApp:
             except ValueError:  # a UNIX-socket peer or a test client, not a remote address
                 local = True
             if not local:
-                raise HTTPError(403, "Settings can only be changed from the computer WakeMe runs on "
+                raise HTTPError(403, "This only works from the computer WakeMe runs on "
                                      "(set WAKEME_UI_TRUST_REMOTE=1 to allow remote access)")
         try:
             host = urlsplit("//" + request.headers.get("host", "")).hostname or ""
@@ -572,7 +623,7 @@ class WakeMeWebApp:
         except ValueError:
             # DNS rebinding needs a public (dotted) name. "localhost", bare LAN names and IPs are fine.
             if "." in host and not host.endswith((".localhost", ".local")):
-                raise HTTPError(403, "Open WakeMe via http://127.0.0.1 or http://localhost to use settings") from None
+                raise HTTPError(403, "Open WakeMe via http://127.0.0.1 or http://localhost to do this") from None
 
     @staticmethod
     async def _send(send: Send, response: Response, *, head: bool = False) -> None:
@@ -669,7 +720,7 @@ class WakeMeWebApp:
 
         channels: list[str] | None = None
         if body.get("channels") not in (None, "", []):
-            channels = [_CHANNEL_ALIASES.get(c.lower(), c.lower()) for c in _str_list(body["channels"], "channels")]
+            channels = [CHANNEL_ALIASES.get(c.lower(), c.lower()) for c in _str_list(body["channels"], "channels")]
             unknown = [c for c in channels if c not in SUPPORTED_CHANNELS]
             if unknown:
                 raise HTTPError(
@@ -766,6 +817,126 @@ class WakeMeWebApp:
     async def templates(self, request: Request) -> Response:
         items = [tpl.to_dict() for tpl in list_templates()]
         return json_response({"count": len(items), "templates": items})
+
+    # ------------------------------------------------------------------ quick-start presets
+    def _presets_response(self, status: int = 200, **extra: Any) -> Response:
+        items = [_preset_json(p) for p in self.storage.list_presets()]
+        # The UI offers "restore defaults" only when there is something to restore.
+        missing = len(TEMPLATES) - sum(1 for p in items if p["is_builtin"])
+        return json_response({**extra, "count": len(items), "missing_defaults": max(0, missing), "presets": items},
+                             status)
+
+    async def list_presets(self, request: Request) -> Response:
+        return self._presets_response()
+
+    async def create_preset(self, request: Request) -> Response:
+        body = request.json()
+        values: dict[str, Any] = {"url": "", "interval": None, "tags": []}
+        if body.get("from_watch_id") not in (None, ""):
+            if not isinstance(body["from_watch_id"], str):
+                raise HTTPError(400, "'from_watch_id' must be a string")
+            watch = self._resolve(body["from_watch_id"])
+            # Request headers are left behind on purpose: they may hold credentials.
+            values = {"title": watch.name, "prompt": watch.prompt or watch.name, "tags": watch.tags,
+                      "url": watch.urls[0] if watch.urls else "", "interval": watch.interval_seconds}
+        values.update({k: body[k] for k in ("title", "prompt", "url", "interval") if body.get(k) not in (None, "")})
+        for name, limit in (("title", 120), ("prompt", MAX_PROMPT_CHARS), ("url", 2000)):
+            text = values.get(name, "")
+            if not isinstance(text, str):
+                raise HTTPError(400, f"'{name}' must be a string")
+            values[name] = text.strip() if body.get(name) else truncate(text.strip(), limit)
+            if not values[name] and name != "url":
+                raise HTTPError(400, f"'{name}' is required")
+            if len(values[name]) > limit:
+                raise HTTPError(400, f"'{name}' is too long (max {limit} characters)")
+        if re.search(r"[\x00-\x20\x7f]", values["url"]):
+            raise HTTPError(400, "'url' must be a single address without spaces")
+        interval = values["interval"]
+        if isinstance(interval, bool) or not isinstance(interval, (str, int, type(None))):
+            raise HTTPError(400, "'interval' must be a string like '30m' or a number of seconds")
+        try:
+            # Not chosen: "every 6h" in the prompt counts, as it does when deploying.
+            seconds = parse_interval(interval, default=extract_interval(values["prompt"])
+                                     or self.config.default_interval_seconds)
+        except ValueError as exc:
+            raise HTTPError(400, str(exc)) from None
+        if seconds < 10:
+            raise HTTPError(400, "'interval' must be at least 10 seconds")
+
+        wanted = (values["title"], values["prompt"], values["url"], seconds)
+        existing = self.storage.list_presets()
+        for preset in existing:
+            if (preset.title, preset.prompt, preset.url, preset.interval_seconds) == wanted:
+                return json_response({"created": False, "preset": _preset_json(preset)})
+        if len(existing) >= MAX_PRESETS:
+            raise HTTPError(400, f"There are already {MAX_PRESETS} presets — delete some first")
+        preset = self.storage.save_preset(*wanted, tags=values["tags"])
+        return json_response({"created": True, "preset": _preset_json(preset)}, 201)
+
+    async def delete_preset(self, request: Request) -> Response:
+        preset_id = request.params["preset_id"]
+        if not self.storage.delete_preset(preset_id):
+            raise HTTPError(404, f"No preset matches '{truncate(preset_id, 80)}'")
+        return json_response({"deleted": True, "id": preset_id})
+
+    async def reset_presets(self, request: Request) -> Response:
+        self.storage.reset_presets()
+        return self._presets_response(reset=True)
+
+    # ------------------------------------------------------------------ follow-up chat
+    def _chat_context(self, scope: Any) -> ChatContext:
+        if scope is not None and not isinstance(scope, str):
+            raise HTTPError(400, "'scope' must be a string")
+        try:
+            return build_context(self.storage, (scope or "global").strip())
+        except InvalidScopeError as exc:
+            raise HTTPError(400, str(exc)) from None
+        except ScopeNotFoundError as exc:
+            raise HTTPError(404, str(exc)) from None
+
+    def _brain_json(self) -> dict[str, Any]:
+        llm = self.config.llm
+        provider = "none" if self.config.offline else llm.resolved_provider()
+        return {"brain_ready": provider != "none", "provider": provider,
+                "model": llm.active_model if provider != "none" else None}
+
+    async def get_chat(self, request: Request) -> Response:
+        context = self._chat_context(request.arg("scope"))
+        messages = self.storage.list_chat_messages(context.scope)
+        return json_response({"scope": context.scope, "title": context.title,
+                              "messages": [_chat_json(m) for m in messages], **self._brain_json()})
+
+    async def post_chat(self, request: Request) -> Response:
+        body = request.json()
+        question = body.get("message")
+        if not isinstance(question, str) or not question.strip():
+            raise HTTPError(400, "'message' is required")
+        question = question.strip()
+        if len(question) > MAX_CHAT_CHARS:
+            raise HTTPError(400, f"'message' is too long (max {MAX_CHAT_CHARS} characters)")
+        context = self._chat_context(body.get("scope"))
+        asked_at, config = utcnow(), self.config
+        reply = await answer(config, context, self.storage.list_chat_messages(context.scope), question,
+                             http_client=self.engine.http_client)
+        # Stored together once the answer is in, so a conversation never ends in an unanswered question.
+        user = self.storage.add_chat_message(context.scope, "user", question, created_at=asked_at)
+        assistant = self.storage.add_chat_message(context.scope, "assistant", reply.text, provider=reply.provider,
+                                                  model=reply.model)
+        return json_response({
+            "scope": context.scope, "reply": reply.text, "user_message": _chat_json(user),
+            "assistant_message": _chat_json(assistant), "mode": reply.mode, "provider": reply.provider or "none",
+            "model": reply.model, "tokens_used": reply.tokens_used,
+            "error": scrub_secrets(config, reply.error, 300) if reply.error else None,
+        })
+
+    async def clear_chat(self, request: Request) -> Response:
+        # Works even when the alert or watch is gone, so its conversation can still be removed.
+        scope = request.arg("scope") or "global"
+        try:
+            parse_scope(scope)
+        except InvalidScopeError as exc:
+            raise HTTPError(400, str(exc)) from None
+        return json_response({"scope": scope, "cleared": self.storage.clear_chat_messages(scope)})
 
     async def providers(self, request: Request) -> Response:
         return json_response(providers_json(self.config))
@@ -873,6 +1044,7 @@ class WakeMeWebApp:
             ],
             "cli_backends": clis,
             "channels": _channels_json(config),
+            "sources": _sources_json(config),
             "default_channels": list(config.default_channels),
             # Names only: these win over the saved file after a restart.
             "env_overrides": active_env_overrides(),
@@ -939,7 +1111,7 @@ class WakeMeWebApp:
 
     async def test_channel(self, request: Request) -> Response:
         raw = request.json().get("channel")
-        channel = _CHANNEL_ALIASES.get(raw.strip().lower(), raw.strip().lower()) if isinstance(raw, str) else ""
+        channel = CHANNEL_ALIASES.get(raw.strip().lower(), raw.strip().lower()) if isinstance(raw, str) else ""
         if channel not in SETTINGS_CHANNELS:
             raise HTTPError(400, f"'channel' must be one of: {', '.join(SETTINGS_CHANNELS)}")
         report = IntelReport(
@@ -950,7 +1122,7 @@ class WakeMeWebApp:
             why_it_matters="You clicked “Send Test” in WakeMe settings. / 你在 WakeMe 设置中点击了「发送测试」。",
             recommended_action="Nothing to do. / 无需任何操作。",
         )
-        statuses = await self.engine.dispatcher.dispatch(report, None, [channel])
+        statuses = await self.engine.dispatcher.dispatch(report, None, [channel], force=True)
         status = statuses.get(channel, "error: not sent")
         if channel == "markdown" and status.startswith("ok: "):
             status = f"ok: {_absolute(status[4:])}"

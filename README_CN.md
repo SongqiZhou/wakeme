@@ -46,10 +46,10 @@
 
 | 层级 | 核心职责 | Token 消耗 |
 | :--- | :--- | :---: |
-| **多源抓取器** | 通用网页（自动去噪）、GitHub Releases/Tags、Hacker News、Reddit、RSS/Atom、本地文件 | `0` |
+| **多源抓取器** | 通用网页（自动去噪）、GitHub Releases/Tags、Hacker News、Reddit、X（Twitter）账号、RSS/Atom、本地文件 | `0` |
 | **L1 结构化门控** | 清洗时间戳 / 相对时间 / CSRF 哈希 / 空白抖动，提取价格、版本号与数量信号，计算指纹与 Diff | `0`（拦掉 ~95% 噪音） |
 | **L2 语义研判 Agent** | 兼容 OpenAI / Claude / DeepSeek / Ollama（自带 Key）或离线启发式引擎，过滤水贴并输出结构化 JSON 情报 | 仅实质变动时调用 |
-| **触达与控制平面** | 飞书（支持加签）、钉钉（支持加签）、Telegram、Slack、Discord、通用 Webhook、终端卡片、Markdown 日报、Web 雷达大屏、MCP | `0` |
+| **触达与控制平面** | 本机桌面弹窗、ntfy、Bark、微信（Server酱）、飞书（支持加签）、钉钉（支持加签）、Telegram、Slack、Discord、通用 Webhook、终端卡片、Markdown 日报、Web 雷达大屏、MCP | `0` |
 
 ---
 
@@ -126,6 +126,21 @@ wakeme add "盯紧 hn://search?q=ai+agents&points=100 有重磅开源发布就�
 wakeme add "盯紧 https://example.com/pricing 只要降价或推出新套餐就发飞书，每30分钟一次"
 ```
 
+**盯住一个 X（Twitter）账号**：写 `x://@OpenAI`、`https://x.com/OpenAI` 或 `https://twitter.com/OpenAI` 都可以：
+
+```bash
+wakeme add "盯紧 x://@OpenAI，宣布新模型就叫醒我，每1小时一次"
+```
+
+X 没有公开的订阅源，所以要先选一种数据来源，在 **⚙ 设置 → 叫醒渠道与信息源** 里填写，或设置环境变量。WakeMe 不会去爬 x.com 网页。两种都配置时，优先使用官方 API。
+
+| 来源 | 配置 | 说明 |
+| :--- | :--- | :--- |
+| RSS 桥 | `WAKEME_X_RSS_BASE=https://rsshub.example.com` | 自己部署的 [RSSHub](https://docs.rsshub.app/zh/)，或你信任的 Nitter 站点。其他地址格式可写成 `https://host/{username}/rss` |
+| 官方 X API v2 | `X_BEARER_TOKEN=...` | 需要 X 开发者账号，X 会按自己的价目表对读取收费 |
+
+点赞数和转发数不参与比对，因此不会触发提醒。
+
 忘了写 URL？WakeMe 会直接告诉你该补什么，而不是甩给你一屏报错堆栈。
 
 ### 4. 单次巡检 / 7×24 守护 / 打开雷达 Web 大屏
@@ -149,12 +164,13 @@ wakeme import examples/watches.example.yaml
 `wakeme ui` 在本机启动一个单文件、零 CDN 依赖的控制台：
 
 - **▶ 一键体验 Demo**：直接在你的控制台里跑完离线三步演示，KPI、监控舰队和实时情报流立刻亮起：采集基线 → L1 以 0 Token 拦截噪音 → `$99 → $49` 降价 + `v2.0.0` 被标记为 **HIGH**。重复点击只会替换上一次的演示数据，演示监控跑完后自动暂停。
-- **快速开始模板标签**：位于「部署新监控」下方，点一下就按当前界面语言填好描述和 URL。
+- **快速开始预设**：位于「部署新监控」下方，点一下就填好描述、URL 和检查频率。在任意监控上点 **★ 收藏** 即可存为预设，点 **+ 添加常用** 可以自己写，点 **×** 可以移除任何一个（包括内置的）。**恢复默认** 会找回内置预设，你自己的会保留。
+- **💬 问情报官**：就全部监控和最近的提醒提问；点提醒卡片上的 **追问详情**，则围绕那一条提醒对话，自带完整差异和页面的最新存档。由当前大脑作答；没有连接大脑时，会直接摘录本地存档里的相关内容。对话按提醒分别保存在本地，点 **清空** 即可删除。
 - **🧠 大脑状态胶囊**：显示当前大脑（`Heuristic` / `Claude CLI` / `DeepSeek`……），点开即可看到本机检测到的所有 CLI 与 API 预设，并附可一键复制的切换命令；只展示可用状态，绝不返回任何密钥。
-- **⚙ 设置中心**：全程无需终端。改动保存到 `~/.wakeme/config.yaml`（权限 `600`，旧版本保留为 `.bak`）并立即生效，无需重启：
+- **⚙ 设置中心**：全程无需终端。改动保存到 `~/.wakeme/config.yaml`（权限 `600`，旧版本保留为 `.bak`）并在控制台里立即生效，无需重启（单独运行的 `wakeme daemon` 会在启动时读取）：
   - **💻 本地免 Key CLI**：一眼看清 10 个 CLI 是否已安装、已登录。没装？点 **一键安装** 即可，实时显示进度，全程无需终端（基于 npm 的 CLI 需先装 [Node.js](https://nodejs.org/)）。Claude Code、Codex、Kimi 可直接在页面内登录（官方登录链接 + 设备码）；Gemini、Qwen Code、iFlow、CodeBuddy、OpenCode、Grok 提供分步指引。
   - **🌐 大模型 API 配置**：14 家预设任选，粘贴 Key、选模型、**测试连通**、**保存并生效**。
-  - **🔔 叫醒渠道**：飞书、钉钉、Telegram、Slack、Discord、通用 Webhook、Markdown，均可一键**发送测试**。新建的监控会自动使用已配置的渠道，已有监控保持原样。
+  - **🔔 叫醒渠道与信息源**：最简单的排在最前：本机桌面弹窗、ntfy、Bark、微信，然后是飞书、钉钉、Telegram、Slack、Discord、通用 Webhook、Markdown。每个渠道都有 **开关**、简短的获取步骤和 **发送测试**。关闭渠道不会删除已保存的地址和密钥。新建的监控会自动使用已配置的渠道，已有监控保持原样。X（Twitter）的数据来源也在这里配置。
 - **EN | 中文**、**浅色 / 深色主题** 一键切换（默认浅色，按浏览器记忆）；所有接口数据都以纯文本渲染，不拼接 HTML。
 
 ---
@@ -174,10 +190,10 @@ export MINIMAX_API_KEY="..."               # MiniMax → MiniMax-Text-01
 export ARK_API_KEY="..."                   # 豆包 · 火山方舟 → doubao-1-5-pro-32k
 export SILICONFLOW_API_KEY="sk-..."        # 硅基流动 → Qwen/Qwen2.5-72B-Instruct
 export OPENAI_API_KEY="sk-..."             # 或 OpenAI / ANTHROPIC_API_KEY（Claude）
-export XAI_API_KEY="xai-..."               # xAI Grok → grok-3-mini（也可用 GROK_API_KEY）
-export GEMINI_API_KEY="..."                # Google Gemini → gemini-2.5-flash（也可用 GOOGLE_API_KEY）
-export OPENROUTER_API_KEY="sk-or-..."      # OpenRouter → anthropic/claude-sonnet-4
-export GROQ_API_KEY="gsk_..."              # Groq → llama-3.3-70b-versatile
+export XAI_API_KEY="xai-..."               # xAI Grok → grok-4.3（也可用 GROK_API_KEY）
+export GEMINI_API_KEY="..."                # Google Gemini → gemini-3.5-flash-lite（也可用 GOOGLE_API_KEY）
+export OPENROUTER_API_KEY="sk-or-..."      # OpenRouter → anthropic/claude-sonnet-4.5
+export GROQ_API_KEY="gsk_..."              # Groq → openai/gpt-oss-120b
 export WAKEME_LLM_MODEL="..."              # 可选：覆盖当前提供方的模型
 
 # 零 API Key：一个参数切换大脑（子进程调用 + 超时保护，不经过 shell）
@@ -188,7 +204,13 @@ wakeme --provider ollama run               # 本地 Ollama，无需 Key
 本地 CLI 只有在你显式指定时才会被调用（`--provider` / `WAKEME_LLM_PROVIDER` / `llm.provider`）。`provider: auto` 默认不会启动任何子进程，需要时可设置 `WAKEME_CLI_AUTO=1` 开启。CLI 失败或超时会自动回退到离线启发式判官。完整示例见 [`examples/config.example.yaml`](examples/config.example.yaml)。
 
 ```bash
-# 按需配置推送渠道（可多选组合）
+# 最简单的渠道（可多选组合）
+export WAKEME_DESKTOP=1                                   # 本机桌面弹窗，无需其他配置
+export NTFY_TOPIC="wakeme-mysecret99"                     # ntfy App（苹果 / 安卓），免注册
+export BARK_URL="https://api.day.app/你的key"             # Bark App（iPhone）
+export SERVERCHAN_SENDKEY="SCT..."                        # 微信推送（Server酱）
+
+# 团队聊天工具
 export FEISHU_WEBHOOK_URL="https://open.feishu.cn/open-apis/bot/v2/hook/..."
 export DINGTALK_WEBHOOK_URL="https://oapi.dingtalk.com/robot/send?access_token=..."
 export TELEGRAM_BOT_TOKEN="123456:ABC..."
@@ -196,6 +218,12 @@ export TELEGRAM_CHAT_ID="987654321"
 export SLACK_WEBHOOK_URL="https://hooks.slack.com/services/..."
 export DISCORD_WEBHOOK_URL="https://discord.com/api/webhooks/..."
 ```
+
+ntfy 的主题名称请起得别人猜不到：知道名称的人都能看到你的提醒。使用自建服务器或受保护的主题时，再设置 `NTFY_SERVER` 和 `NTFY_TOKEN`。
+
+桌面弹窗在 macOS 上使用 `osascript`，Linux 上使用 `notify-send`，Windows 上使用 PowerShell，并显示在运行 WakeMe 的那台电脑上。
+
+想暂停某个渠道又保留配置？在 ⚙ 设置里关掉它的开关，或在配置文件里写 `channels.disabled_channels: [slack]`。
 
 所有触发的情报同时支持按日期归档为本地 Markdown 简报（`briefings/YYYY-MM-DD.md`）。
 
@@ -231,6 +259,7 @@ export DISCORD_WEBHOOK_URL="https://discord.com/api/webhooks/..."
 - **凭证自动脱敏**：API Key、Webhook 密钥与自定义请求头在配置输出与 Web API 中均自动遮蔽，绝不泄露。
 - **配置文件私有**：`wakeme init` 生成的 `~/.wakeme/config.yaml` 从写入第一个字节起就是 `600` 权限。
 - **本地跨源写拦截**：Web 控制台拒绝所有非本机同源的写入请求（返回 `403`），防止浏览外部网页时被恶意跨站操控本地任务。
+- **对话内容**：提问时，只会把相关的提醒、差异和页面存档发给你选择的 AI 大脑；没有连接大脑时不会发送任何内容。自定义请求头和密钥绝不会包含在内。对话接口只响应本机访问。
 - **设置仅限本机**：设置、CLI 登录与 CLI 安装接口决定了 WakeMe 会运行哪个程序，因此只响应本机访问，并拒绝公网域名（防 DNS 重绑定）。若部署在你自己的鉴权代理之后，可设置 `WAKEME_UI_TRUST_REMOTE=1`。
 - **密钥只写不读**：已保存的 Key、Token 与 Webhook 在界面中始终打码；登录只会执行固定的官方命令，其输出会自动抹除令牌。
 - **安装白名单**：「一键安装」只会提交 CLI 的名称，WakeMe 执行的是内置写死的官方安装命令（不经过 shell，最长 5 分钟），并且不会把你的 API Key 与 Webhook 密钥传给安装程序。
@@ -244,7 +273,7 @@ export DISCORD_WEBHOOK_URL="https://discord.com/api/webhooks/..."
 PYTHONPATH=src pytest -v
 ```
 
-全部 **371 项单元与集成测试**均在完全离线环境下约 20 秒跑完（内置断网保护夹具，确保测试零外网依赖）。
+全部 **567 项单元与集成测试**均在完全离线环境下约 30 秒跑完（内置断网保护夹具，确保测试零外网依赖）。
 
 ---
 

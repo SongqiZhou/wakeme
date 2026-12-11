@@ -20,7 +20,7 @@ import re
 import shutil
 import tempfile
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Awaitable, Callable, Sequence
 
 import httpx
 
@@ -34,7 +34,7 @@ from .providers import (
     split_cli_command,
 )
 
-__all__ = ["LLMClient", "LLMError", "LLMResponse", "build_cli_prompt", "extract_json_object"]
+__all__ = ["LLMClient", "LLMError", "LLMResponse", "build_cli_chat_prompt", "build_cli_prompt", "extract_json_object"]
 
 
 class LLMError(RuntimeError):
@@ -129,11 +129,41 @@ def build_cli_prompt(system: str, user: str) -> str:
     )
 
 
+def build_cli_chat_prompt(system: str, messages: Sequence[dict[str, str]]) -> str:
+    """Fold a conversation into one prompt for single-shot CLIs. ``messages`` must end with the user."""
+    parts = ["### INSTRUCTIONS\n" + system.strip()]
+    if len(messages) > 1:
+        parts.append("### CONVERSATION SO FAR\n" + "\n\n".join(
+            f"{'User' if m['role'] == 'user' else 'You'}: {m['content']}" for m in messages[:-1]))
+    parts.append("### THE USER NOW SAYS\n" + messages[-1]["content"])
+    parts.append("### Reply with the text of your answer only. Do not run commands, use tools or edit files; "
+                 "everything you need is above.")
+    return "\n\n".join(parts) + "\n"
+
+
+def _chat_turns(messages: Sequence[dict[str, str]]) -> list[dict[str, str]]:
+    """Alternating turns that start and end with the user, as every provider accepts."""
+    turns: list[dict[str, str]] = []
+    for message in messages:
+        role, content = message.get("role"), str(message.get("content") or "").strip()
+        if role not in ("user", "assistant"):
+            raise LLMError(f"Unsupported chat role {role!r} (use 'user' or 'assistant')")
+        if not content or (role == "assistant" and not turns):
+            continue
+        if turns and turns[-1]["role"] == role:
+            turns[-1]["content"] += "\n\n" + content
+        else:
+            turns.append({"role": role, "content": content})
+    if not turns or turns[-1]["role"] != "user":
+        raise LLMError("A conversation must end with a user message")
+    return turns
+
+
 _RETRYABLE_STATUS = {408, 409, 425, 429, 500, 502, 503, 504, 529}
 
 
 class LLMClient:
-    """Minimal async JSON-mode chat client with retry + exponential backoff."""
+    """Minimal async chat client (JSON mode or plain text) with retry + exponential backoff."""
 
     def __init__(self, config: LLMConfig, *, client: httpx.AsyncClient | None = None) -> None:
         self.config = config
@@ -153,21 +183,58 @@ class LLMClient:
 
     async def complete_json(self, system: str, user: str) -> LLMResponse:
         """Send one system+user turn, return the parsed JSON object and token usage."""
+        provider = self._require_provider()
+        if is_cli_provider(provider):
+            # Local CLIs are not retried: a timeout already burned cli_timeout_seconds.
+            resp = await self._cli(provider, build_cli_prompt(system, user))
+            try:
+                resp.data = extract_json_object(resp.text, prefer_last=True)
+            except LLMError as exc:
+                raise LLMError(f"{provider}: no JSON object in CLI output: {resp.text.strip()[-200:]!r}") from exc
+            return resp
+        resp = await self._api(provider, system, [{"role": "user", "content": user}], json_mode=True)
+        resp.data = extract_json_object(resp.text)
+        return resp
+
+    async def complete_text(self, system: str, messages: list[dict[str, str]]) -> LLMResponse:
+        """Continue a conversation and return the plain-text reply (``data`` stays empty).
+
+        ``messages`` is a list of ``{"role": "user"|"assistant", "content": …}`` ending with the user's
+        latest message. Works with every HTTP API preset and every local CLI. Raises :class:`LLMError`.
+        """
+        provider = self._require_provider()
+        turns = _chat_turns(messages)
+        if is_cli_provider(provider):
+            resp = await self._cli(provider, build_cli_chat_prompt(system, turns))
+        else:
+            resp = await self._api(provider, system, turns, json_mode=False)
+        resp.text = resp.text.strip()
+        if not resp.text:
+            raise LLMError(f"{provider}: empty reply")
+        return resp
+
+    def _require_provider(self) -> str:
         provider = self.provider
         if provider == "none":
             raise LLMError(
                 "No LLM configured (set an API key such as OPENAI_API_KEY / DEEPSEEK_API_KEY, or pick a "
                 "local CLI with --provider claude-cli) — run `wakeme providers` to see options"
             )
-        if is_cli_provider(provider):
-            # Local CLIs are not retried: a timeout already burned cli_timeout_seconds.
-            return await self._cli(provider, system, user)
+        return provider
+
+    async def _api(
+        self, provider: str, system: str, messages: list[dict[str, str]], *, json_mode: bool,
+    ) -> LLMResponse:
+        if provider == "anthropic":
+            return await self._with_retries(lambda: self._anthropic(system, messages))
+        return await self._with_retries(
+            lambda: self._openai(system, messages, json_mode=json_mode, provider=provider))
+
+    async def _with_retries(self, send: Callable[[], Awaitable[LLMResponse]]) -> LLMResponse:
         last_error: Exception | None = None
         for attempt in range(self.config.max_retries + 1):
             try:
-                if provider == "anthropic":
-                    return await self._anthropic(system, user)
-                return await self._openai(system, user, json_mode=True, provider=provider)
+                return await send()
             except _Retryable as exc:
                 last_error = exc.__cause__ or exc
                 if attempt >= self.config.max_retries:
@@ -213,7 +280,9 @@ class LLMClient:
             raise _Retryable(message, delay)
         raise LLMError(message)
 
-    async def _openai(self, system: str, user: str, *, json_mode: bool, provider: str = "openai") -> LLMResponse:
+    async def _openai(
+        self, system: str, messages: list[dict[str, str]], *, json_mode: bool, provider: str = "openai",
+    ) -> LLMResponse:
         cfg = self.config
         base_url = cfg.resolved_base_url(provider) or API_PRESETS["openai"].base_url
         model = cfg.model_for(provider) or API_PRESETS["openai"].default_model
@@ -224,10 +293,7 @@ class LLMClient:
             headers["Authorization"] = f"Bearer {api_key}"
         body: dict[str, Any] = {
             "model": model,
-            "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": user},
-            ],
+            "messages": [{"role": "system", "content": system}, *messages],
             "temperature": cfg.temperature,
             "max_tokens": min(cfg.max_tokens, 4096),
         }
@@ -236,7 +302,7 @@ class LLMClient:
         resp = await self._post(url, headers, body)
         if resp.status_code == 400 and json_mode and "response_format" in resp.text:
             # Some OpenAI-compatible servers don't implement JSON mode — retry without it.
-            return await self._openai(system, user, json_mode=False, provider=provider)
+            return await self._openai(system, messages, json_mode=False, provider=provider)
         self._raise_for(resp, provider)
         payload = resp.json()
         try:
@@ -245,9 +311,9 @@ class LLMClient:
             raise LLMError(f"Unexpected OpenAI-compatible response shape: {str(payload)[:200]}") from exc
         usage = payload.get("usage") or {}
         tokens = int(usage.get("total_tokens") or (usage.get("prompt_tokens", 0) + usage.get("completion_tokens", 0)))
-        return LLMResponse(extract_json_object(text), text, tokens, provider, model)
+        return LLMResponse({}, text, tokens, provider, model)
 
-    async def _anthropic(self, system: str, user: str) -> LLMResponse:
+    async def _anthropic(self, system: str, messages: list[dict[str, str]]) -> LLMResponse:
         cfg = self.config
         model = cfg.model_for("anthropic") or API_PRESETS["anthropic"].default_model
         url = cfg.anthropic_base_url.rstrip("/") + "/v1/messages"
@@ -260,7 +326,7 @@ class LLMClient:
             "model": model,
             "max_tokens": cfg.max_tokens,
             "system": system,
-            "messages": [{"role": "user", "content": user}],
+            "messages": messages,
         }
         if cfg.anthropic_effort:
             body["output_config"] = {"effort": cfg.anthropic_effort}
@@ -276,7 +342,7 @@ class LLMClient:
             raise LLMError("Anthropic response hit max_tokens before producing text")
         usage = payload.get("usage") or {}
         tokens = int(usage.get("input_tokens") or 0) + int(usage.get("output_tokens") or 0)
-        return LLMResponse(extract_json_object(text), text, tokens, "anthropic", model)
+        return LLMResponse({}, text, tokens, "anthropic", model)
 
     # ------------------------------------------------------------- local CLIs
     def cli_command_for(self, provider: str) -> list[str]:
@@ -291,10 +357,9 @@ class LLMClient:
             raise LLMError(f"Unknown CLI provider: {provider}")
         return backend.argv()
 
-    async def _cli(self, provider: str, system: str, user: str) -> LLMResponse:
-        """Run a local AI CLI once: prompt via ``{prompt}`` arg or stdin, strict JSON out."""
+    async def _cli(self, provider: str, prompt: str) -> LLMResponse:
+        """Run a local AI CLI once: prompt via ``{prompt}`` arg or stdin, its stdout as the reply."""
         template = self.cli_command_for(provider)
-        prompt = build_cli_prompt(system, user)
         argv, stdin_bytes = build_cli_argv(template, prompt)
         if os.name == "nt" and stdin_bytes is not None:
             # npm installs `claude.cmd` / `codex.cmd`, which CreateProcess only finds by full name. Never do
@@ -334,11 +399,7 @@ class LLMClient:
         if proc.returncode != 0:
             detail = (stderr.strip() or stdout.strip() or "no output")[-400:]
             raise LLMError(f"{provider}: exited with code {proc.returncode}: {detail}")
-        try:
-            data = extract_json_object(stdout, prefer_last=True)
-        except LLMError as exc:
-            raise LLMError(f"{provider}: no JSON object in CLI output: {stdout.strip()[-200:]!r}") from exc
-        return LLMResponse(data=data, text=stdout, tokens_used=0, provider=provider, model=provider)
+        return LLMResponse(data={}, text=stdout, tokens_used=0, provider=provider, model=provider)
 
 
 async def _terminate(proc: Any, grace: float = 3.0) -> None:

@@ -1,7 +1,7 @@
 """Chat/webhook notifiers with real, platform-native payloads.
 
 Feishu/Lark interactive card · DingTalk markdown · Slack Block Kit · Discord embed ·
-Telegram Bot API (HTML) · generic JSON webhook.
+Telegram Bot API (HTML) · generic JSON webhook · ntfy · Bark · ServerChan (Server酱 → WeChat).
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ import base64
 import hashlib
 import hmac
 import html
+import re
 import time
 import urllib.parse
 from typing import Any, Callable
@@ -28,6 +29,11 @@ __all__ = [
     "build_discord_embed",
     "build_telegram_message",
     "build_generic_payload",
+    "build_ntfy_message",
+    "build_bark_payload",
+    "build_serverchan_payload",
+    "bark_endpoint",
+    "serverchan_endpoint",
     "WEBHOOK_CHANNELS",
 ]
 
@@ -203,6 +209,100 @@ def build_generic_payload(report: IntelReport, watch: WatchSpec | None = None) -
     }
 
 
+#: ntfy priorities: 5 bypasses Do Not Disturb on most phones, 3 is the default, 2 makes no sound.
+NTFY_PRIORITY = {
+    Urgency.CRITICAL: "5", Urgency.HIGH: "4", Urgency.MEDIUM: "3", Urgency.LOW: "2", Urgency.NONE: "1",
+}
+NTFY_TAG = {
+    Urgency.CRITICAL: "rotating_light", Urgency.HIGH: "fire", Urgency.MEDIUM: "warning",
+    Urgency.LOW: "information_source", Urgency.NONE: "bell",
+}
+NTFY_BODY_BYTES = 3800  # ntfy turns messages above 4096 bytes into a file attachment
+SERVERCHAN_TITLE_CHARS = 32
+
+
+def _header_text(text: str) -> str:
+    """Text as an HTTP header value: RFC 2047 when it is not plain ASCII (ntfy decodes it)."""
+    text = re.sub(r"[\s\x00-\x1f\x7f]+", " ", text).strip()
+    if text.isascii():
+        return text
+    return f"=?UTF-8?B?{base64.b64encode(text.encode()).decode()}?="
+
+
+def _plain_body(report: IntelReport, watch: WatchSpec | None) -> str:
+    parts = [report.summary]
+    if report.why_it_matters:
+        parts.append(f"🎯 {report.why_it_matters}")
+    if report.recommended_action:
+        parts.append(f"⚡ {report.recommended_action}")
+    parts.append(_watch_line(watch))
+    return "\n\n".join(p for p in parts if p)
+
+
+def build_ntfy_message(report: IntelReport, watch: WatchSpec | None = None) -> dict[str, Any]:
+    """``{"headers": …, "body": …}`` — ntfy takes plain text, with everything else in headers."""
+    headers = {
+        "Title": _header_text(truncate(report.title, 120)),
+        "Priority": NTFY_PRIORITY[report.urgency],
+        "Tags": NTFY_TAG[report.urgency],
+    }
+    if report.source_url.startswith(("http://", "https://")) and report.source_url.isascii():
+        headers["Click"] = _header_text(report.source_url)
+    body = _plain_body(report, watch).encode()[:NTFY_BODY_BYTES].decode(errors="ignore")
+    return {"headers": headers, "body": body}
+
+
+def build_bark_payload(report: IntelReport, watch: WatchSpec | None = None) -> dict[str, Any]:
+    payload = {
+        "title": truncate(f"{URGENCY_EMOJI[report.urgency]} {report.title}", 120),
+        "body": truncate(_plain_body(report, watch), 1000),  # APNs caps the whole push at 4 kB
+        "group": "WakeMe",
+    }
+    if report.source_url.startswith(("http://", "https://")):
+        payload["url"] = report.source_url
+    return payload
+
+
+def build_serverchan_payload(report: IntelReport, watch: WatchSpec | None = None) -> dict[str, Any]:
+    quotes = "\n>\n".join(f"> {truncate(e, 200)}" for e in report.evidence[:5])
+    link = f"[Open source ↗]({report.source_url})" if report.source_url.startswith("http") else ""
+    sections = [
+        f"**{_label(report)} {report.title}**",
+        report.summary,
+        f"**🎯 Why it matters**: {report.why_it_matters}" if report.why_it_matters else "",
+        f"**⚡ Action**: {report.recommended_action}" if report.recommended_action else "",
+        quotes, link, _watch_line(watch),
+    ]
+    return {
+        "title": truncate(f"{URGENCY_EMOJI[report.urgency]} {report.title}", SERVERCHAN_TITLE_CHARS),
+        "desp": "\n\n".join(s for s in sections if s),
+    }
+
+
+# ----------------------------------------------------------------- endpoints
+def bark_endpoint(url: str) -> str:
+    """The push URL for a pasted Bark link.
+
+    The app offers examples such as ``https://api.day.app/<key>/Title/Body?icon=…``; on the official
+    server only the first path segment is the device key. Self-hosted servers may live under a path.
+    """
+    parts = urllib.parse.urlsplit(url.strip())
+    path = parts.path.strip("/")
+    if parts.hostname == "api.day.app":
+        path = path.split("/", 1)[0]
+    return urllib.parse.urlunsplit((parts.scheme, parts.netloc, f"/{path}", "", ""))
+
+
+def serverchan_endpoint(sendkey: str) -> str:
+    """Classic ``SCT…`` keys go to sctapi.ftqq.com; v3 ``sctp<uid>t…`` keys to the user's own host."""
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", sendkey):
+        raise NotifyError("serverchan: the SendKey looks wrong — copy just the key (SCT… or sctp…)")
+    match = re.match(r"sctp(\d+)t", sendkey)
+    if match:
+        return f"https://{match.group(1)}.push.ft07.com/send/{sendkey}.send"
+    return f"https://sctapi.ftqq.com/{sendkey}.send"
+
+
 # ------------------------------------------------------------------- signing
 def _feishu_sign(secret: str) -> tuple[str, str]:
     timestamp = str(int(time.time()))
@@ -220,7 +320,7 @@ def _dingtalk_signed_url(url: str, secret: str) -> str:
     return f"{url}{sep}timestamp={timestamp}&sign={sign}"
 
 
-WEBHOOK_CHANNELS = ("feishu", "dingtalk", "slack", "discord", "telegram", "webhook")
+WEBHOOK_CHANNELS = ("feishu", "dingtalk", "slack", "discord", "telegram", "webhook", "ntfy", "bark", "serverchan")
 
 
 class WebhookNotifier:
@@ -232,15 +332,7 @@ class WebhookNotifier:
         self.timeout = timeout
 
     def is_configured(self, channel: str) -> bool:
-        c = self.channels
-        return {
-            "feishu": bool(c.feishu_webhook_url),
-            "dingtalk": bool(c.dingtalk_webhook_url),
-            "slack": bool(c.slack_webhook_url),
-            "discord": bool(c.discord_webhook_url),
-            "telegram": bool(c.telegram_bot_token and c.telegram_chat_id),
-            "webhook": bool(c.generic_webhook_url),
-        }.get(channel, False)
+        return channel in WEBHOOK_CHANNELS and self.channels.is_configured(channel)
 
     def build_request(self, channel: str, report: IntelReport, watch: WatchSpec | None) -> tuple[str, dict[str, Any]]:
         c = self.channels
@@ -264,27 +356,55 @@ class WebhookNotifier:
             return url, build_telegram_message(report, watch, str(c.telegram_chat_id))
         if channel == "webhook":
             return str(c.generic_webhook_url), build_generic_payload(report, watch)
+        if channel == "ntfy":
+            topic = urllib.parse.quote(str(c.ntfy_topic), safe="")
+            return f"{c.ntfy_server.rstrip('/')}/{topic}", build_ntfy_message(report, watch)
+        if channel == "bark":
+            return bark_endpoint(str(c.bark_url)), build_bark_payload(report, watch)
+        if channel == "serverchan":
+            return serverchan_endpoint(str(c.serverchan_sendkey)), build_serverchan_payload(report, watch)
         raise NotifyError(f"Unknown webhook channel {channel!r}")
 
-    async def _post(self, url: str, payload: dict[str, Any]) -> httpx.Response:
+    async def _post(self, channel: str, url: str, payload: dict[str, Any]) -> httpx.Response:
+        body: dict[str, Any] = {"json": payload}
+        if channel == "ntfy":
+            headers = dict(payload["headers"])
+            if self.channels.ntfy_token:
+                headers["Authorization"] = f"Bearer {self.channels.ntfy_token}"
+            body = {"content": payload["body"].encode(), "headers": headers}
         if self._client is not None:
-            return await self._client.post(url, json=payload, timeout=self.timeout)
+            return await self._client.post(url, timeout=self.timeout, **body)
         async with httpx.AsyncClient(timeout=self.timeout) as client:
-            return await client.post(url, json=payload)
+            return await client.post(url, **body)
+
+    def _scrub(self, text: str) -> str:
+        """Push services echo keys and topics back in errors; those end up in logs and the database."""
+        c = self.channels
+        secrets = [c.ntfy_topic, c.ntfy_token, c.serverchan_sendkey, c.bark_url]
+        if c.bark_url:
+            secrets.append(bark_endpoint(c.bark_url).rsplit("/", 1)[-1])
+        for secret in sorted(filter(None, secrets), key=len, reverse=True):
+            # A very short topic is only replaced as a whole word, or "t" would garble the rest of the message.
+            edge = r"(?:(?<!\w){}(?!\w))" if len(secret) < 6 else "{}"
+            text = re.sub(edge.format(re.escape(secret)), "••••••", text)
+        return text
 
     async def send(self, channel: str, report: IntelReport, watch: WatchSpec | None = None) -> str:
         if not self.is_configured(channel):
             return "skipped: not configured"
         url, payload = self.build_request(channel, report, watch)
         try:
-            resp = await self._post(url, payload)
-        except httpx.HTTPError as exc:
+            resp = await self._post(channel, url, payload)
+        except (httpx.HTTPError, httpx.InvalidURL) as exc:
             raise NotifyError(f"{channel}: {type(exc).__name__}") from None
-        if resp.status_code >= 400:
-            raise NotifyError(f"{channel}: HTTP {resp.status_code} {truncate(resp.text, 160)}")
-        checker = _RESPONSE_CHECKS.get(channel)
-        if checker:
-            checker(resp)
+        try:
+            if resp.status_code >= 300:  # a redirect means nothing was delivered
+                raise NotifyError(f"{channel}: HTTP {resp.status_code} {truncate(resp.text, 160)}")
+            checker = _RESPONSE_CHECKS.get(channel)
+            if checker:
+                checker(resp)
+        except NotifyError as exc:
+            raise NotifyError(self._scrub(str(exc))) from None
         return "ok"
 
 
@@ -316,8 +436,21 @@ def _check_telegram(resp: httpx.Response) -> None:
         raise NotifyError(f"telegram: {data.get('description')}")
 
 
+def _check_code(channel: str, ok: int) -> Callable[[httpx.Response], None]:
+    def check(resp: httpx.Response) -> None:
+        try:
+            data = resp.json()
+        except ValueError:
+            return
+        if isinstance(data, dict) and data.get("code", ok) != ok:
+            raise NotifyError(f"{channel}: code {data['code']} {truncate(str(data.get('message') or ''), 160)}")
+    return check
+
+
 _RESPONSE_CHECKS: dict[str, Callable[[httpx.Response], None]] = {
     "feishu": _check_feishu,
     "dingtalk": _check_dingtalk,
     "telegram": _check_telegram,
+    "bark": _check_code("bark", 200),
+    "serverchan": _check_code("serverchan", 0),
 }

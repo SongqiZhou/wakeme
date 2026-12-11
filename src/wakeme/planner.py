@@ -35,7 +35,8 @@ __all__ = [
 
 log = logging.getLogger(__name__)
 
-KNOWN_CHANNELS = ("console", "markdown", "feishu", "dingtalk", "slack", "telegram", "discord", "webhook")
+KNOWN_CHANNELS = ("console", "markdown", "feishu", "dingtalk", "slack", "telegram", "discord", "webhook",
+                  "desktop", "ntfy", "bark", "serverchan")
 
 CHANNEL_HINTS: dict[str, list[str]] = {
     "feishu": ["飞书", "feishu", "lark"],
@@ -45,10 +46,15 @@ CHANNEL_HINTS: dict[str, list[str]] = {
     "discord": ["discord"],
     "markdown": ["markdown", "日报", "简报", "briefing", "digest", "journal"],
     "webhook": ["webhook", "回调"],
+    "desktop": ["desktop notification", "desktop notifications", "桌面通知", "桌面弹窗", "桌面提醒"],
+    "ntfy": ["ntfy"],
+    "bark": ["via bark", "on bark", "to bark", "bark 推送", "bark推送", "发bark", "用bark", "发 bark", "用 bark"],
+    "serverchan": ["serverchan", "server酱", "server 酱", "微信推送", "微信通知", "推送到微信", "发微信", "发到微信"],
 }
 
 _SCHEME_URL_RE = re.compile(
-    r"(?:https?|github|hn|reddit|file)://[^\s，。；、！？）)\]】>\"'<]+", re.IGNORECASE
+    r"(?:https?|github|hn|reddit|file)://[^\s，。；、！？）)\]】>\"'<]+"
+    r"|(?<![A-Za-z0-9])x://@?[A-Za-z0-9_]+", re.IGNORECASE
 )
 _BARE_URL_RE = re.compile(
     r"(?<![@\w/.:-])(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+"
@@ -162,7 +168,7 @@ def _clean_url(url: str) -> str:
 
 
 def extract_urls(text: str) -> list[str]:
-    """Explicit URLs, shorthands (github:// hn:// reddit:// file://), bare domains, r/sub."""
+    """Explicit URLs, shorthands (github:// hn:// reddit:// x:// file://), bare domains, r/sub."""
     urls: list[str] = []
 
     def add(u: str) -> None:
@@ -208,6 +214,10 @@ def _derive_hn_target(prompt: str) -> str:
     return url
 
 
+_X_RE = re.compile(r"\btwitter\b|\btweets?\b|\bon x\b|推特|推文|(?<![A-Za-z0-9])x\s*(?:上|账号|平台)", re.I)
+_HANDLE_RE = re.compile(r"(?<![\w@/.])@([A-Za-z0-9_]{1,15})(?![A-Za-z0-9_.@])")
+
+
 _CONCEPT_NAME = {
     "pricing": "pricing", "release": "releases", "jobs": "jobs", "security": "security",
     "outage": "status", "funding": "funding news", "deprecation": "deprecations", "ai": "AI radar",
@@ -249,11 +259,13 @@ class HeuristicPlanner:
         target_urls = [normalize_target(u) for u in (urls or [])] + [u for u in found_urls]
         if not target_urls and _HN_RE.search(prompt):
             target_urls.append(_derive_hn_target(prompt))
+        if not target_urls and _X_RE.search(prompt):  # "tell me when @OpenAI tweets about …"
+            target_urls += [f"x://@{name}" for name in _HANDLE_RE.findall(prompt)]
         target_urls = list(dict.fromkeys(target_urls))
         if not target_urls:
             raise ValueError(
                 "No target found. Include a URL (https://..., github://owner/repo, hn://search?q=..., "
-                "reddit://sub, file://path) or pass --url."
+                "reddit://sub, x://@user, file://path) or pass --url."
             )
 
         source_type = detect_source_type(target_urls[0])
@@ -286,6 +298,7 @@ class HeuristicPlanner:
             SourceType.REDDIT: "reddit",
             SourceType.RSS: "rss",
             SourceType.LOCAL: "local",
+            SourceType.X: "x",
             SourceType.WEB: "web",
         }[source_type])
         tags_out.extend(_CONCEPT_NAME[c].split()[0].lower() for c in concepts[:3])
@@ -334,6 +347,13 @@ class HeuristicPlanner:
             sub = (parsed.netloc + parsed.path).strip("/").split("/")
             sub = [s for s in sub if s and s.lower() != "r"]
             return f"r/{sub[0]} watch" if sub else "Reddit watch"
+        if source_type == SourceType.X:
+            from .fetchers import parse_x_username
+
+            try:
+                return f"@{parse_x_username(url)} on X"
+            except Exception:  # noqa: BLE001
+                pass
         host = domain_of(url)
         if source_type == SourceType.LOCAL:
             host = Path(parsed.path or url).name or host
@@ -348,13 +368,14 @@ class HeuristicPlanner:
 PLANNER_SYSTEM_PROMPT = """You convert a user's plain-language web-monitoring request into a watch spec.
 Return ONE JSON object with keys:
 {"name": short title (<= 48 chars, same language as the request),
- "urls": [targets], "source_type": "web|rss|github_releases|hackernews|reddit|local",
+ "urls": [targets], "source_type": "web|rss|github_releases|hackernews|reddit|local|x",
  "interval_seconds": int (>= 60), "channels": subset of
- ["console","markdown","feishu","dingtalk","slack","telegram","discord","webhook"],
+ ["console","markdown","feishu","dingtalk","slack","telegram","discord","webhook","desktop","ntfy","bark",
+ "serverchan"],
  "tags": [<= 5 short lowercase tags], "keywords": [<= 10 trigger keywords that indicate relevance],
  "min_urgency": "low|medium|high|critical"}
 Targets may use shorthands: github://owner/repo (releases), hn://top, hn://new,
-hn://search?q=<terms>&points=<min>, reddit://<subreddit>, file:///path.
+hn://search?q=<terms>&points=<min>, reddit://<subreddit>, x://@<username> (posts of an X / Twitter account), file:///path.
 Keep every URL the user gave. Never invent private URLs. Reply with JSON only."""
 
 

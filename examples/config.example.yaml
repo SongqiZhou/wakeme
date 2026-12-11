@@ -55,22 +55,22 @@ llm:
   # --- xAI Grok (env: XAI_API_KEY or GROK_API_KEY)
   # provider: grok
   # xai_api_key: xai-...
-  # model: grok-4.3                       # optional, default grok-3-mini
+  # model: grok-4.3                       # the default; any model id works
 
   # --- Google Gemini (env: GEMINI_API_KEY or GOOGLE_API_KEY) — for the Gemini CLI use `gemini-cli`
   # provider: gemini
   # gemini_api_key: ...
-  # model: gemini-3.5-flash-lite          # optional, default gemini-2.5-flash
+  # model: gemini-3.5-flash-lite          # the default; any model id works
 
   # --- OpenRouter (env: OPENROUTER_API_KEY)
   # provider: openrouter
   # openrouter_api_key: sk-or-...
-  # model: anthropic/claude-sonnet-4.5    # optional, default anthropic/claude-sonnet-4
+  # model: anthropic/claude-sonnet-4.5    # the default; any model id works
 
   # --- Groq (env: GROQ_API_KEY)
   # provider: groq
   # groq_api_key: gsk_...
-  # model: openai/gpt-oss-120b            # optional, default llama-3.3-70b-versatile
+  # model: openai/gpt-oss-120b            # the default; any model id works
 
   # --- Ollama (fully local, no key): `ollama pull qwen2.5:7b`
   # provider: ollama
@@ -129,6 +129,25 @@ llm:
 channels:
   markdown_dir: briefings
 
+  # --- Simplest first -------------------------------------------------------
+  # Pop-ups on this computer (env: WAKEME_DESKTOP=1). macOS, Windows, or Linux with notify-send.
+  # desktop_enabled: true
+
+  # ntfy: iPhone / Android, no account (env: NTFY_TOPIC, NTFY_SERVER, NTFY_TOKEN).
+  # Anyone who knows the topic name can read it, so choose one nobody could guess.
+  # ntfy_topic: wakeme-mysecret99
+  # ntfy_server: https://ntfy.sh          # the default; or your own server
+  # ntfy_token: tk_...                    # only for protected topics
+
+  # Bark: iPhone (env: BARK_URL). Copy the test URL the app shows.
+  # bark_url: https://api.day.app/your-key
+
+  # WeChat 微信 via ServerChan Server酱 (env: SERVERCHAN_SENDKEY). SCT... and sctp... keys both work.
+  # serverchan_sendkey: SCT...
+
+  # Switched-off channels stay silent but keep their settings (the on/off switches in ⚙ Settings).
+  # disabled_channels: [slack, telegram]
+
   # --- Feishu / Lark 飞书 custom bot (optional signing secret)
   # feishu_webhook_url: https://open.feishu.cn/open-apis/bot/v2/hook/xxxxxxxx
   # feishu_secret: xxxxxxxx
@@ -143,3 +162,11 @@ channels:
   # telegram_bot_token: "123456:ABC..."
   # telegram_chat_id: "42"
   # generic_webhook_url: https://example.com/wakeme-hook
+
+# ---------------------------------------------------------------------------
+# X (Twitter) accounts: needed only for watches such as x://@OpenAI. Set one; the official API wins if both are set.
+# ---------------------------------------------------------------------------
+# x:
+#   rss_base_url: https://rsshub.example.com   # env: WAKEME_X_RSS_BASE · your RSSHub, a Nitter instance you trust,
+#                                              # or any pattern such as https://host/{username}/rss
+#   bearer_token: AAAA...                      # env: X_BEARER_TOKEN · official X API v2, billed by X

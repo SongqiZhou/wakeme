@@ -187,6 +187,18 @@
   }
   .composer .tpls .ex:hover { border-color: var(--border-strong); background: var(--surface-3); color: var(--text); }
   .composer .tpls .ex[aria-pressed="true"] { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); filter: none; }
+  /* a chip is two buttons in one frame: load the preset, or remove it */
+  .composer .tpls .chip { display: inline-flex; max-width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-2); }
+  .composer .tpls .chip:hover { border-color: var(--border-strong); background: var(--surface-3); }
+  .composer .tpls .chip.on { border-color: var(--accent-line); background: var(--accent-soft); }
+  .composer .tpls .chip .ex { border: 0; background: transparent; padding-right: 4px; max-width: 260px; overflow: hidden; text-overflow: ellipsis; }
+  .chip .x { border: 0; background: transparent; color: var(--dim); cursor: pointer; padding: 0 8px 0 4px; border-radius: 8px; font-size: 14px; line-height: 1; }
+  .chip .x:hover { color: var(--bad-text); }
+  .linkish { border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 4px 6px; border-radius: 6px; font-size: 12.5px; }
+  .linkish:hover { color: var(--text); text-decoration: underline; }
+  .composer .preset-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 180px; gap: 12px; align-items: stretch; margin-top: 14px; padding: 16px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); }
+  .preset-form .f-prompt, .preset-form .actions { grid-column: 1 / -1; }
+  .preset-form .actions { margin: 0; }
   .composer .extras { display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap; margin-top: 12px; font-size: 12.5px; }
   .tpl-hint { color: var(--muted); font-size: 12.5px; }
   .check { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); cursor: pointer; }
@@ -358,6 +370,34 @@
   .s-log { margin: 8px 0 0; max-height: 160px; overflow: auto; background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font: 11.5px/1.6 var(--mono); color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
   .s-sticky { position: sticky; bottom: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 0; background: var(--surface); border-top: 1px solid var(--border); }
 
+  /* channel cards: name on the left, on/off switch on the right */
+  .s-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .s-head .switch { color: var(--muted); font-size: 12.5px; flex: none; }
+  .s-card details.more { margin-top: 12px; padding-top: 10px; }
+  .s-card details.more ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  .s-card details.more a { display: inline-block; margin-top: 8px; font-size: 13px; }
+
+  /* follow-up chat drawer: history scrolls, the question box stays put */
+  dialog.chat[open] { display: flex; flex-direction: column; overflow: hidden; }
+  .chat-sub { margin: 2px 0 0; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .chat-tools { display: flex; gap: 4px; flex: none; }
+  .chat-log { flex: 1; min-height: 0; overflow: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 14px; scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+  .msg { max-width: 88%; align-self: flex-start; }
+  .msg .bubble { padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; }
+  .msg .by { margin-top: 4px; color: var(--muted); font-size: 12px; }
+  .msg.user { align-self: flex-end; }
+  .msg.user .bubble { background: var(--accent-soft); border-color: var(--accent-line); }
+  .msg .bubble.wait { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+  .chat-starters { display: grid; gap: 8px; justify-items: start; }
+  .chat-starters .btn { white-space: normal; text-align: left; }
+  .chat-note { display: flex; align-items: center; gap: 4px 12px; flex-wrap: wrap; padding: 10px 24px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12.5px; }
+  .chat-note span { flex: 1; min-width: 200px; }
+  .chat-form { display: flex; align-items: flex-end; gap: 10px; padding: 14px 24px 18px; border-top: 1px solid var(--border); }
+  .chat-form textarea { flex: 1; min-width: 0; min-height: 40px; max-height: 160px; resize: none; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font: inherit; line-height: 1.45; outline: none; }
+  .chat-form textarea::placeholder { color: var(--dim); opacity: 1; }
+  .chat-form textarea:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .chat-form .btn { height: 40px; }
+
   /* toasts */
   .toasts { position: fixed; right: 20px; bottom: 20px; display: grid; gap: 10px; z-index: 50; max-width: min(400px, calc(100vw - 40px)); }
   .toast { display: flex; gap: 10px; align-items: flex-start; padding: 12px 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow-pop); font-size: 13.5px; }
@@ -372,7 +412,7 @@
   @media (max-width: 720px) {
     .wrap { padding: 20px 16px 40px; }
     .composer form { grid-template-columns: minmax(0, 1fr); }
-    .s-grid { grid-template-columns: minmax(0, 1fr); }
+    .s-grid, .composer .preset-form { grid-template-columns: minmax(0, 1fr); }
     /* KPI strip becomes a compact list: label and hint on the left, number on the right */
     .kpis { grid-template-columns: minmax(0, 1fr); padding: 4px 0; }
     .kpi { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; margin: 0 16px; padding: 9px 0; }
@@ -401,6 +441,7 @@
       <button class="btn demo js-demo" id="demo-btn" type="button" title="Instant offline demo: baseline → noise blocked → real price cut" data-i18n-title="demo.title">
         <span class="demo-label" data-i18n="demo.button">▶ Try Live Demo</span>
       </button>
+      <button class="btn" id="ask-btn" type="button" aria-haspopup="dialog" aria-controls="chat-dialog" title="Ask a question about all your watches and alerts" data-i18n-title="chat.ask_title" data-i18n="chat.ask">💬 Ask</button>
       <button class="btn brain" id="brain-pill" type="button" aria-haspopup="dialog" aria-controls="brain-dialog" title="Active brain — click for options" data-i18n-title="brain.title">
         <span class="glyph" aria-hidden="true">🧠</span><span data-i18n="brain.label">Brain</span> <b id="brain-name">—</b><span class="caret" aria-hidden="true">▾</span>
       </button>
@@ -472,7 +513,7 @@
         </div>
         <div class="field">
           <label for="c-url" data-i18n="composer.url_label">Target URL (optional)</label>
-          <input id="c-url" name="url" placeholder="https://… · github://owner/repo · hn://top · reddit://sub" data-i18n-placeholder="composer.url_placeholder" maxlength="2000">
+          <input id="c-url" name="url" placeholder="https://… · github://owner/repo · hn://top · x://@user" data-i18n-placeholder="composer.url_placeholder" maxlength="2000">
         </div>
         <div class="field">
           <label for="c-interval" data-i18n="composer.interval_label">Interval</label>
@@ -496,7 +537,31 @@
       <div class="tpls" role="group" aria-label="Quick starter templates" data-i18n-aria="templates.group">
         <span data-i18n="templates.label">Quick start:</span>
         <span id="tpl-chips" class="tpls" style="margin: 0"></span>
+        <button class="linkish" type="button" id="preset-add" aria-expanded="false" aria-controls="preset-form" data-i18n="preset.add">+ Add preset</button>
+        <button class="linkish" type="button" id="preset-reset" hidden title="Bring back the built-in presets; yours stay" data-i18n-title="preset.reset_title" data-i18n="preset.reset">Reset defaults</button>
       </div>
+      <form class="preset-form" id="preset-form" autocomplete="off" hidden>
+        <div class="field">
+          <label for="p-title" data-i18n="preset.title_label">Name</label>
+          <input id="p-title" required maxlength="120" placeholder="Competitor pricing" data-i18n-placeholder="preset.title_placeholder">
+        </div>
+        <div class="field">
+          <label for="p-url" data-i18n="composer.url_label">Target URL (optional)</label>
+          <input id="p-url" maxlength="2000" placeholder="https://… · github://owner/repo · hn://top · x://@user" data-i18n-placeholder="composer.url_placeholder">
+        </div>
+        <div class="field">
+          <label for="p-interval" data-i18n="composer.interval_label">Interval</label>
+          <select id="p-interval"></select>
+        </div>
+        <div class="field f-prompt">
+          <label for="p-prompt" data-i18n="composer.prompt_label">What should WakeMe watch?</label>
+          <input id="p-prompt" required maxlength="4000" placeholder="Tell me when a price or plan changes" data-i18n-placeholder="preset.prompt_placeholder">
+        </div>
+        <div class="actions">
+          <button class="btn primary" type="submit" id="p-save" data-i18n="preset.save">Save preset</button>
+          <button class="btn ghost" type="button" id="p-cancel" data-i18n="preset.cancel">Cancel</button>
+        </div>
+      </form>
       <div class="extras">
         <label class="check"><input type="checkbox" id="c-baseline" checked> <span data-i18n="composer.baseline">Capture baseline now</span></label>
         <span class="tpl-hint" id="tpl-hint" aria-live="polite"></span>
@@ -573,10 +638,31 @@
     <div class="s-tabs" id="settings-tabs" role="tablist" aria-label="Settings sections" data-i18n-aria="settings.tabs">
       <button type="button" role="tab" id="tab-cli" data-tab="cli" aria-controls="settings-panel" aria-selected="true" data-i18n="settings.tab_cli">💻 Local AI CLIs (Zero API Key)</button>
       <button type="button" role="tab" id="tab-api" data-tab="api" aria-controls="settings-panel" aria-selected="false" data-i18n="settings.tab_api">🌐 LLM API Keys</button>
-      <button type="button" role="tab" id="tab-channels" data-tab="channels" aria-controls="settings-panel" aria-selected="false" data-i18n="settings.tab_channels">🔔 Wake-Up Channels</button>
+      <button type="button" role="tab" id="tab-channels" data-tab="channels" aria-controls="settings-panel" aria-selected="false" data-i18n="settings.tab_channels">🔔 Wake-Up Channels &amp; Sources</button>
     </div>
     <div class="s-panel" id="settings-panel" role="tabpanel" aria-labelledby="tab-cli"></div>
   </div>
+</dialog>
+<dialog class="drawer chat" id="chat-dialog" aria-labelledby="chat-title" aria-describedby="chat-sub">
+  <div class="drawer-head">
+    <div>
+      <h2 id="chat-title" data-i18n="chat.title">💬 Ask your intel officer</h2>
+      <p class="chat-sub" id="chat-sub"></p>
+    </div>
+    <div class="chat-tools">
+      <button class="btn ghost" type="button" id="chat-clear" data-i18n="chat.clear">Clear</button>
+      <button class="btn ghost" type="button" id="chat-close" data-i18n="brain.close">Close</button>
+    </div>
+  </div>
+  <div class="chat-log" id="chat-log" role="log" aria-live="polite"></div>
+  <div class="chat-note" id="chat-note" hidden>
+    <span data-i18n="chat.no_brain">No AI brain connected: answers quote what WakeMe has stored.</span>
+    <button class="linkish" type="button" id="chat-connect" data-i18n="chat.connect">Connect one</button>
+  </div>
+  <form class="chat-form" id="chat-form" autocomplete="off">
+    <textarea id="chat-input" rows="1" maxlength="4000" aria-label="Your question" placeholder="Ask a question… (Enter to send)" data-i18n-aria="chat.input_aria" data-i18n-placeholder="chat.placeholder"></textarea>
+    <button class="btn primary" type="submit" id="chat-send" data-i18n="chat.send">Send</button>
+  </form>
 </dialog>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
@@ -627,7 +713,7 @@
     "settings.tabs": "Settings sections",
     "settings.tab_cli": "💻 Local AI CLIs (Zero API Key)",
     "settings.tab_api": "🌐 LLM API Keys",
-    "settings.tab_channels": "🔔 Wake-Up Channels",
+    "settings.tab_channels": "🔔 Wake-Up Channels & Sources",
     "settings.loading": "Loading settings…",
     "settings.load_failed": "Could not load settings",
     "settings.saved": "Saved and active — no restart needed",
@@ -670,16 +756,31 @@
     "settings.base_reset": "Go back to the default URL",
     "settings.save_activate": "Save & Activate",
     "settings.test_brain": "Test Brain",
-    "settings.chan_hint": "Where should WakeMe wake you up? New watches use every channel you set up here.",
-    "settings.chan_save": "Save Channels",
+    "settings.chan_hint": "Where should WakeMe wake you up? Flip a switch to turn a channel on or off; its saved settings are kept. New watches use every channel you set up here.",
+    "settings.chan_save": "Save",
     "settings.chan_save_hint": "Blank fields keep their saved value.",
     "settings.chan_test": "Send Test",
     "settings.chan_testing": "Sending…",
     "settings.chan_test_hint": "Saves this channel first, then sends a test",
     "settings.chan_ok": "✔ Test sent — check your messages",
     "settings.chan_ok_file": "✔ Test entry written ({detail})",
-    "settings.chan_on": "Configured",
+    "settings.chan_on": "On",
     "settings.chan_off": "Not set up",
+    "settings.chan_paused": "Switched off · settings kept",
+    "settings.chan_ready": "Nothing to set up",
+    "settings.chan_switch": "Turn {name} on or off",
+    "settings.chan_need": "Fill in the field below first, then switch it on.",
+    "settings.chan_how": "How to get it",
+    "settings.chan_link": "Open the official page ↗",
+    "settings.chan_advanced": "Own server or private topic",
+    "settings.chan_easy": "Easiest: ready in seconds",
+    "settings.chan_more": "Team chat and everything else",
+    "settings.topic_suggest": "Suggest a private name",
+    "settings.sources": "Sources · X (Twitter)",
+    "settings.x_hint": "To watch an account such as x://@OpenAI, fill in one of these. The official API is used when both are set.",
+    "settings.x_on_api": "Using the official X API",
+    "settings.x_on_rss": "Using the RSS bridge",
+    "settings.x_remove": "Remove the X settings",
     "settings.chan_remove": "Remove this channel",
     "settings.nothing": "Nothing to save yet",
     "settings.saved_value": "Saved — leave blank to keep",
@@ -693,11 +794,47 @@
     "chan.discord": "Discord server",
     "chan.webhook": "Generic webhook",
     "chan.markdown": "Daily Markdown files",
+    "chan.desktop": "💻 Desktop notification",
+    "chan.ntfy": "📱 ntfy (iPhone / Android, no account)",
+    "chan.bark": "📱 Bark (iPhone)",
+    "chan.serverchan": "💬 WeChat via ServerChan",
     "field.url": "Webhook URL",
     "field.secret": "Signing secret (optional)",
     "field.token": "Bot token",
     "field.chat": "Chat ID",
     "field.dir": "Folder",
+    "field.topic": "Topic name",
+    "field.server": "Server (optional)",
+    "field.access": "Access token (optional)",
+    "field.bark": "Your Bark URL",
+    "field.sendkey": "SendKey",
+    "field.x_rss": "RSS bridge URL (RSSHub or Nitter)",
+    "field.x_token": "Official X API bearer token",
+    "how.desktop_1": "Switch it on, then click Send Test. There is nothing to install or sign up for.",
+    "how.desktop_2": "The pop-up appears on the computer WakeMe runs on. If you see nothing, allow notifications in your system settings.",
+    "how.ntfy_1": "Install the free ntfy app on your phone.",
+    "how.ntfy_2": "Pick a topic name nobody could guess: anyone who knows it can read your alerts.",
+    "how.ntfy_3": "Subscribe to that name in the app, enter the same name here and save.",
+    "how.bark_1": "Install Bark from the App Store and open it.",
+    "how.bark_2": "Copy the test URL it shows you, such as https://api.day.app/your-key.",
+    "how.bark_3": "Paste it here and save.",
+    "how.serverchan_1": "Sign in to ServerChan by scanning the code with WeChat.",
+    "how.serverchan_2": "Copy your SendKey from the Key page.",
+    "how.serverchan_3": "Paste it here and save.",
+    "how.feishu_1": "In a Feishu group, open Settings → Bots → Add Bot → Custom Bot.",
+    "how.feishu_2": "Copy the webhook URL. If you turned on signature verification, copy the secret too.",
+    "how.dingtalk_1": "In a DingTalk group, open Group Settings → Bots → Add Robot → Custom.",
+    "how.dingtalk_2": "Choose signature verification, then copy the webhook URL and the secret that starts with SEC.",
+    "how.telegram_1": "Message @BotFather on Telegram, send /newbot and copy the bot token.",
+    "how.telegram_2": "Send your new bot any message, then get your chat ID from @userinfobot.",
+    "how.slack_1": "On api.slack.com/apps, create an app and turn on Incoming Webhooks.",
+    "how.slack_2": "Add a webhook to a channel and copy its URL.",
+    "how.discord_1": "Open Server Settings → Integrations → Webhooks → New Webhook.",
+    "how.discord_2": "Pick a channel and copy the webhook URL.",
+    "how.webhook_1": "Enter any address that accepts an HTTP POST. Each alert is sent as JSON.",
+    "how.markdown_1": "Every alert is added to one Markdown file per day in this folder.",
+    "how.x_1": "Free: run your own RSSHub and enter its address, or use a Nitter instance you trust.",
+    "how.x_2": "Official: create an app in the X developer portal and paste its bearer token. X bills API reads by its own price list.",
     "login.running": "Waiting for you to finish signing in…",
     "login.succeeded": "Login complete",
     "login.failed": "Login did not complete",
@@ -764,7 +901,7 @@
     "composer.prompt_label": "What should WakeMe watch?",
     "composer.prompt_placeholder": "Watch https://linear.app/pricing for price drops every 6h, ping me on Slack",
     "composer.url_label": "Target URL (optional)",
-    "composer.url_placeholder": "https://… · github://owner/repo · hn://top · reddit://sub",
+    "composer.url_placeholder": "https://… · github://owner/repo · hn://top · x://@user",
     "composer.interval_label": "Interval",
     "composer.submit": "Deploy watch",
     "composer.deploying": "Deploying…",
@@ -773,6 +910,49 @@
     "templates.label": "Quick start:",
     "templates.url_hint": "Example URL filled in — replace it with your own target, then deploy.",
     "templates.ready_hint": "Template loaded — tweak anything, then hit Deploy.",
+    "preset.add": "+ Add preset",
+    "preset.reset": "Reset defaults",
+    "preset.reset_title": "Bring back the built-in presets; yours stay",
+    "preset.reset_done": "Built-in presets restored",
+    "preset.title_label": "Name",
+    "preset.title_placeholder": "Competitor pricing",
+    "preset.prompt_placeholder": "Tell me when a price or plan changes",
+    "preset.save": "Save preset",
+    "preset.cancel": "Cancel",
+    "preset.saved": "Saved to Quick start",
+    "preset.exists": "Already in Quick start",
+    "preset.save_failed": "Could not save the preset",
+    "preset.delete": "Remove “{name}” from Quick start",
+    "preset.confirm_delete": "Remove your preset “{name}”?",
+    "preset.deleted": "Removed from Quick start",
+    "preset.failed": "Could not change the presets",
+    "interval.custom": "Every {n}",
+    "chat.ask": "💬 Ask",
+    "chat.ask_title": "Ask a question about all your watches and alerts",
+    "chat.title": "💬 Ask your intel officer",
+    "chat.global": "All watches and recent alerts",
+    "chat.follow_up": "Ask follow-up",
+    "chat.follow_aria": "Ask a follow-up question about “{name}”",
+    "chat.clear": "Clear",
+    "chat.confirm_clear": "Delete this conversation?",
+    "chat.no_brain": "No AI brain connected: answers quote what WakeMe has stored.",
+    "chat.connect": "Connect one",
+    "chat.input_aria": "Your question",
+    "chat.placeholder": "Ask a question… (Enter to send)",
+    "chat.send": "Send",
+    "chat.thinking": "Reading the stored intel…",
+    "chat.intro_alert": "Ask anything about this alert. Answers use its full diff and the latest stored copy of the page.",
+    "chat.intro_global": "Ask anything about your watches and the latest alerts.",
+    "chat.by_offline": "From local storage",
+    "chat.failed": "Could not get an answer",
+    "chat.brain_failed": "The AI brain did not answer",
+    "chat.load_failed": "Could not load the conversation",
+    "ask.alert_1": "What exactly changed in the raw page?",
+    "ask.alert_2": "Draft a 3-bullet team update",
+    "ask.alert_3": "What should we do next, and how urgent is it?",
+    "ask.global_1": "What are the most important recent alerts?",
+    "ask.global_2": "Which watches are failing or have never alerted?",
+    "ask.global_3": "Draft a 3-bullet update of everything new",
     "interval.auto": "Auto · from prompt",
     "interval.5m": "Every 5 min",
     "interval.15m": "Every 15 min",
@@ -805,6 +985,9 @@
     "watch.pause": "Pause",
     "watch.resume": "Resume",
     "watch.delete": "Delete",
+    "watch.save": "★ Save",
+    "watch.saved": "★ Saved",
+    "watch.save_aria": "Save {name} to Quick start",
     "watch.confirm_delete": "Delete watch “{name}”?\nIts snapshots and run history are removed; alerts are kept.",
     "sweep.details": "Last sweep details",
     "sweep.changed": "{pct}% changed · +{added}/−{removed} lines",
@@ -931,7 +1114,7 @@
     "settings.tabs": "设置分区",
     "settings.tab_cli": "💻 本地免 Key CLI",
     "settings.tab_api": "🌐 大模型 API 配置",
-    "settings.tab_channels": "🔔 叫醒渠道",
+    "settings.tab_channels": "🔔 叫醒渠道与信息源",
     "settings.loading": "正在加载设置…",
     "settings.load_failed": "设置加载失败",
     "settings.saved": "已保存并立即生效，无需重启",
@@ -974,16 +1157,31 @@
     "settings.base_reset": "恢复默认地址",
     "settings.save_activate": "保存并生效",
     "settings.test_brain": "测试连通",
-    "settings.chan_hint": "WakeMe 该在哪里叫醒你？新建的监控会自动使用这里配置好的所有渠道。",
-    "settings.chan_save": "保存渠道",
+    "settings.chan_hint": "WakeMe 应该在哪里叫醒你？每个渠道都能随时开关，已保存的配置不会丢失。新建的监控会自动使用这里配置好的全部渠道。",
+    "settings.chan_save": "保存",
     "settings.chan_save_hint": "留空的字段会保留已保存的值。",
     "settings.chan_test": "发送测试",
     "settings.chan_testing": "发送中…",
     "settings.chan_test_hint": "先保存该渠道，再发送测试消息",
     "settings.chan_ok": "✔ 测试已发送，请查看消息",
     "settings.chan_ok_file": "✔ 已写入测试条目（{detail}）",
-    "settings.chan_on": "已配置",
+    "settings.chan_on": "已开启",
     "settings.chan_off": "未配置",
+    "settings.chan_paused": "已关闭 · 配置保留",
+    "settings.chan_ready": "无需配置",
+    "settings.chan_switch": "开启或关闭{name}",
+    "settings.chan_need": "请先填写下面的内容，再打开开关。",
+    "settings.chan_how": "获取方式",
+    "settings.chan_link": "打开官方页面 ↗",
+    "settings.chan_advanced": "自建服务器或私有主题",
+    "settings.chan_easy": "最简单：几秒就能用",
+    "settings.chan_more": "团队聊天工具与其他渠道",
+    "settings.topic_suggest": "随机生成一个私密名称",
+    "settings.sources": "信息源 · X（推特）",
+    "settings.x_hint": "想监控 x://@OpenAI 这样的账号，填写下面任意一项即可。两项都填时优先使用官方 API。",
+    "settings.x_on_api": "正在使用官方 X API",
+    "settings.x_on_rss": "正在使用 RSS 桥接",
+    "settings.x_remove": "移除 X 的配置",
     "settings.chan_remove": "移除该渠道",
     "settings.nothing": "没有需要保存的内容",
     "settings.saved_value": "已保存，留空则保持不变",
@@ -997,11 +1195,47 @@
     "chan.discord": "Discord 服务器",
     "chan.webhook": "通用 Webhook",
     "chan.markdown": "每日 Markdown 文件",
+    "chan.desktop": "💻 本机桌面弹窗",
+    "chan.ntfy": "📱 ntfy（苹果 / 安卓，免注册）",
+    "chan.bark": "📱 Bark（苹果 iPhone）",
+    "chan.serverchan": "💬 微信推送（Server酱）",
     "field.url": "Webhook 地址",
     "field.secret": "加签密钥（可选）",
     "field.token": "机器人 Token",
     "field.chat": "会话 ID（Chat ID）",
     "field.dir": "保存目录",
+    "field.topic": "主题名称",
+    "field.server": "服务器（可选）",
+    "field.access": "访问令牌（可选）",
+    "field.bark": "你的 Bark 地址",
+    "field.sendkey": "SendKey（发送密钥）",
+    "field.x_rss": "RSS 桥接地址（RSSHub 或 Nitter）",
+    "field.x_token": "官方 X API Bearer Token",
+    "how.desktop_1": "打开开关，再点「发送测试」即可，无需安装或注册。",
+    "how.desktop_2": "弹窗会出现在运行 WakeMe 的这台电脑上。如果没看到，请在系统设置里允许通知。",
+    "how.ntfy_1": "在手机上安装免费的 ntfy App。",
+    "how.ntfy_2": "起一个别人猜不到的主题名称：知道名称的人都能看到你的提醒。",
+    "how.ntfy_3": "在 App 里订阅这个名称，再把同样的名称填到这里并保存。",
+    "how.bark_1": "在 App Store 安装 Bark 并打开。",
+    "how.bark_2": "复制 App 里显示的测试地址，例如 https://api.day.app/你的key。",
+    "how.bark_3": "粘贴到这里并保存。",
+    "how.serverchan_1": "打开 Server酱 官网，用微信扫码登录。",
+    "how.serverchan_2": "在 Key 页面复制你的 SendKey。",
+    "how.serverchan_3": "粘贴到这里并保存。",
+    "how.feishu_1": "在飞书群里打开「设置 → 群机器人 → 添加机器人 → 自定义机器人」。",
+    "how.feishu_2": "复制 Webhook 地址。如果开启了签名校验，也复制密钥。",
+    "how.dingtalk_1": "在钉钉群里打开「群设置 → 机器人 → 添加机器人 → 自定义」。",
+    "how.dingtalk_2": "安全设置选择「加签」，然后复制 Webhook 地址和以 SEC 开头的密钥。",
+    "how.telegram_1": "在 Telegram 里找 @BotFather，发送 /newbot，复制得到的 Token。",
+    "how.telegram_2": "先给新机器人发一条消息，再通过 @userinfobot 查到你的 Chat ID。",
+    "how.slack_1": "在 api.slack.com/apps 创建应用，并开启 Incoming Webhooks。",
+    "how.slack_2": "为某个频道添加 Webhook，复制它的地址。",
+    "how.discord_1": "打开「服务器设置 → 整合 → Webhook → 新建 Webhook」。",
+    "how.discord_2": "选择频道，复制 Webhook 地址。",
+    "how.webhook_1": "填写任意能接收 HTTP POST 的地址，每条提醒都会以 JSON 发送。",
+    "how.markdown_1": "每条提醒都会写入这个文件夹，每天一个 Markdown 文件。",
+    "how.x_1": "免费方式：自己部署 RSSHub 并填写地址，或使用你信任的 Nitter 站点。",
+    "how.x_2": "官方方式：在 X 开发者平台创建应用，粘贴它的 Bearer Token。X 会按自己的价目表对读取收费。",
     "login.running": "正在等待你完成登录…",
     "login.succeeded": "登录成功",
     "login.failed": "登录未完成",
@@ -1068,7 +1302,7 @@
     "composer.prompt_label": "要让 WakeMe 盯住什么？",
     "composer.prompt_placeholder": "每 6 小时盯一下 https://linear.app/pricing 是否降价，有变化就在 Slack 上通知我",
     "composer.url_label": "目标 URL（可选）",
-    "composer.url_placeholder": "https://… · github://owner/repo · hn://top · reddit://sub",
+    "composer.url_placeholder": "https://… · github://owner/repo · hn://top · x://@user",
     "composer.interval_label": "检查频率",
     "composer.submit": "部署监控",
     "composer.deploying": "部署中…",
@@ -1077,6 +1311,49 @@
     "templates.label": "快速开始：",
     "templates.url_hint": "已填入示例 URL —— 替换成你自己的目标后再部署。",
     "templates.ready_hint": "模板已载入 —— 可按需修改，然后点击部署。",
+    "preset.add": "+ 添加常用",
+    "preset.reset": "恢复默认",
+    "preset.reset_title": "恢复内置预设，你自己的会保留",
+    "preset.reset_done": "已恢复内置预设",
+    "preset.title_label": "名称",
+    "preset.title_placeholder": "竞品定价",
+    "preset.prompt_placeholder": "价格或套餐有变化就告诉我",
+    "preset.save": "保存预设",
+    "preset.cancel": "取消",
+    "preset.saved": "已收藏到快速开始",
+    "preset.exists": "快速开始里已经有了",
+    "preset.save_failed": "无法保存预设",
+    "preset.delete": "从快速开始移除「{name}」",
+    "preset.confirm_delete": "移除你的预设「{name}」？",
+    "preset.deleted": "已从快速开始移除",
+    "preset.failed": "无法修改预设",
+    "interval.custom": "每 {n}",
+    "chat.ask": "💬 问情报官",
+    "chat.ask_title": "就全部监控和提醒提问",
+    "chat.title": "💬 问情报官",
+    "chat.global": "全部监控与最近提醒",
+    "chat.follow_up": "追问详情",
+    "chat.follow_aria": "就「{name}」继续追问",
+    "chat.clear": "清空",
+    "chat.confirm_clear": "清空这段对话？",
+    "chat.no_brain": "尚未连接 AI 大脑：回答会直接摘录 WakeMe 的本地存档。",
+    "chat.connect": "去连接",
+    "chat.input_aria": "你的问题",
+    "chat.placeholder": "输入问题…（回车发送）",
+    "chat.send": "发送",
+    "chat.thinking": "正在翻阅存档情报…",
+    "chat.intro_alert": "关于这条提醒，尽管问。回答基于完整差异和页面的最新存档。",
+    "chat.intro_global": "关于你的监控和最近的提醒，尽管问。",
+    "chat.by_offline": "来自本地存档",
+    "chat.failed": "没能得到回答",
+    "chat.brain_failed": "AI 大脑没有回应",
+    "chat.load_failed": "无法加载对话",
+    "ask.alert_1": "原始页面到底改了什么？",
+    "ask.alert_2": "帮我写一份 3 条要点的团队通报",
+    "ask.alert_3": "我们接下来该做什么？有多紧急？",
+    "ask.global_1": "最近最重要的提醒有哪些？",
+    "ask.global_2": "哪些监控在报错，或者从未提醒过？",
+    "ask.global_3": "把所有新动态写成 3 条要点",
     "interval.auto": "自动 · 按描述识别",
     "interval.5m": "每 5 分钟",
     "interval.15m": "每 15 分钟",
@@ -1109,6 +1386,9 @@
     "watch.pause": "暂停",
     "watch.resume": "恢复",
     "watch.delete": "删除",
+    "watch.save": "★ 收藏",
+    "watch.saved": "★ 已收藏",
+    "watch.save_aria": "把「{name}」收藏到快速开始",
     "watch.confirm_delete": "确定删除监控「{name}」吗？\n其快照与巡检记录将被移除，告警会保留。",
     "sweep.details": "最近一次巡检详情",
     "sweep.changed": "变化 {pct}% · +{added}/−{removed} 行",
@@ -1288,7 +1568,7 @@
 
   const STATUSES = ["baseline", "no_change", "suppressed", "alerted", "error", "skipped"];
   const statusLabel = (s) => (STATUSES.includes(s) ? t("status." + s) : String(s || "—"));
-  const SOURCE = { web: "WEB", rss: "RSS", github_releases: "GITHUB", hackernews: "HN", reddit: "REDDIT", local: "LOCAL" };
+  const SOURCE = { web: "WEB", rss: "RSS", github_releases: "GITHUB", hackernews: "HN", reddit: "REDDIT", local: "LOCAL", x: "X" };
   const statusChip = (s) => h("span", { class: "st " + (STATUSES.includes(s) ? s : "suppressed"), text: statusLabel(s) });
 
   async function api(path, opts = {}) {
@@ -1343,10 +1623,11 @@
     data: null,             // last successful payloads, re-rendered on language switch
     conn: "connecting",     // connecting | online | offline
     updatedAt: null,
-    templates: [],          // GET /api/templates
+    presets: [],            // GET /api/presets: built-in quick-start cards and the user's own
+    missingDefaults: 0,     // how many built-in ones were removed
     providers: null,        // GET /api/providers (availability only — never secrets)
     demoBusy: false,
-    tpl: null,              // { slug, prompt } of the template last loaded into the composer
+    tpl: null,              // { id, prompt } of the preset last loaded into the composer
     tplHint: "",            // "" | "url" | "ready"
   };
 
@@ -1434,6 +1715,8 @@
       h("button", { class: "btn cyan", type: "button", disabled: busy, onclick: () => sweep(w), "aria-label": t("watch.sweep_aria", { name: w.name }) },
         busy ? h("span", { class: "spinner" }) : null, busy ? t("watch.sweeping") : t("watch.sweep_now")),
       h("button", { class: "btn", type: "button", disabled: busy, onclick: () => toggle(w) }, w.enabled ? t("watch.pause") : t("watch.resume")),
+      h("button", { class: "btn ghost", type: "button", disabled: isSaved(w), onclick: () => saveWatchAsPreset(w), "aria-label": t("watch.save_aria", { name: w.name }) },
+        isSaved(w) ? t("watch.saved") : t("watch.save")),
       h("button", { class: "btn danger", type: "button", disabled: busy, onclick: () => remove(w) }, t("watch.delete")),
     );
     const latestAlert = w.latest_alert
@@ -1483,7 +1766,10 @@
         source,
         Object.keys(a.channels || {}).length ? h("div", { class: "kv" }, h("h4", { text: t("alert.deliveries") }),
           h("p", { text: Object.entries(a.channels).map(([k, v]) => `${k}: ${trunc(v, 60)}`).join(" · ") })) : null,
-      ));
+      ),
+      h("div", { class: "actions" },
+        h("button", { class: "btn ghost", type: "button", "aria-haspopup": "dialog", "aria-label": t("chat.follow_aria", { name: a.title }),
+          onclick: () => openChat("alert:" + a.id, a.title) }, "💬 " + t("chat.follow_up"))));
   }
 
   function renderAlerts(data) {
@@ -1528,7 +1814,7 @@
     renderUpdated();
     renderBrainPill();
     renderBanner();
-    renderTemplates();
+    renderPresets();
     renderTplHint();
     renderDemoButtons();
     if ($("#brain-dialog").open) renderBrainDrawer();
@@ -1571,44 +1857,106 @@
     }
   }
 
-  // ------------------------------------------------------------------ starter templates
+  // ------------------------------------------------------------------ quick-start presets
+  // GET /api/presets: the built-in cards (bilingual) plus whatever the user saved (shown as written).
   const INTERVALS = new Set([...document.querySelectorAll("#c-interval option")].map((o) => o.value));
-  const tplPrompt = (tpl) => (lang === "zh" ? tpl.prompt_zh : tpl.prompt_en);
-  function renderTemplates() {
-    $("#tpl-chips").replaceChildren(...state.templates.map((tpl) => h("button", {
-      type: "button", class: "ex", "data-slug": tpl.slug,
-      "aria-pressed": String(!!(state.tpl && state.tpl.slug === tpl.slug)),
-      title: lang === "zh" ? tpl.description_zh : tpl.description_en,
-      onclick: () => useTemplate(tpl),
-    }, `${tpl.emoji} ${lang === "zh" ? tpl.title_zh : tpl.title_en}`)));
+  const tplPrompt = (tpl) => (lang === "zh" ? tpl.prompt_zh : tpl.prompt_en) || tpl.prompt;
+  const presetName = (tpl) => (tpl.title_en ? `${tpl.emoji} ${lang === "zh" ? tpl.title_zh : tpl.title_en}` : tpl.title);
+  const isSaved = (w) => state.presets.some((p) => !p.is_builtin && p.prompt === w.prompt && p.url === ((w.urls || [])[0] || "")
+    && p.interval_seconds === w.interval_seconds);
+
+  function renderPresets() {
+    $("#tpl-chips").replaceChildren(...state.presets.map((tpl) => {
+      const on = !!(state.tpl && state.tpl.id === tpl.id);
+      const name = presetName(tpl);
+      return h("span", { class: "chip" + (on ? " on" : ""), "data-id": tpl.id },
+        h("button", { type: "button", class: "ex", "aria-pressed": String(on), onclick: () => useTemplate(tpl),
+          title: (lang === "zh" ? tpl.description_zh : tpl.description_en) || tpl.prompt }, name),
+        h("button", { type: "button", class: "x", "aria-label": t("preset.delete", { name }), title: t("preset.delete", { name }),
+          onclick: () => deletePreset(tpl) }, "×"));
+    }));
+    $("#preset-reset").hidden = !state.missingDefaults;
   }
   function renderTplHint() {
     $("#tpl-hint").textContent = state.tplHint === "url" ? t("templates.url_hint")
       : state.tplHint === "ready" ? t("templates.ready_hint") : "";
   }
+  function pickInterval(select, value) {
+    // A saved watch may run every 45m, which is not in the list: offer it for as long as it is needed.
+    for (const extra of select.querySelectorAll("[data-custom]")) extra.remove();
+    if (value && !INTERVALS.has(value)) select.append(h("option", { value, "data-custom": value, text: t("interval.custom", { n: value }) }));
+    select.value = value || "";
+  }
   function useTemplate(tpl) {
     const prompt = tplPrompt(tpl);
     $("#c-prompt").value = prompt;
     $("#c-url").value = tpl.url || "";
-    $("#c-interval").value = INTERVALS.has(tpl.interval) ? tpl.interval : "";
-    state.tpl = { slug: tpl.slug, prompt };
+    pickInterval($("#c-interval"), tpl.interval);
+    state.tpl = { id: tpl.id, prompt };
     state.tplHint = tpl.url_required ? "url" : "ready";
-    renderTemplates();
+    renderPresets();
     renderTplHint();
     if (tpl.url_required) { $("#c-url").focus(); $("#c-url").select(); } else { $("#c-submit").focus(); }
   }
   function retranslateTemplate() {
+    for (const extra of document.querySelectorAll("option[data-custom]")) extra.textContent = t("interval.custom", { n: extra.value });
     // Re-fill the prompt in the new language — unless the user already edited it.
     if (!state.tpl || $("#c-prompt").value !== state.tpl.prompt) return;
-    const tpl = state.templates.find((x) => x.slug === state.tpl.slug);
+    const tpl = state.presets.find((x) => x.id === state.tpl.id);
     if (!tpl) return;
     state.tpl.prompt = tplPrompt(tpl);
     $("#c-prompt").value = state.tpl.prompt;
   }
-  function clearTemplate() { state.tpl = null; state.tplHint = ""; renderTemplates(); renderTplHint(); }
-  async function loadTemplates() {
-    try { state.templates = (await api("/api/templates")).templates || []; } catch { state.templates = []; }
-    renderTemplates();
+  function clearTemplate() { state.tpl = null; state.tplHint = ""; renderPresets(); renderTplHint(); }
+  async function loadPresets() {
+    try {
+      const data = await api("/api/presets");
+      state.presets = data.presets || [];
+      state.missingDefaults = data.missing_defaults || 0;
+    } catch { /* keep what is on screen */ }
+    renderPresets();
+    if (state.data) renderWatches(state.data.watches);   // "★ Saved" follows the list
+  }
+  async function addPreset(body) {
+    try {
+      const res = await api("/api/presets", { method: "POST", body });
+      toast(res.created ? t("preset.saved") : t("preset.exists"), res.preset.title, "ok", 3200);
+      await loadPresets();
+      return true;
+    } catch (err) {
+      toast(t("preset.save_failed"), err.message, "err", 7000);
+      return false;
+    }
+  }
+  const saveWatchAsPreset = (w) => addPreset({ from_watch_id: w.id });
+  async function deletePreset(tpl) {
+    const name = presetName(tpl);
+    // Built-in ones can be brought back with one click; the user's own cannot, so ask first.
+    if (!tpl.is_builtin && !window.confirm(t("preset.confirm_delete", { name }))) return;
+    try {
+      await api(`/api/presets/${encodeURIComponent(tpl.id)}`, { method: "DELETE" });
+      toast(t("preset.deleted"), name, "ok", 3200);
+    } catch (err) { toast(t("preset.failed"), err.message, "err", 7000); }
+    await loadPresets();
+    $("#preset-add").focus({ preventScroll: true });   // the button that had focus is gone
+  }
+  async function resetPresets() {
+    try {
+      await api("/api/presets/reset", { method: "POST", body: {} });
+      toast(t("preset.reset_done"), "", "ok", 3200);
+    } catch (err) { toast(t("preset.failed"), err.message, "err", 7000); }
+    await loadPresets();
+  }
+  function togglePresetForm(open) {
+    const form = $("#preset-form");
+    form.hidden = !open;
+    $("#preset-add").setAttribute("aria-expanded", String(open));
+    if (!open) { form.reset(); return; }
+    // Start from what is already typed in the composer.
+    $("#p-prompt").value = $("#c-prompt").value;
+    $("#p-url").value = $("#c-url").value;
+    pickInterval($("#p-interval"), $("#c-interval").value);
+    $("#p-title").focus();
   }
 
   // ------------------------------------------------------------------ brain pill + drawer
@@ -1705,15 +2053,23 @@
   const CLI_TO_PRESET = { "claude-cli": "anthropic", "codex-cli": "openai", "gemini-cli": "gemini", "qwen-cli": "qwen",
     "kimi-cli": "kimi", "grok-cli": "grok" };
   const RUNTIMES = { npm: ["Node.js", "https://nodejs.org/"], uv: ["uv", "https://docs.astral.sh/uv/getting-started/installation/"] };
+  // Easiest first. Each field is [settings name, kind (its label and input type), example].
   const CHANNELS = [
+    { name: "desktop", easy: true, fields: [] },
+    { name: "ntfy", easy: true, link: "https://ntfy.sh/", fields: [["ntfy_topic", "topic", "wakeme-mysecret99"], ["ntfy_server", "server", "https://ntfy.sh"], ["ntfy_token", "access", "tk_…"]] },
+    { name: "bark", easy: true, link: "https://bark.day.app/", fields: [["bark_url", "bark", "https://api.day.app/…"]] },
+    { name: "serverchan", easy: true, link: "https://sct.ftqq.com/", fields: [["serverchan_sendkey", "sendkey", "SCT…"]] },
     { name: "feishu", fields: [["feishu_webhook_url", "url", "https://open.feishu.cn/open-apis/bot/v2/hook/…"], ["feishu_secret", "secret"]] },
     { name: "dingtalk", fields: [["dingtalk_webhook_url", "url", "https://oapi.dingtalk.com/robot/send?access_token=…"], ["dingtalk_secret", "secret", "SEC…"]] },
-    { name: "telegram", fields: [["telegram_bot_token", "token", "123456:ABC…"], ["telegram_chat_id", "chat", "987654321"]] },
-    { name: "slack", fields: [["slack_webhook_url", "url", "https://hooks.slack.com/services/…"]] },
+    { name: "telegram", link: "https://t.me/BotFather", fields: [["telegram_bot_token", "token", "123456:ABC…"], ["telegram_chat_id", "chat", "987654321"]] },
+    { name: "slack", link: "https://api.slack.com/apps", fields: [["slack_webhook_url", "url", "https://hooks.slack.com/services/…"]] },
     { name: "discord", fields: [["discord_webhook_url", "url", "https://discord.com/api/webhooks/…"]] },
     { name: "webhook", fields: [["generic_webhook_url", "url", "https://example.com/hook"]] },
     { name: "markdown", fields: [["markdown_dir", "dir"]] },
   ];
+  const PLAIN_KINDS = new Set(["chat", "dir", "topic", "server", "x_rss"]);
+  const OPTIONAL_KINDS = new Set(["server", "access"]);   // tucked away: hardly anyone needs them
+  const NO_SETUP = new Set(["desktop", "markdown"]);   // work without any credentials
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
   const draft = (id) => (typeof S.drafts[id] === "string" ? S.drafts[id].trim() : "");
   const dropDrafts = (...ids) => { for (const id of ids) delete S.drafts[id]; };
@@ -2054,32 +2410,82 @@
     }
   }
 
-  // ---- tab 3: channels
+  // ---- tab 3: channels and sources
   function channelsTab() {
     return [
       h("p", { class: "muted", text: t("settings.chan_hint") }),
-      h("div", { class: "s-grid" }, CHANNELS.map(channelCard)),
+      h("h3", { text: t("settings.chan_easy") }),
+      h("div", { class: "s-grid" }, CHANNELS.filter((ch) => ch.easy).map(channelCard)),
+      h("h3", { text: t("settings.chan_more") }),
+      h("div", { class: "s-grid" }, CHANNELS.filter((ch) => !ch.easy).map(channelCard)),
+      h("h3", { id: "sources-x", text: t("settings.sources") }),
+      xCard(S.data.sources.x),
       h("div", { class: "s-sticky" }, sBtn("save-channels", t("settings.chan_save"), saveChannels, "primary"),
         h("span", { class: "muted", text: t("settings.chan_save_hint") })),
     ];
   }
+  function howTo(name, link) {
+    const steps = [1, 2, 3].map((n) => name + "_" + n).filter((id) => has("how." + id));
+    return h("details", { class: "more", id: "how-" + name }, h("summary", { text: t("settings.chan_how") }),
+      h("ol", {}, steps.map((id) => h("li", { text: t("how." + id) }))),
+      link ? extLink(link, t("settings.chan_link"), "") : null);
+  }
+  function channelSwitch(ch, info) {
+    const id = "chan-on-" + ch.name;
+    const input = h("input", { id, type: "checkbox", role: "switch", disabled: S.busy.has(id),
+      "aria-label": t("settings.chan_switch", { name: t("chan." + ch.name) }), onchange: (ev) => toggleChannel(ch, ev.target.checked) });
+    input.checked = info.enabled;
+    return h("label", { class: "switch" }, input, h("span", { class: "track", "aria-hidden": "true" }));
+  }
+  function channelStatus(ch, info) {
+    if (info.enabled) return h("span", { class: "tagx ok", text: t("settings.chan_on") });
+    if (NO_SETUP.has(ch.name) && ch.name !== "markdown") return h("span", { class: "tagx off", text: t("settings.chan_ready") });
+    return h("span", { class: "tagx off", text: info.configured ? t("settings.chan_paused") : t("settings.chan_off") });
+  }
   function channelCard(ch) {
     const info = S.data.channels[ch.name];
-    const savedHint = { secret: info.secret_set, chat: info.chat_id_set };
-    return h("form", { class: "s-card" + (ch.name === "markdown" ? " wide" : ""), onsubmit: (ev) => { ev.preventDefault(); saveChannels(); } },
-      h("h4", { text: t("chan." + ch.name) }),
-      h("div", { class: "s-badges" }, h("span", { class: "tagx " + (info.configured ? "ok" : "off"), text: info.configured ? t("settings.chan_on") : t("settings.chan_off") })),
+    const savedHint = { secret: info.secret_set, chat: info.chat_id_set, access: info.token_set };
+    const field = ([name, kind, example], i) => sInput(name, t("field." + kind), {
+      type: PLAIN_KINDS.has(kind) ? "text" : "password",
+      initial: kind === "server" && info.server !== example && !String(info.server).includes("•") ? info.server : "",
+      placeholder: i === 0 && info.masked ? (kind === "dir" ? info.masked : t("settings.key_keep", { masked: info.masked }))
+        : savedHint[kind] ? t("settings.saved_value") : example || "",
+    });
+    const extra = ch.fields.filter(([, kind]) => OPTIONAL_KINDS.has(kind));
+    const removable = !NO_SETUP.has(ch.name) && (info.masked || info.secret_set || info.chat_id_set || info.token_set);
+    return h("form", { class: "s-card" + (NO_SETUP.has(ch.name) ? " wide" : ""), onsubmit: (ev) => { ev.preventDefault(); saveChannels(); } },
+      h("div", { class: "s-head" }, h("h4", { text: t("chan." + ch.name) }), channelSwitch(ch, info)),
+      h("div", { class: "s-badges" }, channelStatus(ch, info)),
       h("div", { class: "s-form" },
-        ch.fields.map(([name, kind, example], i) => sInput(name, t("field." + kind), {
-          type: kind === "chat" || kind === "dir" ? "text" : "password",
-          placeholder: i === 0 && info.masked ? (kind === "dir" ? info.masked : t("settings.key_keep", { masked: info.masked }))
-            : savedHint[kind] ? t("settings.saved_value") : example || "",
-        })),
-        ch.name !== "markdown" && (info.masked || info.secret_set || info.chat_id_set) ? sCheck("clear-" + ch.name, t("settings.chan_remove")) : null,
+        ch.fields.filter((f) => !extra.includes(f)).map(field),
+        extra.length ? h("details", { class: "more", id: "adv-" + ch.name, style: "margin:0" }, h("summary", { text: t("settings.chan_advanced") }),
+          h("div", { class: "s-form" }, extra.map((f) => field(f, -1)))) : null,
+        removable ? sCheck("clear-" + ch.name, t("settings.chan_remove")) : null,
         h("div", { class: "s-actions", style: "margin:0" }, h("span", { title: t("settings.chan_test_hint") },
-          sBtn("chan-test-" + ch.name, t("settings.chan_test"), () => testChannel(ch),
-            "cyan", false)))),
-      sResult("chan:" + ch.name));
+          sBtn("chan-test-" + ch.name, t("settings.chan_test"), () => testChannel(ch), "cyan", false)),
+          ch.name === "ntfy" && !info.configured ? sBtn("ntfy-suggest", t("settings.topic_suggest"), suggestTopic, "ghost") : null)),
+      sResult("chan:" + ch.name),
+      howTo(ch.name, ch.link));
+  }
+  function xCard(x) {
+    const masked = String(x.rss_base_url || "").includes("•");
+    return h("form", { class: "s-card wide", onsubmit: (ev) => { ev.preventDefault(); saveChannels(); } },
+      h("div", { class: "s-badges", style: "margin:0" }, h("span", { class: "tagx " + (x.configured ? "ok" : "off"),
+        text: x.backend === "api" ? t("settings.x_on_api") : x.backend === "rss" ? t("settings.x_on_rss") : t("settings.chan_off") })),
+      h("p", { class: "s-note", text: t("settings.x_hint") }),
+      h("div", { class: "s-form" },
+        sInput("x_rss_base_url", t("field.x_rss"), { initial: masked ? "" : x.rss_base_url || "",
+          placeholder: masked ? t("settings.key_keep", { masked: x.rss_base_url }) : "https://rsshub.example.com" }),
+        sInput("x_bearer_token", t("field.x_token"), { type: "password",
+          placeholder: x.masked ? t("settings.key_keep", { masked: x.masked }) : "AAAA…" }),
+        x.configured ? sCheck("clear-x", t("settings.x_remove")) : null),
+      howTo("x", "https://docs.rsshub.app/"));
+  }
+  function suggestTopic() {
+    const bytes = crypto.getRandomValues(new Uint8Array(12));
+    S.drafts.ntfy_topic = "wakeme-" + [...bytes].map((b) => "abcdefghjkmnpqrstuvwxyz23456789"[b % 31]).join("");
+    renderSettings();
+    $("#ntfy_topic").focus();
   }
   function channelPatch(channels) {
     const body = {};
@@ -2088,20 +2494,54 @@
       if (S.drafts["clear-" + ch.name] === true) clear.push(...ch.fields.map(([name]) => name));
       for (const [name] of ch.fields) if (draft(name)) body[name] = draft(name);
     }
+    // Shown in full, so emptying it is an instruction ("use the default"), unlike a blank password box.
+    if (channels.some((ch) => ch.name === "ntfy") && S.drafts.ntfy_server === "") body.ntfy_server = "";
     if (clear.length) body.clear_secrets = clear;
     return body;
   }
+  function xPatch() {
+    const body = {};
+    if (S.drafts["clear-x"] === true) body.clear_secrets = ["x_bearer_token", "x_rss_base_url"];
+    if (draft("x_bearer_token")) body.x_bearer_token = draft("x_bearer_token");
+    if (typeof S.drafts.x_rss_base_url === "string") body.x_rss_base_url = draft("x_rss_base_url");
+    return body;
+  }
+  function dropChannelDrafts(channels) {
+    for (const ch of channels) dropDrafts("clear-" + ch.name, ...ch.fields.map(([name]) => name));
+  }
   async function saveChannelSet(channels, busyKey) {
     const ok = await saveSettings(channelPatch(channels), busyKey);
-    if (ok) {
-      for (const ch of channels) dropDrafts("clear-" + ch.name, ...ch.fields.map(([name]) => name));
-      renderSettings();
-    }
+    if (ok) { dropChannelDrafts(channels); renderSettings(); }
     return ok;
   }
   async function saveChannels() {
-    if (!Object.keys(channelPatch(CHANNELS)).length) { toast(t("settings.nothing"), "", "info", 2500); return; }
-    await saveChannelSet(CHANNELS, "save-channels");
+    const body = channelPatch(CHANNELS);
+    const x = xPatch();
+    const clear = [...(body.clear_secrets || []), ...(x.clear_secrets || [])];
+    Object.assign(body, x);
+    if (clear.length) body.clear_secrets = clear;
+    if (!Object.keys(body).length) { toast(t("settings.nothing"), "", "info", 2500); return; }
+    if (await saveSettings(body, "save-channels")) {
+      dropChannelDrafts(CHANNELS);
+      dropDrafts("clear-x", "x_bearer_token", "x_rss_base_url");
+      renderSettings();
+    }
+  }
+  async function toggleChannel(ch, on) {
+    const info = S.data.channels[ch.name];
+    const key = "chan:" + ch.name;
+    // Switching on also saves what was just typed into the card; switching off changes nothing else.
+    const typed = on ? channelPatch([ch]) : {};
+    if (on && !info.configured && !Object.keys(typed).length) {
+      S.results.set(key, { kind: "busy", text: t("settings.chan_need") });
+      renderSettings();
+      $("#" + ch.fields[0][0]).focus();
+      return;
+    }
+    S.results.delete(key);
+    const ok = await saveSettings({ ...typed, channel_toggles: { [ch.name]: on } }, "chan-on-" + ch.name);
+    if (ok && on) dropChannelDrafts([ch]);
+    renderSettings();   // on failure this puts the switch back
   }
   async function testChannel(ch) {
     const btn = "chan-test-" + ch.name;
@@ -2170,6 +2610,7 @@
     const dlg = $("#settings-dialog");
     if (TABS.includes(tab)) S.tab = tab;
     closeDrawer();
+    closeChat();
     if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute("open", "");
     renderSettings();
     // Files first (instant), then ask the installed CLIs themselves (a second or two).
@@ -2178,6 +2619,103 @@
   function closeSettings() {
     const dlg = $("#settings-dialog");
     if (typeof dlg.close === "function") dlg.close(); else dlg.removeAttribute("open");
+  }
+
+  // ------------------------------------------------------------------ follow-up chat
+  // Questions are answered from what is already stored. Both sides of the conversation are untrusted
+  // text (page excerpts, model output), so bubbles are filled through textContent only.
+  const C = {
+    scope: "global", title: "", messages: [], ready: true,
+    pending: new Map(),    // scope -> question waiting for its answer (survives closing the drawer)
+  };
+  const STARTERS = { alert: ["alert_1", "alert_2", "alert_3"], global: ["global_1", "global_2", "global_3"] };
+
+  function bubble(role, text, by) {
+    return h("div", { class: "msg " + (role === "user" ? "user" : "assistant") },
+      h("div", { class: "bubble", text }), by ? h("div", { class: "by", text: by }) : null);
+  }
+  function renderChat() {
+    const kind = C.scope.startsWith("alert:") ? "alert" : "global";
+    const pending = C.pending.get(C.scope);
+    $("#chat-sub").textContent = kind === "global" ? t("chat.global") : C.title;
+    $("#chat-note").hidden = C.ready;
+    $("#chat-clear").disabled = !C.messages.length || pending !== undefined;
+    $("#chat-send").disabled = pending !== undefined;
+    const nodes = C.messages.map((m) => bubble(m.role, m.content, m.role === "user" ? "" : m.provider
+      ? (m.model && m.model !== m.provider ? `${m.provider} · ${m.model}` : m.provider) : t("chat.by_offline")));
+    if (pending !== undefined) {
+      nodes.push(bubble("user", pending), h("div", { class: "msg assistant" },
+        h("div", { class: "bubble wait" }, h("span", { class: "spinner" }), t("chat.thinking"))));
+    }
+    if (!nodes.length) {
+      nodes.push(h("p", { class: "muted", style: "margin:0", text: kind === "alert" ? t("chat.intro_alert") : t("chat.intro_global") }),
+        h("div", { class: "chat-starters" }, STARTERS[kind].map((id) =>
+          h("button", { class: "btn", type: "button", onclick: () => sendChat(t("ask." + id)) }, t("ask." + id)))));
+    }
+    const log = $("#chat-log");
+    log.replaceChildren(...nodes);
+    log.scrollTop = log.scrollHeight;
+  }
+  async function openChat(scope, title = "") {
+    if (scope !== C.scope) { C.messages = []; $("#chat-input").value = ""; sizeChatInput(); }
+    C.scope = scope;
+    C.title = title;
+    const dlg = $("#chat-dialog");
+    if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute("open", "");
+    renderChat();
+    $("#chat-input").focus();
+    try {
+      const data = await api("/api/chat?scope=" + encodeURIComponent(scope));
+      if (C.scope !== scope) return;
+      C.messages = data.messages || [];
+      C.ready = data.brain_ready;
+      renderChat();
+    } catch (err) { toast(t("chat.load_failed"), err.message, "err", 7000); }
+  }
+  function closeChat() {
+    const dlg = $("#chat-dialog");
+    if (typeof dlg.close === "function") dlg.close(); else dlg.removeAttribute("open");
+  }
+  async function sendChat(text) {
+    const scope = C.scope;
+    const message = String(text || "").trim();
+    if (!message || C.pending.has(scope)) return;
+    C.pending.set(scope, message);
+    renderChat();
+    try {
+      const res = await api("/api/chat", { method: "POST", body: { scope, message } });
+      if (C.scope === scope) C.messages.push(res.user_message, res.assistant_message);
+      if (res.error) toast(t("chat.brain_failed"), res.error, "err", 9000);
+    } catch (err) {
+      toast(t("chat.failed"), err.message, "err", 7000);
+      if (C.scope === scope && !$("#chat-input").value) { $("#chat-input").value = message; sizeChatInput(); }   // nothing typed is lost
+    } finally {
+      C.pending.delete(scope);
+      if (C.scope === scope) renderChat();
+    }
+  }
+  async function clearChat() {
+    if (!window.confirm(t("chat.confirm_clear"))) return;
+    const scope = C.scope;
+    try {
+      await api("/api/chat?scope=" + encodeURIComponent(scope), { method: "DELETE" });
+      if (C.scope === scope) C.messages = [];
+    } catch (err) { toast(t("chat.failed"), err.message, "err", 7000); }
+    renderChat();
+    $("#chat-input").focus();
+  }
+  function sizeChatInput() {
+    const box = $("#chat-input");
+    box.style.height = "auto";
+    if (box.value) box.style.height = Math.min(box.scrollHeight + 2, 160) + "px";
+  }
+  function submitChat() {
+    const box = $("#chat-input");
+    if (!box.value.trim() || C.pending.has(C.scope)) return;
+    const text = box.value;
+    box.value = "";
+    sizeChatInput();
+    sendChat(text);
   }
 
   // First-run nudge: only while no AI brain is configured, and only until dismissed.
@@ -2212,6 +2750,7 @@
     retranslateTemplate();
     renderAll();
     renderSettings();
+    renderChat();
   }
 
   // ------------------------------------------------------------------ data
@@ -2328,6 +2867,32 @@
       await refresh();
     }
   });
+  for (const opt of $("#c-interval").options) $("#p-interval").append(opt.cloneNode(true));
+  $("#preset-add").addEventListener("click", () => togglePresetForm($("#preset-form").hidden));
+  $("#p-cancel").addEventListener("click", () => { togglePresetForm(false); $("#preset-add").focus(); });
+  $("#preset-reset").addEventListener("click", resetPresets);
+  $("#preset-form").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const btn = $("#p-save");
+    btn.disabled = true;
+    const ok = await addPreset({ title: $("#p-title").value.trim(), prompt: $("#p-prompt").value.trim(),
+      url: $("#p-url").value.trim(), interval: $("#p-interval").value || null });
+    btn.disabled = false;
+    if (ok) { togglePresetForm(false); $("#preset-add").focus(); }
+  });
+  $("#ask-btn").addEventListener("click", () => openChat("global"));
+  $("#chat-close").addEventListener("click", closeChat);
+  $("#chat-dialog").addEventListener("click", (ev) => { if (ev.target === ev.currentTarget) closeChat(); });
+  $("#chat-clear").addEventListener("click", clearChat);
+  $("#chat-connect").addEventListener("click", () => openSettings("cli"));
+  $("#chat-form").addEventListener("submit", (ev) => { ev.preventDefault(); submitChat(); });
+  $("#chat-input").addEventListener("input", sizeChatInput);
+  $("#chat-input").addEventListener("keydown", (ev) => {
+    // While an input method is composing (Chinese, Japanese…), Enter picks a candidate.
+    if (ev.key !== "Enter" || ev.shiftKey || ev.isComposing || ev.keyCode === 229) return;
+    ev.preventDefault();
+    submitChat();
+  });
   $("#brain-pill").addEventListener("click", openDrawer);
   $("#brain-close").addEventListener("click", closeDrawer);
   $("#brain-dialog").addEventListener("click", (ev) => { if (ev.target === ev.currentTarget) closeDrawer(); });
@@ -2387,7 +2952,7 @@
   setLang(lang, false);   // paint static chrome in the detected language before the first fetch
   schedule();
   refresh(false);
-  loadTemplates();
+  loadPresets();
   loadProviders();
 })();
 </script>

@@ -1,6 +1,6 @@
 ---
 name: wakeme
-description: Autonomous web intelligence & surveillance agent ("全网盯梢情报官"). Use when the user wants to monitor websites, pricing pages, GitHub releases, Hacker News, Reddit, RSS feeds, or local/mcpfs files with a zero-token L1 diff gate and L2 LLM intelligence judge.
+description: Autonomous web intelligence & surveillance agent ("全网盯梢情报官"). Use when the user wants to monitor websites, pricing pages, GitHub releases, Hacker News, Reddit, X (Twitter) accounts, RSS feeds, or local/mcpfs files with a zero-token L1 diff gate and L2 LLM intelligence judge.
 ---
 
 # WakeMe Skill
@@ -24,6 +24,7 @@ wakeme add --template price-drop --url https://linear.app/pricing
 # Create a watch in English or Chinese
 wakeme add "Watch github://openai/codex for major releases every 30m"
 wakeme add "盯紧 https://example.com/pricing 只要降价就发飞书，每30分钟一次"
+wakeme add "Watch x://@OpenAI for new models"   # needs WAKEME_X_RSS_BASE or X_BEARER_TOKEN
 
 # Run one sweep (reuse a logged-in CLI with zero API key, or any API preset)
 wakeme run

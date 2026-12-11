@@ -23,9 +23,10 @@ wakeme/
 │   └── watches.example.yaml    # Ready-to-use surveillance blueprints
 ├── src/wakeme/
 │   ├── __init__.py
-│   ├── models.py               # Pydantic v2 models: WatchSpec, SourceType, Snapshot, DiffResult, IntelReport, AlertRecord, RunLog, AppConfig
+│   ├── models.py               # Pydantic v2 models: WatchSpec, SourceType, Snapshot, DiffResult, IntelReport, AlertRecord, RunLog, Preset, ChatMessage, AppConfig
 │   ├── config.py               # YAML + env config loader (`~/.wakeme/config.yaml` or `./wakeme.yaml`)
-│   ├── storage.py              # SQLite persistence (watches, snapshots, alerts, runs) with clean migrations
+│   ├── storage.py              # SQLite persistence (watches, snapshots, alerts, runs, quick-start presets, chat history) with clean migrations
+│   ├── chat.py                 # Follow-up chat: grounded context from SQLite, LLM answer or offline excerpt
 │   ├── planner.py              # Natural-language prompt -> WatchSpec (LLM + Heuristic fallback)
 │   ├── providers.py            # Brain registry: 14 one-key API presets + 10 zero-key local AI CLIs, availability report
 │   ├── templates.py            # 5 curated bilingual starter templates (github-releases, hn-ai, price-drop, job-radar, rss-digest)
@@ -38,21 +39,23 @@ wakeme/
 │   │   ├── github.py           # GitHub Releases / repo activity via GitHub REST API (no auth needed for public)
 │   │   ├── hn.py               # Hacker News Firebase/Algolia API fetcher
 │   │   ├── reddit.py           # Reddit public JSON endpoint fetcher
+│   │   ├── x.py                # X (Twitter) accounts via the official API v2 or an RSSHub / Nitter bridge
 │   │   └── local.py            # Local file / mock fetcher (for testing & local log/file watching)
 │   ├── diff_engine.py          # L1 normalization, noise stripping, sha256 fingerprint, unified & semantic diff
 │   ├── judge.py                # L2 LLM Intelligence Judge (OpenAI-compat / Anthropic / Ollama) + HeuristicJudge fallback
 │   ├── notifiers/
 │   │   ├── __init__.py         # Notifier registry & dispatcher
 │   │   ├── console.py          # Rich terminal intel card
-│   │   ├── webhook.py          # Feishu (Lark), DingTalk, Slack, Discord, Telegram, Generic JSON Webhook
+│   │   ├── desktop.py          # Native pop-ups: osascript (macOS), notify-send (Linux), PowerShell (Windows)
+│   │   ├── webhook.py          # ntfy, Bark, ServerChan, Feishu (Lark), DingTalk, Slack, Discord, Telegram, Generic JSON Webhook
 │   │   └── markdown.py         # Local Markdown intel digest archiver (`briefings/YYYY-MM-DD.md`)
 │   ├── cli_auth.py             # Login status of the 10 local AI CLIs + whitelisted OAuth/device-code login and one-click install sessions
 │   ├── engine.py               # Core WatchEngine: run_watch, run_all, daemon loop, sandboxed CLI demo + in-dashboard demo
 │   ├── mcp_server.py           # Zero-dependency stdio JSON-RPC 2.0 MCP server (5 tools + 4 `wakeme://` resources)
 │   ├── web/
 │   │   ├── __init__.py
-│   │   ├── app.py              # Lightweight pure-ASGI web app served by uvicorn (REST API incl. /api/demo, /api/templates, /api/providers, /api/settings, /api/cli login + install)
-│   │   └── index.html          # Single-page dashboard: light/dark theme, EN | 中文, one-click demo, template chips, brain drawer, ⚙ Settings Center (zero CDN)
+│   │   ├── app.py              # Lightweight pure-ASGI web app served by uvicorn (REST API incl. /api/demo, /api/templates, /api/presets, /api/chat, /api/providers, /api/settings, /api/cli login + install)
+│   │   └── index.html          # Single-page dashboard: light/dark theme, EN | 中文, one-click demo, quick-start presets, follow-up chat drawer, brain drawer, ⚙ Settings Center (zero CDN)
 │   └── cli.py                  # Typer + Rich CLI (welcome card + `wakeme init|templates|add|list|run|daemon|alerts|status|demo|ui|providers|mcp|import|export|remove`)
 ├── launchers/                  # Double-click start scripts: .command (macOS), .sh (Linux), .bat (Windows)
 ├── tests/
@@ -64,6 +67,10 @@ wakeme/
 │   ├── test_web_onboarding.py
 │   ├── test_web_settings_and_cli_auth.py
 │   ├── test_providers_and_cli_backends.py
+│   ├── test_presets.py
+│   ├── test_simple_channels.py
+│   ├── test_x_source.py
+│   ├── test_chat.py
 │   ├── test_onboarding.py
 │   └── test_cli.py
 ├── pyproject.toml

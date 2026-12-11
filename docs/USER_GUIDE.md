@@ -110,17 +110,50 @@ Click **`⚙ Settings`** at the top-right to open the Visual Settings Center:
 - **Option C — Keep Offline Heuristic Mode**:
   No key or CLI needed! WakeMe still blocks noise at L1 and detects price cuts, major releases, CVEs, and keyword hits deterministically at 0 tokens.
 
-### Step 3: Set Up Wake-Up Channels (`🔔 Wake-Up Channels`)
-Configure any combination of **Slack, Discord, Telegram, Feishu (Lark), DingTalk, Generic JSON Webhook**, or **Local Markdown Digests**, then click **`Send Test`** to verify a real `🔔 WakeMe test wake-up!` lands on your phone or chat app.
+### Step 3: Choose How to Be Woken Up (`🔔 Wake-Up Channels & Sources`)
+Pick one or more. The first four take seconds:
+
+| Channel | What to do |
+| :--- | :--- |
+| **💻 Desktop notification** | Flip the switch. The pop-up appears on the computer WakeMe runs on. |
+| **📱 ntfy** (iPhone / Android, no account) | Install the [ntfy app](https://ntfy.sh/), click **`Suggest a private name`**, and subscribe to that name in the app. Anyone who knows the name can read your alerts, so keep it hard to guess. |
+| **📱 Bark** (iPhone) | Install [Bark](https://github.com/Finb/Bark), copy the test URL it shows, and paste it. |
+| **💬 WeChat via ServerChan** | Scan the QR code at [sct.ftqq.com](https://sct.ftqq.com/), copy your SendKey, and paste it. |
+| **Feishu, DingTalk, Telegram, Slack, Discord, webhook, Markdown** | Open **`How to get it`** on the card and follow its 1–3 steps. |
+
+Then click **`Send Test`** and check that the message arrives.
+
+**On/off switch**: every channel has one. Switching a channel off stops its messages for all watches and keeps the saved address and keys, so you can switch it back on at any time.
+
+New watches use every channel you set up; existing watches keep the channels they were created with. If `wakeme daemon` is running, restart it after changing channels.
 
 ### Step 4: Deploy Your First Real Watch
 Close Settings and use the **Deploy New Watch** bar at the top:
-- Click any **Quick Starter Chip** (GitHub Releases, HN AI Launches, Price Drop, Job Radar) to pre-fill a ready-to-use prompt; OR
+- Click any **Quick start** preset (GitHub Releases, HN AI Launches, Price Drop, Job Radar, RSS) to fill in the prompt, URL and interval; OR
 - Type your goal in plain English (or Chinese), e.g.:
   - `Watch github://openai/codex for major releases every 30m`
   - `Watch https://linear.app/pricing for price drops or new tiers every 6h`
   - `Watch hn://search?q=ai+agent&points=100 for major open-source launches every 2h`
+  - `Watch x://@OpenAI for new model announcements every 1h` (needs [X access](#watch-x-twitter-accounts) first)
 - Click **Deploy**, then click **Sweep Now** on the watch card to capture its initial baseline.
+
+**Make Quick start your own:**
+- **`★ Save`** on a watch card keeps that watch as a preset.
+- **`+ Add preset`** lets you write one: name, prompt, optional URL and interval.
+- **`×`** removes a preset, built-in or not. Removed presets stay removed until you click **`Reset defaults`**, which brings back the built-in ones and keeps yours.
+
+### Ask Follow-Up Questions (`💬 Ask`)
+- **`Ask follow-up`** on an alert opens a chat about that alert. WakeMe already has its report, full diff and the latest stored copy of the page. Start with a suggestion such as *"What exactly changed in the raw page?"* or type your own question and press Enter.
+- **`💬 Ask`** in the header covers all watches and recent alerts, e.g. *"What mattered most today?"*
+
+Your active brain answers, and the stored text it needs is sent to that AI service. Without a brain, WakeMe quotes the matching lines from its local storage and sends nothing. Each conversation is kept on your computer until you click **`Clear`**.
+
+### Watch X (Twitter) Accounts
+Use `x://@OpenAI`, `https://x.com/OpenAI` or `https://twitter.com/OpenAI` as the URL. X has no open feed, so set up one of these once under **`⚙ Settings → 🔔 Wake-Up Channels & Sources → X (Twitter)`**:
+- **RSS bridge**: the address of your own [RSSHub](https://docs.rsshub.app/) (its X route needs an X login on the RSSHub side), or of a Nitter instance you trust.
+- **Official API**: a bearer token from the [X developer portal](https://developer.x.com/). X bills API reads by its own price list.
+
+If both are set, the official API is used. Likes and reposts never trigger an alert.
 
 ---
 
@@ -234,7 +267,21 @@ Delete `~/.wakeme/` at any time for a clean slate.
 </details>
 
 <details>
-<summary><b>Q7: "Test Brain" says the model does not exist?</b></summary>
+<summary><b>Q7: No desktop notification appears?</b></summary>
+
+- It shows up on the computer **WakeMe runs on**. For a server or container, use ntfy or Bark instead.
+- **Linux**: install `notify-send` (`sudo apt install libnotify-bin`) and run WakeMe inside your desktop session.
+- **macOS / Windows**: allow notifications in the system settings (on macOS under *Script Editor*; on Windows under *Windows PowerShell*), and check that Focus / Do Not Disturb is off.
+</details>
+
+<details>
+<summary><b>Q8: An X watch reports "Watching X (Twitter) needs one of…"?</b></summary>
+
+Add an RSS bridge or an X API token first: see [Watch X (Twitter) Accounts](#watch-x-twitter-accounts). If you use environment variables, set `WAKEME_X_RSS_BASE` or `X_BEARER_TOKEN` and restart WakeMe.
+</details>
+
+<details>
+<summary><b>Q9: "Test Brain" says the model does not exist?</b></summary>
 
 Providers retire models regularly. Type a current model name from the provider's website into **Model (optional)** and click **Save & Activate** (or set `WAKEME_LLM_MODEL`).
 </details>

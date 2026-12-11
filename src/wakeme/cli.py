@@ -24,7 +24,7 @@ from .engine import WatchEngine, run_demo
 from .fetchers import FetchError, detect_source_type, normalize_target
 from .judge import extract_intent_terms
 from .models import AppConfig, CheckOutcome, SourceType, Urgency, WatchSpec
-from .notifiers import SUPPORTED_CHANNELS, render_intel_card, urgency_badge
+from .notifiers import CHANNEL_ALIASES, SUPPORTED_CHANNELS, render_intel_card, urgency_badge
 from .planner import plan_watch
 from .providers import brain_display_name, detect_available_providers, is_cli_provider, normalize_provider_name
 from .storage import AmbiguousWatchIdError, Storage, WatchNotFoundError
@@ -57,6 +57,7 @@ SOURCE_LABEL = {
     SourceType.HACKERNEWS: "🟧 hn",
     SourceType.REDDIT: "👽 reddit",
     SourceType.LOCAL: "📄 local",
+    SourceType.X: "𝕏 x",
 }
 
 STATUS_STYLE = {
@@ -279,8 +280,7 @@ def _split_csv(values: Optional[list[str]] | Optional[str]) -> list[str]:
 
 
 def _validate_channels(channels: list[str]) -> list[str]:
-    aliases = {"lark": "feishu", "md": "markdown", "tg": "telegram"}
-    normalized = [aliases.get(c.lower(), c.lower()) for c in channels]
+    normalized = [CHANNEL_ALIASES.get(c.lower(), c.lower()) for c in channels]
     unknown = [c for c in normalized if c not in SUPPORTED_CHANNELS]
     if unknown:
         raise ValueError(f"Unknown channel(s): {', '.join(unknown)}. Supported: {', '.join(SUPPORTED_CHANNELS)}")
@@ -313,13 +313,22 @@ CHANNEL_ENV_HINT = {
     "discord": "DISCORD_WEBHOOK_URL",
     "telegram": "TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID",
     "webhook": "WAKEME_WEBHOOK_URL",
+    "ntfy": "NTFY_TOPIC",
+    "bark": "BARK_URL",
+    "serverchan": "SERVERCHAN_SENDKEY",
 }
 
 
 def _warn_unconfigured(config: AppConfig, channels: list[str]) -> None:
     ready = set(config.channels.configured_channels())
     for ch in channels:
-        if ch not in ready and ch in CHANNEL_ENV_HINT:
+        if ch == "desktop" and not config.channels.desktop_enabled:
+            err_console.print("[yellow]⚠ desktop notifications are switched off — set WAKEME_DESKTOP=1 or flip the "
+                              "switch in `wakeme ui` → Settings.[/yellow]")
+        elif ch not in ready and config.channels.is_configured(ch):
+            err_console.print(f"[yellow]⚠ channel '{ch}' is switched off — turn it back on in `wakeme ui` → "
+                              "Settings (alerts to it are skipped until then).[/yellow]")
+        elif ch not in ready and ch in CHANNEL_ENV_HINT:
             err_console.print(
                 f"[yellow]⚠ channel '{ch}' is not configured yet — set {CHANNEL_ENV_HINT[ch]} "
                 "(alerts to it are skipped until then).[/yellow]"

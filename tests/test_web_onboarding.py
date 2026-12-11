@@ -203,8 +203,8 @@ def test_dashboard_has_rebranded_header_and_new_controls() -> None:
     assert '<dialog class="drawer" id="brain-dialog"' in page
     composer = page.split('id="composer"', 1)[1].split("</section>", 1)[0]
     assert 'id="tpl-chips"' in composer and 'data-i18n="templates.label"' in composer
-    assert '<option value="2h"' in composer  # every template interval is selectable
-    for endpoint in ('api("/api/demo"', 'api("/api/templates")', 'api("/api/providers")'):
+    assert '<option value="2h"' in composer  # every built-in interval is selectable
+    for endpoint in ('api("/api/demo"', 'api("/api/presets")', 'api("/api/providers")'):
         assert endpoint in page, endpoint
 
 
