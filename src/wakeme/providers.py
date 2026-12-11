@@ -6,11 +6,11 @@ Two kinds of "brains" can power the L2 judge / planner:
   Anthropic Messages API). Setting a *single* env var (e.g. ``DEEPSEEK_API_KEY``) is enough:
   base URL and default model come from the preset.
 * :class:`CLIBackend` — a locally installed, already logged-in AI coding CLI (Claude Code,
-  Codex, Gemini CLI, Qwen Code, …). Watchhound runs it as a subprocess via
+  Codex, Gemini CLI, Qwen Code, …). WakeMe runs it as a subprocess via
   ``asyncio.create_subprocess_exec`` (argv list, never a shell), so a subscription you
-  already pay for doubles as Watchhound's brain — no separate API key needed.
+  already pay for doubles as WakeMe's brain — no separate API key needed.
 
-This module deliberately imports nothing from :mod:`watchhound.models` at runtime so that
+This module deliberately imports nothing from :mod:`wakeme.models` at runtime so that
 ``models`` can use the registry for provider resolution without an import cycle.
 """
 
@@ -38,6 +38,7 @@ __all__ = [
     "PROVIDER_ALIASES",
     "PROVIDER_NAMES",
     "ProviderReport",
+    "brain_display_name",
     "build_cli_argv",
     "detect_available_providers",
     "is_cli_provider",
@@ -147,7 +148,7 @@ CLI_BACKENDS: dict[str, CLIBackend] = {
         CLIBackend("codebuddy-cli", "CodeBuddy CLI 腾讯", "Tencent", "codebuddy", ("-p", PROMPT_PLACEHOLDER),
                    "npm i -g @tencent-ai/codebuddy-code && codebuddy"),
         CLIBackend("custom-cli", "Custom CLI", "you", None, (),
-                   'llm.cli_command: ["my-cli", "-p", "{prompt}"]  (or $WATCHHOUND_CLI_COMMAND)'),
+                   'llm.cli_command: ["my-cli", "-p", "{prompt}"]  (or $WAKEME_CLI_COMMAND)'),
     )
 }
 
@@ -185,6 +186,17 @@ def normalize_provider_name(value: Any) -> str:
     name = PROVIDER_ALIASES.get(name, name)
     if name not in PROVIDER_NAMES:
         raise ValueError(f"Unknown LLM provider {value!r}. Choose one of: {', '.join(PROVIDER_NAMES)}")
+    return name
+
+
+def brain_display_name(name: str | None) -> str:
+    """Short human label for a resolved provider: ``Heuristic``, ``DeepSeek``, ``Claude CLI``, …"""
+    if not name or name in ("none", "auto"):
+        return "Heuristic"
+    if name in API_PRESETS:
+        return API_PRESETS[name].label.split()[0]
+    if name in CLI_BACKENDS:
+        return f"{CLI_BACKENDS[name].label.split()[0]} CLI"
     return name
 
 
@@ -329,7 +341,7 @@ def detect_available_providers(
         cli.append(CLIStatus(
             name=backend.name, label=backend.label, vendor=backend.vendor, binary=binary, command=command,
             prompt_mode=prompt_mode, detected=bool(found), path=found, active=resolved == backend.name,
-            hint=f"WATCHHOUND_LLM_PROVIDER={backend.name} watchhound run", install_hint=backend.install_hint,
+            hint=f"WAKEME_LLM_PROVIDER={backend.name} wakeme run", install_hint=backend.install_hint,
         ))
 
     active = ActiveBrain(
@@ -347,12 +359,12 @@ def detect_available_providers(
         if not status_row.detected:
             active.warning = (
                 f"'{status_row.binary}' was not found in PATH — install & log in to {status_row.label} "
-                "(Watchhound will fall back to the offline heuristic judge until then)."
+                "(WakeMe will fall back to the offline heuristic judge until then)."
             )
     elif llm.provider not in ("auto", "none"):
         preset = API_PRESETS.get(llm.provider)
         if preset and preset.primary_env:
             active.warning = f"provider '{llm.provider}' selected but {preset.primary_env} is not set."
         elif llm.provider == "custom-cli":
-            active.warning = "provider 'custom-cli' selected but llm.cli_command / $WATCHHOUND_CLI_COMMAND is empty."
+            active.warning = "provider 'custom-cli' selected but llm.cli_command / $WAKEME_CLI_COMMAND is empty."
     return ProviderReport(active=active, api=api, cli=cli)

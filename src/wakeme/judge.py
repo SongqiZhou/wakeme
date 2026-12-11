@@ -516,7 +516,7 @@ class HeuristicJudge:
 
 
 # --------------------------------------------------------------------------- LLM
-JUDGE_SYSTEM_PROMPT = """You are Watchhound's L2 Intelligence Judge — a sharp, skeptical intelligence analyst.
+JUDGE_SYSTEM_PROMPT = """You are WakeMe's L2 Intelligence Judge — a sharp, skeptical intelligence analyst.
 A cheap structural diff gate already confirmed that the monitored source changed. Decide whether this
 change matters *for the user's stated surveillance intent* and write a crisp intel briefing.
 

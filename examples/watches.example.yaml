@@ -1,11 +1,11 @@
-# Watchhound — example surveillance blueprints
+# WakeMe — example surveillance blueprints
 #
-#   watchhound import examples/watches.example.yaml
-#   watchhound run --force        # capture baselines
-#   watchhound daemon             # prowl 24/7
+#   wakeme import examples/watches.example.yaml
+#   wakeme run --force        # capture baselines
+#   wakeme daemon             # prowl 24/7
 #
 # Each watch needs either `urls` + `name`, or just a plain-language `prompt`
-# (Watchhound plans the rest). `interval` accepts 30m / 2h / 1d / 3600.
+# (WakeMe plans the rest). `interval` accepts 30m / 2h / 1d / 3600.
 # Channels: console, markdown, feishu, dingtalk, slack, telegram, discord, webhook
 # (webhook credentials come from env vars / config — never put secrets in a shared watchlist).
 

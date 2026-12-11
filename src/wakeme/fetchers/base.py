@@ -28,7 +28,7 @@ __all__ = [
 DEFAULT_TIMEOUT = 15.0
 MAX_RESPONSE_BYTES = 2 * 1024 * 1024
 DEFAULT_USER_AGENT = (
-    "Watchhound/0.1 (+https://github.com/watchhound/watchhound; local-first web intelligence agent)"
+    "WakeMe/0.1 (+https://github.com/SongqiZhou/wakeme; local-first web intelligence agent)"
 )
 
 

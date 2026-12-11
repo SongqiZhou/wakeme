@@ -1,7 +1,7 @@
 """Radar Command Center — a tiny, dependency-free pure-ASGI web app.
 
 Serves the single-file dashboard (``index.html``) plus a small JSON REST API on top of
-:class:`~watchhound.storage.Storage` and :class:`~watchhound.engine.WatchEngine`::
+:class:`~wakeme.storage.Storage` and :class:`~wakeme.engine.WatchEngine`::
 
     GET    /                              dashboard (text/html)
     GET    /api/health                    {"status": "ok", "version": ...}
@@ -13,17 +13,22 @@ Serves the single-file dashboard (``index.html``) plus a small JSON REST API on 
     DELETE /api/watches/{id}              remove a watch
     GET    /api/alerts                    ?urgency=<min>&limit=&watch_id=
     GET    /api/runs                      ?limit=&watch_id=
+    GET    /api/templates                 curated starter templates (EN + 中文)
+    GET    /api/providers                 active brain + local CLIs / API presets (availability only)
+    POST   /api/demo                      one-click offline 3-step demo, persisted into this dashboard
 
-Run it with ``watchhound ui`` (uvicorn) or any ASGI server: ``uvicorn watchhound.web.app:app``.
+Run it with ``wakeme ui`` (uvicorn) or any ASGI server: ``uvicorn wakeme.web.app:app``.
 
 Safety: request bodies are capped, mutating requests must be same-origin JSON (blocks
 drive-by CSRF from other sites against the localhost server), watch ``headers`` (which may
 hold auth tokens) and config secrets are never serialized, and unexpected errors return a
-generic 500 without tracebacks.
+generic 500 without tracebacks. ``/api/providers`` reports availability booleans only — no
+keys, no base URLs, no CLI argv — so nothing secret can leak from it.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import re
@@ -36,14 +41,16 @@ from rich.console import Console
 
 from .. import __version__
 from ..config import load_config
-from ..engine import WatchEngine
+from ..engine import DASHBOARD_DEMO_WATCH_ID, WatchEngine, run_dashboard_demo
 from ..models import AppConfig, CheckOutcome, RunLog, Urgency, WatchSpec
 from ..notifiers import SUPPORTED_CHANNELS
 from ..planner import plan_watch
+from ..providers import API_PRESETS, brain_display_name, detect_available_providers
 from ..storage import AmbiguousWatchIdError, Storage, WatchNotFoundError
+from ..templates import list_templates
 from ..utils import format_interval, parse_interval, to_iso, truncate
 
-__all__ = ["WatchhoundWebApp", "create_app", "app", "MAX_BODY_BYTES", "INDEX_PATH"]
+__all__ = ["WakeMeWebApp", "create_app", "app", "MAX_BODY_BYTES", "INDEX_PATH"]
 
 log = logging.getLogger(__name__)
 
@@ -206,8 +213,68 @@ def _outcome_json(o: CheckOutcome) -> dict[str, Any]:
     return data
 
 
+def providers_json(config: AppConfig) -> dict[str, Any]:
+    """Brain availability for the UI — an explicit allow-list of fields, so no secret can slip in.
+
+    Never included: API keys (only *whether* one is set), base URLs (may embed tokens), the
+    custom CLI argv (may embed flags/tokens) and absolute binary paths.
+    """
+    report = detect_available_providers(config)
+    active = report.active
+    cli = [
+        {
+            "name": row.name,
+            "display": brain_display_name(row.name),
+            "label": row.label,
+            "vendor": row.vendor,
+            "binary": row.binary if row.name != "custom-cli" else None,
+            "detected": row.detected,
+            "active": row.active,
+            "switch": f"wakeme --provider {row.name} run",
+            "env_switch": f"export WAKEME_LLM_PROVIDER={row.name}",
+            "install_hint": row.install_hint if row.name != "custom-cli" else "",
+        }
+        for row in report.cli
+        if row.name != "custom-cli" or row.active
+    ]
+    api = [
+        {
+            "name": row.name,
+            "display": brain_display_name(row.name),
+            "label": row.label,
+            "region": row.region,
+            "env_var": API_PRESETS[row.name].primary_env,
+            "default_model": row.default_model,
+            "status": row.status,
+            "configured": row.configured,
+            "active": row.active,
+            "switch": f"wakeme --provider {row.name} run",
+            "key_hint": (f"export {API_PRESETS[row.name].primary_env}=..." if API_PRESETS[row.name].primary_env
+                         else "ollama serve"),
+        }
+        for row in report.api
+    ]
+    return {
+        "active": {
+            "provider": active.provider,
+            "display": brain_display_name(active.provider),
+            "mode": active.mode,
+            "requested": active.requested,
+            "model": active.model if active.mode == "api" else None,
+            "binary": active.binary if active.mode == "cli" and active.provider != "custom-cli" else None,
+            "binary_found": active.binary_found,
+            "allow_cli_auto": active.allow_cli_auto,
+            "warning": active.warning,
+        },
+        "detected_cli": sum(1 for row in cli if row["detected"]),
+        "ready_api": sum(1 for row in api if row["status"] == "ready" and API_PRESETS[row["name"]].requires_key),
+        "cli": cli,
+        "api": api,
+    }
+
+
 # ----------------------------------------------------------------------------- the app
-class WatchhoundWebApp:
+class WakeMeWebApp:
     """The ASGI callable. Build it with :func:`create_app`."""
 
     def __init__(
@@ -224,6 +291,7 @@ class WatchhoundWebApp:
         self.engine = engine or WatchEngine(config, self.storage, console=Console(stderr=True))
         self.max_body_bytes = max_body_bytes
         self._index_cache: bytes | None = None
+        self._demo_lock = asyncio.Lock()
         self.routes: list[tuple[str, re.Pattern[str], Handler]] = []
         for method, pattern, handler in (
             ("GET", r"/", self.index),
@@ -238,6 +306,9 @@ class WatchhoundWebApp:
             ("GET", r"/api/watches/(?P<watch_id>[^/]+)", self.get_watch),
             ("GET", r"/api/alerts", self.list_alerts),
             ("GET", r"/api/runs", self.list_runs),
+            ("GET", r"/api/templates", self.templates),
+            ("GET", r"/api/providers", self.providers),
+            ("POST", r"/api/demo", self.demo),
         ):
             self.routes.append((method, re.compile(f"^{pattern}/?$" if pattern != "/" else "^/$"), handler))
 
@@ -534,6 +605,42 @@ class WatchhoundWebApp:
         return json_response({"count": len(runs), "runs": [_run_json(r, names) for r in runs]})
 
 
+    async def templates(self, request: Request) -> Response:
+        items = [tpl.to_dict() for tpl in list_templates()]
+        return json_response({"count": len(items), "templates": items})
+
+    async def providers(self, request: Request) -> Response:
+        return json_response(providers_json(self.config))
+
+    async def demo(self, request: Request) -> Response:
+        """Instant offline demo: baseline → noise blocked at L1 (0 tokens) → $99→$49 + v2.0.0 = HIGH alert."""
+        if self._demo_lock.locked():
+            raise HTTPError(409, "The demo is already running — give it a second.")
+        async with self._demo_lock:
+            result = await run_dashboard_demo(self.config, self.storage)
+        outcomes: list[CheckOutcome] = result["outcomes"]
+        summary: dict[str, int] = {}
+        for o in outcomes:
+            summary[o.status] = summary.get(o.status, 0) + 1
+        watch: WatchSpec = result["watch"]
+        return json_response({
+            "watch_id": DASHBOARD_DEMO_WATCH_ID,
+            "watch_name": watch.name,
+            "steps": result["steps"],
+            "l1_blocked": result["l1_blocked"],
+            "alerted": result["alerted"],
+            "urgency": result["urgency"],
+            "alert_id": result["alert_id"],
+            "checked": len(outcomes),
+            "summary": summary,
+            "alerts": sum(1 for o in outcomes if o.status == "alerted"),
+            "tokens_used": sum(o.tokens_used for o in outcomes),
+            "tokens_saved": sum(o.tokens_saved for o in outcomes),
+            "results": [_outcome_json(o) for o in outcomes],
+            "watch": self._watch_summary(watch, self.storage.alert_counts()),
+        })
+
+
 # ----------------------------------------------------------------------------- factory
 def create_app(
     config: AppConfig | None = None,
@@ -541,19 +648,19 @@ def create_app(
     storage: Storage | None = None,
     engine: WatchEngine | None = None,
     max_body_bytes: int = MAX_BODY_BYTES,
-) -> WatchhoundWebApp:
+) -> WakeMeWebApp:
     """Build the Radar Command Center ASGI app (config defaults to :func:`load_config`)."""
     if config is None:
         config = engine.config if engine is not None else load_config()
-    return WatchhoundWebApp(config, storage=storage, engine=engine, max_body_bytes=max_body_bytes)
+    return WakeMeWebApp(config, storage=storage, engine=engine, max_body_bytes=max_body_bytes)
 
 
 class _LazyApp:
-    """Module-level ``app`` for ``uvicorn watchhound.web.app:app`` — builds on first use,
+    """Module-level ``app`` for ``uvicorn wakeme.web.app:app`` — builds on first use,
     so importing this module never touches the config or the database."""
 
     def __init__(self) -> None:
-        self._app: WatchhoundWebApp | None = None
+        self._app: WakeMeWebApp | None = None
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         if self._app is None:

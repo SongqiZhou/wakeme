@@ -54,7 +54,7 @@ def _label(report: IntelReport) -> str:
 
 
 def _watch_line(watch: WatchSpec | None) -> str:
-    return f"{watch.name} (#{watch.id})" if watch else "Watchhound"
+    return f"{watch.name} (#{watch.id})" if watch else "WakeMe"
 
 
 # ------------------------------------------------------------------ builders
@@ -81,7 +81,7 @@ def build_feishu_card(report: IntelReport, watch: WatchSpec | None = None) -> di
         "tag": "note",
         "elements": [{
             "tag": "plain_text",
-            "content": f"Watchhound · {_watch_line(watch)} · {report.mode} judge · {report.tokens_used} tokens",
+            "content": f"WakeMe · {_watch_line(watch)} · {report.mode} judge · {report.tokens_used} tokens",
         }],
     })
     return {
@@ -140,7 +140,7 @@ def build_slack_blocks(report: IntelReport, watch: WatchSpec | None = None) -> d
         })
     blocks.append({
         "type": "context",
-        "elements": [{"type": "mrkdwn", "text": f"Watchhound · {report.mode} judge · {report.tokens_used} tokens"}],
+        "elements": [{"type": "mrkdwn", "text": f"WakeMe · {report.mode} judge · {report.tokens_used} tokens"}],
     })
     return {"text": f"{_label(report)} {report.title}", "blocks": blocks}
 
@@ -161,12 +161,12 @@ def build_discord_embed(report: IntelReport, watch: WatchSpec | None = None) -> 
         "description": truncate(report.summary or "—", 2000),
         "color": DISCORD_COLOR[report.urgency],
         "fields": fields,
-        "footer": {"text": f"Watchhound · {_watch_line(watch)} · {report.mode} judge"},
+        "footer": {"text": f"WakeMe · {_watch_line(watch)} · {report.mode} judge"},
         "timestamp": to_iso(utcnow()),
     }
     if report.source_url.startswith("http"):
         embed["url"] = report.source_url
-    return {"username": "Watchhound", "embeds": [embed]}
+    return {"username": "WakeMe", "embeds": [embed]}
 
 
 def build_telegram_message(report: IntelReport, watch: WatchSpec | None, chat_id: str) -> dict[str, Any]:
@@ -196,7 +196,7 @@ def build_telegram_message(report: IntelReport, watch: WatchSpec | None, chat_id
 
 def build_generic_payload(report: IntelReport, watch: WatchSpec | None = None) -> dict[str, Any]:
     return {
-        "event": "watchhound.alert",
+        "event": "wakeme.alert",
         "sent_at": to_iso(utcnow()),
         "watch": {"id": watch.id, "name": watch.name, "tags": watch.tags} if watch else None,
         "report": report.model_dump(mode="json"),

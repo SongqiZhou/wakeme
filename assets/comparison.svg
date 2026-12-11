@@ -1,130 +1,164 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="500" viewBox="0 0 1280 500" role="img" aria-labelledby="art-title art-desc">
-  <title id="art-title">Stop Drowning in Notification Fatigue</title>
-  <desc id="art-desc">Traditional scrapers deliver a stack of noisy updates. Watchhound filters those events through its diff gate and intent judge to surface one actionable competitive pricing alert.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="500" viewBox="0 0 1280 500">
+  <title>Stop Drowning in Notification Fatigue</title>
+  <desc>Traditional scrapers produce repetitive notifications. WakeMe filters the same event stream to a single actionable price-drop alert.</desc>
   <defs>
-    <linearGradient id="background" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#070B14"/>
-      <stop offset="100%" stop-color="#0D1526"/>
+    <linearGradient id="canvas" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0" stop-color="#070B14"/>
+      <stop offset="1" stop-color="#0D1526"/>
     </linearGradient>
     <linearGradient id="noise-panel" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#211721"/>
-      <stop offset="100%" stop-color="#121726"/>
+      <stop offset="0" stop-color="#1A121D"/>
+      <stop offset="1" stop-color="#211523"/>
     </linearGradient>
     <linearGradient id="signal-panel" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#112A2B"/>
-      <stop offset="100%" stop-color="#101D2D"/>
+      <stop offset="0" stop-color="#0B1E24"/>
+      <stop offset=".59" stop-color="#10282D"/>
+      <stop offset="1" stop-color="#0D1C27"/>
     </linearGradient>
-    <linearGradient id="noise-card" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38232F"/>
-      <stop offset="100%" stop-color="#221C2A"/>
+    <radialGradient id="ambient">
+      <stop offset="0" stop-color="#10B981" stop-opacity=".23"/>
+      <stop offset=".58" stop-color="#06B6D4" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#06B6D4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ping">
+      <stop offset="0" stop-color="#FCD34D" stop-opacity=".42"/>
+      <stop offset=".45" stop-color="#F59E0B" stop-opacity=".14"/>
+      <stop offset="1" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="noise-pill" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0" stop-color="#392634"/>
+      <stop offset="1" stop-color="#2B202D"/>
     </linearGradient>
     <linearGradient id="signal-card" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#17383D"/>
-      <stop offset="100%" stop-color="#122632"/>
+      <stop offset="0" stop-color="#14343A"/>
+      <stop offset="1" stop-color="#10252F"/>
     </linearGradient>
-    <linearGradient id="route" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#34D399"/>
-      <stop offset="100%" stop-color="#67E8F9"/>
+    <linearGradient id="signal-rim">
+      <stop offset="0" stop-color="#6EE7B7"/>
+      <stop offset=".6" stop-color="#389B9B"/>
+      <stop offset="1" stop-color="#2E697B"/>
     </linearGradient>
-    <radialGradient id="noise-halo" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#ED616B" stop-opacity="0.19"/>
-      <stop offset="100%" stop-color="#D44C5F" stop-opacity="0"/>
-    </radialGradient>
-    <radialGradient id="signal-halo" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#10B981" stop-opacity="0.24"/>
-      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
-    </radialGradient>
   </defs>
-  <rect x="0" y="0" width="1280" height="500" rx="0" fill="url(#background)"/>
-  <path d="M20 0V500 M60 0V500 M100 0V500 M140 0V500 M180 0V500 M220 0V500 M260 0V500 M300 0V500 M340 0V500 M380 0V500 M420 0V500 M460 0V500 M500 0V500 M540 0V500 M580 0V500 M620 0V500 M660 0V500 M700 0V500 M740 0V500 M780 0V500 M820 0V500 M860 0V500 M900 0V500 M940 0V500 M980 0V500 M1020 0V500 M1060 0V500 M1100 0V500 M1140 0V500 M1180 0V500 M1220 0V500 M1260 0V500 M0 17H1280 M0 57H1280 M0 97H1280 M0 137H1280 M0 177H1280 M0 217H1280 M0 257H1280 M0 297H1280 M0 337H1280 M0 377H1280 M0 417H1280 M0 457H1280 M0 497H1280" fill="none" stroke="#142034" stroke-width="1"/>
-  <rect x="18.5" y="17.5" width="1243" height="465" rx="18" fill="none" stroke="#24354B"/>
-  <path d="M19 68V35a17 17 0 0 1 17-17h34M1210 482h34a17 17 0 0 0 17-17v-34" fill="none" stroke="#42667A" stroke-width="1.25"/>
-  <path d="M40 48h31" fill="none" stroke="#67E8F9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="40" y="86" fill="#EFF7FF" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="36" font-weight="bold" data-max-width="1200">Stop Drowning in Notification Fatigue</text>
-  <rect x="40" y="112" width="583" height="344" rx="17" fill="url(#noise-panel)" stroke="#513843"/>
-  <rect x="643" y="112" width="597" height="344" rx="17" fill="url(#signal-panel)" stroke="#347369"/>
-  <circle cx="346" cy="275" r="147" fill="url(#noise-halo)"/>
-  <circle cx="967" cy="282" r="179" fill="url(#signal-halo)"/>
-  <text x="64" y="151" fill="#F3D8DC" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="20" font-weight="bold" data-max-width="535">Traditional RSS / Web Scrapers</text>
-  <text x="667" y="151" fill="#DEFDF2" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="20" font-weight="bold" data-max-width="549">Watchhound Agent</text>
-  <line x1="64" y1="164" x2="599" y2="164" stroke="#513743"/>
-  <line x1="667" y1="164" x2="1216" y2="164" stroke="#305653"/>
-  <path d="M74 229h21m470-17h20M68 318h20m484-39h24M91 353h36m399 0h43" fill="none" stroke="#875363" stroke-width="1" stroke-opacity="0.75" stroke-linecap="round" stroke-linejoin="round"/>
-  <g transform="rotate(-4 211.5 211)">
-    <rect x="93" y="195" width="241" height="41" rx="10" fill="#140E19" fill-opacity="0.7"/>
-    <rect x="91" y="191" width="241" height="41" rx="10" fill="url(#noise-card)" stroke="#734D5B"/>
-    <g transform="translate(115 205)">
-      <path d="M2 9h10l-1.5-2V5a3.5 3.5 0 0 0-7 0v2Zm3.5 3h3" fill="none" stroke="#FA9EA6" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
-    </g>
-    <text x="138" y="216" fill="#E4C3CD" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" data-max-width="170">Footer year updated</text>
+
+  <rect width="1280" height="500" fill="url(#canvas)"/>
+  <ellipse cx="929" cy="259" rx="421" ry="255" fill="url(#ambient)"/>
+  <path d="M48 0V500 M96 0V500 M144 0V500 M192 0V500 M240 0V500 M288 0V500 M336 0V500 M384 0V500 M432 0V500 M480 0V500 M528 0V500 M576 0V500 M624 0V500 M672 0V500 M720 0V500 M768 0V500 M816 0V500 M864 0V500 M912 0V500 M960 0V500 M1008 0V500 M1056 0V500 M1104 0V500 M1152 0V500 M1200 0V500 M1248 0V500 M0 34H1280 M0 82H1280 M0 130H1280 M0 178H1280 M0 226H1280 M0 274H1280 M0 322H1280 M0 370H1280 M0 418H1280 M0 466H1280"
+        fill="none" stroke="#7BA4B8" stroke-opacity=".077"/>
+  <rect x=".5" y=".5" width="1279" height="499" fill="none" stroke="#2B3A50"/>
+
+  <g font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+    <path d="M49 30H86" stroke="#6EE7B7" stroke-width="2" stroke-linecap="round"/>
+    <path d="M94 30H106" stroke="#06B6D4" stroke-opacity=".55" stroke-linecap="round"/>
+    <text x="48" y="76" data-max-width="1184" fill="#F8FAFC" font-size="39" font-weight="700">Stop Drowning in Notification Fatigue</text>
   </g>
-  <g transform="rotate(4 441 210)">
-    <rect x="322" y="194" width="242" height="41" rx="10" fill="#140E19" fill-opacity="0.7"/>
-    <rect x="320" y="190" width="242" height="41" rx="10" fill="url(#noise-card)" stroke="#734D5B"/>
-    <g transform="translate(344 204)">
-      <path d="M2 9h10l-1.5-2V5a3.5 3.5 0 0 0-7 0v2Zm3.5 3h3" fill="none" stroke="#FA9EA6" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
-    </g>
-    <text x="367" y="215" fill="#E4C3CD" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" data-max-width="171">Ad banner rotated</text>
+
+  <rect x="48" y="109" width="568" height="343" rx="20" fill="url(#noise-panel)" stroke="#614152"/>
+  <rect x="636" y="109" width="596" height="343" rx="20" fill="url(#signal-panel)" stroke="#347780"/>
+  <path d="M69 109H123" stroke="#D38598" stroke-opacity=".71" stroke-width="2" stroke-linecap="round"/>
+  <path d="M657 109H724" stroke="#6EE7B7" stroke-width="2" stroke-linecap="round"/>
+
+  <g font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+    <text x="72" y="148" data-max-width="470" fill="#F6E9EE" font-size="21" font-weight="700">Traditional RSS / Web Scrapers</text>
+    <text x="658" y="148" data-max-width="495" fill="#EDFDF8" font-size="21" font-weight="700">WakeMe Agent</text>
   </g>
-  <g transform="rotate(-3 250.5 268)">
-    <rect x="124" y="252" width="257" height="41" rx="10" fill="#140E19" fill-opacity="0.7"/>
-    <rect x="122" y="248" width="257" height="41" rx="10" fill="url(#noise-card)" stroke="#734D5B"/>
-    <g transform="translate(146 262)">
-      <path d="M2 9h10l-1.5-2V5a3.5 3.5 0 0 0-7 0v2Zm3.5 3h3" fill="none" stroke="#FA9EA6" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
-    </g>
-    <text x="169" y="273" fill="#E4C3CD" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" data-max-width="186">CSS class changed</text>
+  <path d="M567 137H572L575 132 579 144 583 136H590" fill="none"
+        stroke="#E89FB0" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="none" stroke="#6EE7B7" stroke-width="1.3" stroke-linecap="round">
+    <circle cx="1198" cy="139" r="7"/>
+    <path d="M1198 127V129 M1198 149V151 M1186 139H1188 M1208 139H1210 M1198 139L1203 134"/>
   </g>
-  <g transform="rotate(5 463 273)">
-    <rect x="353" y="257" width="224" height="41" rx="10" fill="#140E19" fill-opacity="0.7"/>
-    <rect x="351" y="253" width="224" height="41" rx="10" fill="url(#noise-card)" stroke="#734D5B"/>
-    <g transform="translate(375 267)">
-      <path d="M2 9h10l-1.5-2V5a3.5 3.5 0 0 0-7 0v2Zm3.5 3h3" fill="none" stroke="#FA9EA6" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
-    </g>
-    <text x="398" y="278" fill="#E4C3CD" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" data-max-width="153">Timestamp tick</text>
+
+  <g fill="none" stroke="#BD8494" stroke-opacity=".19" stroke-dasharray="3 7">
+    <path d="M72 187H592 M72 244H592 M72 301H592 M72 358H592"/>
+    <path d="M81 352L231 177 M381 366L526 182"/>
   </g>
-  <g transform="rotate(-2 339.5 327)">
-    <rect x="202" y="311" width="279" height="41" rx="10" fill="#140E19" fill-opacity="0.7"/>
-    <rect x="200" y="307" width="279" height="41" rx="10" fill="url(#noise-card)" stroke="#A05D6B"/>
-    <g transform="translate(224 321)">
-      <path d="M2 9h10l-1.5-2V5a3.5 3.5 0 0 0-7 0v2Zm3.5 3h3" fill="none" stroke="#FA9EA6" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <g font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="14" fill="#F1DAE2">
+    <g transform="rotate(-7 214 215)">
+      <rect x="88" y="199" width="260" height="42" rx="14" fill="#100D16" opacity=".65"/>
+      <rect x="84" y="194" width="260" height="42" rx="14" fill="url(#noise-pill)" stroke="#795366"/>
+      <path d="M104 211H114 M104 216H114 M104 221H110"
+            fill="none" stroke="#E9A3B4" stroke-width="1.4" stroke-linecap="round"/>
+      <text x="125" y="220" data-max-width="199">Footer year updated</text>
     </g>
-    <text x="247" y="332" fill="#FFE7EA" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="14" font-weight="bold" data-max-width="208">42 unread RSS items</text>
+    <g transform="rotate(8 441 229)">
+      <rect x="322" y="212" width="244" height="43" rx="14" fill="#100D16" opacity=".69"/>
+      <rect x="318" y="207" width="244" height="43" rx="14" fill="url(#noise-pill)" stroke="#82556B"/>
+      <rect x="339" y="222" width="12" height="11" rx="2" fill="none" stroke="#E9A3B4" stroke-width="1.3"/>
+      <path d="M340 227H350" stroke="#E9A3B4" stroke-width="1.3"/>
+      <text x="360" y="233" data-max-width="182">Ad banner rotated</text>
+    </g>
+    <g transform="rotate(5 247 262)">
+      <rect x="128" y="246" width="246" height="43" rx="14" fill="#100D16" opacity=".72"/>
+      <rect x="124" y="241" width="246" height="43" rx="14" fill="url(#noise-pill)" stroke="#8B596F"/>
+      <path d="M148 257L143 262 148 267 M153 257L158 262 153 267"
+            fill="none" stroke="#E9A3B4" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+      <text x="166" y="267" data-max-width="184">CSS class changed</text>
+    </g>
+    <g transform="rotate(-8 446 286)">
+      <rect x="341" y="270" width="220" height="44" rx="14" fill="#100D16" opacity=".70"/>
+      <rect x="337" y="265" width="220" height="44" rx="14" fill="url(#noise-pill)" stroke="#82556B"/>
+      <circle cx="365" cy="287" r="6" fill="none" stroke="#E9A3B4" stroke-width="1.4"/>
+      <path d="M365 284V287L368 289" fill="none" stroke="#E9A3B4" stroke-width="1.4" stroke-linecap="round"/>
+      <text x="381" y="292" data-max-width="156">Timestamp tick</text>
+    </g>
+    <g transform="rotate(-3 289 333)">
+      <rect x="149" y="317" width="288" height="43" rx="14" fill="#100D16" opacity=".72"/>
+      <rect x="145" y="312" width="288" height="43" rx="14" fill="#422836" stroke="#A0677D"/>
+      <circle cx="172" cy="334" r="1.8" fill="#F4ACBC"/>
+      <path d="M168 330A6 6 0 0 1 176 338 M167 326A11 11 0 0 1 180 339"
+            fill="none" stroke="#F4ACBC" stroke-width="1.4" stroke-linecap="round"/>
+      <text x="188" y="339" data-max-width="225" font-weight="700">42 unread RSS items</text>
+    </g>
   </g>
-  <path d="M331 352v15" fill="none" stroke="#B2707D" stroke-width="1.25" stroke-dasharray="2 3"/>
-  <path d="M327 365l4 4 4-4" fill="none" stroke="#B2707D" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="64" y="379" width="535" height="56" rx="11" fill="#231D2A" stroke="#654451"/>
-  <text x="88" y="412" fill="#FDA4AF" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="16" font-weight="bold" data-max-width="103">98% Noise</text>
-  <path d="M200 407h20" fill="none" stroke="#F49DA8" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M214 402l6 5-6 5" fill="none" stroke="#F49DA8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="235" y="412" fill="#EBD1D9" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="15" font-weight="bold" data-max-width="340">You mute alerts within 3 days</text>
-  <text x="667" y="216" fill="#B6D6D6" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" data-max-width="89">Raw events</text>
-  <path d="M758 185l31 26m-31-1 31 1m-31 26 31-26m-19-13 19 13m-19 13 19-13" fill="none" stroke="#52C8AB" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="758" cy="185" r="3" fill="#73E4C8"/>
-  <circle cx="758" cy="210" r="2.5" fill="#73E4C8"/>
-  <circle cx="758" cy="237" r="3" fill="#73E4C8"/>
-  <circle cx="770" cy="198" r="2" fill="#73E4C8"/>
-  <circle cx="770" cy="224" r="2" fill="#73E4C8"/>
-  <circle cx="789" cy="211" r="3" fill="#73E4C8"/>
-  <path d="M789 211h16m139 0h22m169 0h31q8 0 8 8v18" fill="none" stroke="url(#route)" stroke-width="5" stroke-opacity="0.15" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M789 211h16m139 0h22m169 0h31q8 0 8 8v18" fill="none" stroke="#52DBC9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M797 206l6 5-6 5" fill="none" stroke="#52DBC9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M958 206l6 5-6 5" fill="none" stroke="#67E8F9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M1170 235l4 4 4-4" fill="none" stroke="#67E8F9" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="808" y="191" width="136" height="40" rx="11" fill="#153A33" stroke="#3E8B7A"/>
-  <rect x="968" y="191" width="167" height="40" rx="11" fill="#192E3A" stroke="#436A82"/>
-  <text x="876" y="216" fill="#6EE7B7" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" data-max-width="88" text-anchor="middle">L1 Diff Gate</text>
-  <text x="1051.5" y="216" fill="#67E8F9" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" data-max-width="119" text-anchor="middle">L2 Intent Judge</text>
-  <rect x="664" y="245" width="555" height="144" rx="15" fill="none" stroke="#4EDAC7" stroke-opacity="0.26"/>
-  <rect x="667" y="248" width="549" height="138" rx="13" fill="url(#signal-card)" stroke="#43867E"/>
-  <rect x="691" y="260" width="139" height="26" rx="13" fill="#43342B" stroke="#86613C"/>
-  <text x="715" y="277" fill="#FFD492" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="bold" data-max-width="91">HIGH URGENCY</text>
-  <text x="691" y="309" fill="#F0FFFC" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" data-max-width="501">Competitor X slashed Pro tier by 50% ($99 -&gt; $49)</text>
-  <line x1="691" y1="320" x2="1192" y2="320" stroke="#365B61"/>
-  <text x="691" y="344" fill="#A9F1D8" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" data-max-width="139">Why it matters</text>
-  <text x="840" y="344" fill="#D0E9EB" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" data-max-width="352">A direct rival cut the price of its paid plan in half.</text>
-  <text x="691" y="369" fill="#A9F1D8" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="bold" data-max-width="145">Recommended Action</text>
-  <text x="840" y="369" fill="#D0E9EB" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" data-max-width="352">Review Pro pricing and brief Sales on the new gap.</text>
-  <rect x="667" y="398" width="549" height="37" rx="10" fill="#122C32" stroke="#335F61"/>
-  <text x="691" y="421" fill="#AFF2DE" font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="bold" data-max-width="501">1 Signal · 41 Noise Filtered · 0 Tokens Wasted on Idle Checks</text>
+
+  <rect x="68" y="387" width="528" height="43" rx="11" fill="#422632" stroke="#8E5368"/>
+  <circle cx="96" cy="408.5" r="8" fill="none" stroke="#FFB2BE" stroke-width="1.3"/>
+  <path d="M96 404.5V409 M96 412V412.5" fill="none" stroke="#FFB2BE" stroke-width="1.5" stroke-linecap="round"/>
+  <g font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+    <text x="115" y="414" data-max-width="103" fill="#FFB2BE" font-size="15" font-weight="700">98% Noise</text>
+    <text x="227" y="414" data-max-width="24" fill="#E99EAE" font-size="17">→</text>
+    <text x="260" y="414" data-max-width="316" fill="#F5DDE4" font-size="14">You mute alerts within 3 days</text>
+  </g>
+
+  <g stroke-width="1">
+    <rect x="656" y="166" width="134" height="37" rx="11" fill="#142D33" stroke="#3B666B"/>
+    <rect x="813" y="166" width="142" height="37" rx="11" fill="#15372F" stroke="#4B9C80"/>
+    <rect x="978" y="166" width="163" height="37" rx="11" fill="#13343E" stroke="#438C99"/>
+  </g>
+  <g fill="none" stroke="#7BE6C7" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M791 184.5H809 M805 180.5L809 184.5 805 188.5 M956 184.5H974 M970 180.5L974 184.5 970 188.5"/>
+    <path d="M1142 184.5H1174Q1182 184.5 1182 192.5V217 M1178 213L1182 217 1186 213"/>
+  </g>
+  <g font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="700" text-anchor="middle">
+    <text x="723" y="189" data-max-width="94" fill="#D2E6E9">Raw events</text>
+    <text x="884" y="189" data-max-width="102" fill="#A7F3D0">L1 Diff Gate</text>
+    <text x="1059.5" y="189" data-max-width="123" fill="#AEEDF4">L2 Intent Judge</text>
+  </g>
+
+  <rect x="653" y="221" width="562" height="156" rx="17" fill="none" stroke="#31C4A2" stroke-opacity=".20" stroke-width="2"/>
+  <rect x="656" y="224" width="556" height="150" rx="14" fill="url(#signal-card)" stroke="url(#signal-rim)" stroke-width="1.4"/>
+  <path d="M673 224H747" stroke="#9FF5D4" stroke-width="1.8" stroke-linecap="round"/>
+  <rect x="678" y="238" width="130" height="30" rx="15" fill="#433217" stroke="#BE862D"/>
+  <text x="743" y="257" data-max-width="90" text-anchor="middle" fill="#FCD34D" font-family="DejaVu Sans Mono, monospace" font-size="10.5" font-weight="700" letter-spacing=".55">HIGH URGENCY</text>
+  <circle cx="1180" cy="252" r="24" fill="url(#ping)"/>
+  <circle cx="1180" cy="252" r="9" fill="none" stroke="#F59E0B" stroke-opacity=".68"/>
+  <circle cx="1180" cy="252" r="3.6" fill="#FCD34D"/>
+  <path d="M1180 238A14 14 0 0 1 1194 252" fill="none" stroke="#FCD34D" stroke-width="1.3" stroke-linecap="round"/>
+  <g font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+    <text x="678" y="294" data-max-width="512" fill="#F8FAFC" font-size="17.5" font-weight="700">Competitor X slashed Pro tier by 50% ($99 -&gt; $49)</text>
+    <path d="M678 306H1190 M947 318V354" fill="none" stroke="#4B7077" stroke-opacity=".73"/>
+    <g font-size="13" font-weight="700" fill="#91EBCD">
+      <text x="678" y="328" data-max-width="249">Why it matters</text>
+      <text x="968" y="328" data-max-width="222">Recommended Action</text>
+    </g>
+    <g font-size="12.5" fill="#C6DBE2">
+      <text x="678" y="349" data-max-width="249">Changes the Pro pricing benchmark.</text>
+      <text x="968" y="349" data-max-width="222">Review Pro positioning.</text>
+    </g>
+  </g>
+
+  <rect x="656" y="387" width="556" height="43" rx="11" fill="#10312E" stroke="#407D72"/>
+  <text x="934" y="413" data-max-width="516" text-anchor="middle" fill="#B5F1DC" font-family="DejaVu Sans Mono, monospace" font-size="11.5" font-weight="700">1 Wake-Up Signal · 41 Noise Filtered · 0 Tokens Wasted on Idle Checks</text>
 </svg>

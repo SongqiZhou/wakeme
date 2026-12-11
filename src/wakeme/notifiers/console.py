@@ -29,7 +29,7 @@ def urgency_badge(urgency: Urgency) -> Text:
 
 
 def render_intel_card(report: IntelReport, watch: WatchSpec | None = None, *, alert_id: str | None = None) -> Panel:
-    """Build the signature Watchhound intel briefing card."""
+    """Build the signature WakeMe intel briefing card."""
     _, border, emoji = URGENCY_STYLES[report.urgency]
 
     header = Text.assemble(urgency_badge(report.urgency), "  ", (report.title, "bold"))
@@ -64,7 +64,7 @@ def render_intel_card(report: IntelReport, watch: WatchSpec | None = None, *, al
 
     return Panel(
         Group(*parts),
-        title=Text(f"{emoji} WATCHHOUND INTEL BRIEFING", style=f"bold {border}"),
+        title=Text(f"{emoji} WAKEME INTEL BRIEFING", style=f"bold {border}"),
         title_align="left",
         subtitle=Text("only wakes you up when it matters", style="dim"),
         subtitle_align="right",

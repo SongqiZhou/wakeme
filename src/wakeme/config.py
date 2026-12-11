@@ -21,7 +21,7 @@ __all__ = [
     "default_home",
 ]
 
-CONFIG_ENV_VAR = "WATCHHOUND_CONFIG"
+CONFIG_ENV_VAR = "WAKEME_CONFIG"
 
 #: env var -> dotted path into AppConfig
 ENV_OVERRIDES: dict[str, str] = {
@@ -42,14 +42,14 @@ ENV_OVERRIDES: dict[str, str] = {
     "ARK_API_KEY": "llm.ark_api_key",
     "SILICONFLOW_API_KEY": "llm.siliconflow_api_key",
     # Brain selection
-    "WATCHHOUND_LLM_PROVIDER": "llm.provider",
-    "WATCHHOUND_LLM_MODEL": "llm.provider_model",
-    "WATCHHOUND_LLM_BASE_URL": "llm.provider_base_url",
-    "WATCHHOUND_CLI_COMMAND": "llm.cli_command",
-    "WATCHHOUND_CLI_TIMEOUT": "llm.cli_timeout_seconds",
-    "WATCHHOUND_CLI_AUTO": "llm.allow_cli_auto",
-    "WATCHHOUND_DB": "db_path",
-    "WATCHHOUND_BRIEFINGS_DIR": "channels.markdown_dir",
+    "WAKEME_LLM_PROVIDER": "llm.provider",
+    "WAKEME_LLM_MODEL": "llm.provider_model",
+    "WAKEME_LLM_BASE_URL": "llm.provider_base_url",
+    "WAKEME_CLI_COMMAND": "llm.cli_command",
+    "WAKEME_CLI_TIMEOUT": "llm.cli_timeout_seconds",
+    "WAKEME_CLI_AUTO": "llm.allow_cli_auto",
+    "WAKEME_DB": "db_path",
+    "WAKEME_BRIEFINGS_DIR": "channels.markdown_dir",
     "FEISHU_WEBHOOK_URL": "channels.feishu_webhook_url",
     "FEISHU_SECRET": "channels.feishu_secret",
     "DINGTALK_WEBHOOK_URL": "channels.dingtalk_webhook_url",
@@ -58,7 +58,7 @@ ENV_OVERRIDES: dict[str, str] = {
     "TELEGRAM_CHAT_ID": "channels.telegram_chat_id",
     "SLACK_WEBHOOK_URL": "channels.slack_webhook_url",
     "DISCORD_WEBHOOK_URL": "channels.discord_webhook_url",
-    "WATCHHOUND_WEBHOOK_URL": "channels.generic_webhook_url",
+    "WAKEME_WEBHOOK_URL": "channels.generic_webhook_url",
 }
 
 SECRET_KEYS = {
@@ -83,14 +83,14 @@ SECRET_KEYS = {
 
 
 def default_home() -> Path:
-    return Path(os.environ.get("WATCHHOUND_HOME", "~/.watchhound")).expanduser()
+    return Path(os.environ.get("WAKEME_HOME", "~/.wakeme")).expanduser()
 
 
 def find_config_file(
     explicit: str | os.PathLike[str] | None = None,
     env: Mapping[str, str] | None = None,
 ) -> Path | None:
-    """Resolve the config file: explicit > $WATCHHOUND_CONFIG > ./watchhound.yaml > ~/.watchhound/config.yaml."""
+    """Resolve the config file: explicit > $WAKEME_CONFIG > ./wakeme.yaml > ~/.wakeme/config.yaml."""
     env = os.environ if env is None else env
     candidates: list[Path] = []
     if explicit:
@@ -104,8 +104,8 @@ def find_config_file(
         if not path.is_file():
             raise FileNotFoundError(f"{CONFIG_ENV_VAR} points to a missing file: {path}")
         return path
-    candidates.append(Path.cwd() / "watchhound.yaml")
-    candidates.append(Path.cwd() / "watchhound.yml")
+    candidates.append(Path.cwd() / "wakeme.yaml")
+    candidates.append(Path.cwd() / "wakeme.yml")
     candidates.append(default_home() / "config.yaml")
     for path in candidates:
         if path.is_file():
@@ -144,13 +144,15 @@ def load_config(
     *,
     env: Mapping[str, str] | None = None,
     overrides: Mapping[str, Any] | None = None,
+    use_file: bool = True,
 ) -> AppConfig:
     """Load :class:`AppConfig` from YAML (if any) and apply env-var overrides.
 
     ``overrides`` takes dotted keys (``{"db_path": "/tmp/x.db"}``) and wins over everything.
+    ``use_file=False`` skips config files entirely (defaults + env only — used by ``wakeme init``).
     """
     env = os.environ if env is None else env
-    config_file = find_config_file(path, env)
+    config_file = find_config_file(path, env) if use_file else None
     data: dict[str, Any] = _read_yaml(config_file) if config_file else {}
 
     for env_name, dotted in ENV_OVERRIDES.items():
@@ -158,7 +160,7 @@ def load_config(
         if value not in (None, ""):
             _set_dotted(data, dotted, value.strip())
 
-    if str(env.get("WATCHHOUND_OFFLINE", "")).lower() in {"1", "true", "yes", "on"}:
+    if str(env.get("WAKEME_OFFLINE", "")).lower() in {"1", "true", "yes", "on"}:
         data["offline"] = True
 
     for dotted, value in (overrides or {}).items():

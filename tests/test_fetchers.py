@@ -13,7 +13,7 @@ import httpx
 import pytest
 
 from conftest import mock_client, run
-from watchhound.fetchers import (
+from wakeme.fetchers import (
     FetchError,
     LocalFetcher,
     ResponseTooLargeError,
@@ -25,8 +25,8 @@ from watchhound.fetchers import (
     parse_hn_url,
     parse_reddit_url,
 )
-from watchhound.fetchers.base import MAX_RESPONSE_BYTES
-from watchhound.models import SourceType
+from wakeme.fetchers.base import MAX_RESPONSE_BYTES
+from wakeme.models import SourceType
 
 
 # ------------------------------------------------------------------ detection
@@ -325,7 +325,7 @@ def test_reddit_json_listing() -> None:
     result = run(go())
     assert seen[0].url.path == "/r/LocalLLaMA/new.json"
     assert seen[0].url.params["raw_json"] == "1"
-    assert seen[0].headers["user-agent"].startswith("python:watchhound")
+    assert seen[0].headers["user-agent"].startswith("python:wakeme")
     assert result.metadata["item_count"] == 1
     assert result.raw_text.splitlines() == [
         "• [News] New 70B model drops — https://www.reddit.com/r/LocalLLaMA/comments/abc/x/",
@@ -456,7 +456,7 @@ def test_query_params_are_encoded() -> None:
 
 
 def test_parse_html_utf8_bytes_without_meta_charset() -> None:
-    from watchhound.fetchers.web import parse_html
+    from wakeme.fetchers.web import parse_html
 
     raw = "<html><title>定价 — 实时追踪</title><body><p>Pro — 50% 降价至 ¥49</p></body></html>".encode("utf-8")
     parsed = parse_html(raw)

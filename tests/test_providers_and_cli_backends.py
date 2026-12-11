@@ -1,4 +1,4 @@
-"""Provider presets (global + Chinese LLMs), zero-API-key local AI CLI backends, and `watchhound providers`."""
+"""Provider presets (global + Chinese LLMs), zero-API-key local AI CLI backends, and `wakeme providers`."""
 
 from __future__ import annotations
 
@@ -16,14 +16,14 @@ from pydantic import ValidationError
 from typer.testing import CliRunner
 
 from conftest import run
-from watchhound.cli import app
-from watchhound.config import ENV_OVERRIDES, SECRET_KEYS, load_config, redact_config
-from watchhound.diff_engine import compute_diff
-from watchhound.judge import IntelJudge
-from watchhound.llm import LLMClient, LLMError, build_cli_prompt, extract_json_object
-from watchhound.models import AppConfig, LLMConfig, Urgency
-from watchhound.planner import HeuristicPlanner
-from watchhound.providers import (
+from wakeme.cli import app
+from wakeme.config import ENV_OVERRIDES, SECRET_KEYS, load_config, redact_config
+from wakeme.diff_engine import compute_diff
+from wakeme.judge import IntelJudge
+from wakeme.llm import LLMClient, LLMError, build_cli_prompt, extract_json_object
+from wakeme.models import AppConfig, LLMConfig, Urgency
+from wakeme.planner import HeuristicPlanner
+from wakeme.providers import (
     API_PRESETS,
     CLI_BACKENDS,
     PROVIDER_NAMES,
@@ -133,8 +133,8 @@ def test_models_and_urls_never_leak_across_providers() -> None:
     assert cfg.resolved_provider() == "deepseek"
     assert cfg.active_model == "deepseek-chat"
     assert cfg.resolved_base_url() == "https://api.deepseek.com/v1"
-    # WATCHHOUND_LLM_MODEL is the universal override; provider_base_url applies to an explicit preset.
-    cfg = load_config(env={**env, "WATCHHOUND_LLM_MODEL": "deepseek-reasoner"}).llm
+    # WAKEME_LLM_MODEL is the universal override; provider_base_url applies to an explicit preset.
+    cfg = load_config(env={**env, "WAKEME_LLM_MODEL": "deepseek-reasoner"}).llm
     assert cfg.active_model == "deepseek-reasoner"
     explicit = LLMConfig(provider="kimi", moonshot_api_key="sk-k", model="kimi-k2",
                          provider_base_url="https://api.moonshot.ai/v1")
@@ -297,8 +297,8 @@ def test_custom_cli_list_with_placeholder(monkeypatch: pytest.MonkeyPatch) -> No
 
 def test_custom_cli_string_without_placeholder_uses_stdin(monkeypatch: pytest.MonkeyPatch) -> None:
     rec = spawn(monkeypatch, stdout="\x1b[32m" + json.dumps({"ok": 2}) + "\x1b[0m")
-    cfg = load_config(env={"WATCHHOUND_LLM_PROVIDER": "custom-cli",
-                           "WATCHHOUND_CLI_COMMAND": "llm -m 'my model' --no-stream"}).llm
+    cfg = load_config(env={"WAKEME_LLM_PROVIDER": "custom-cli",
+                           "WAKEME_CLI_COMMAND": "llm -m 'my model' --no-stream"}).llm
     resp = run(LLMClient(cfg).complete_json("sys", "user"))
     assert rec.argv == ["llm", "-m", "my model", "--no-stream"]
     assert b"### INSTRUCTIONS" in rec.proc.stdin_data
@@ -404,7 +404,7 @@ async def _timed(client: LLMClient) -> float:
 
 
 def test_real_missing_binary() -> None:
-    cfg = LLMConfig(provider="custom-cli", cli_command=["watchhound-no-such-binary-xyz", "-p", "{prompt}"])
+    cfg = LLMConfig(provider="custom-cli", cli_command=["wakeme-no-such-binary-xyz", "-p", "{prompt}"])
     with pytest.raises(LLMError, match="not found in PATH"):
         run(LLMClient(cfg).complete_json("s", "u"))
 
@@ -420,8 +420,8 @@ def test_auto_never_picks_a_cli_by_default(which_all: list[str], no_subprocess: 
 
 def test_allow_cli_auto_opt_in(which_all: list[str]) -> None:
     assert LLMConfig(allow_cli_auto=True).resolved_provider() == "claude-cli"
-    assert load_config(env={"WATCHHOUND_CLI_AUTO": "1"}).llm.resolved_provider() == "claude-cli"
-    assert load_config(env={"WATCHHOUND_CLI_AUTO": "0"}).llm.resolved_provider() == "none"
+    assert load_config(env={"WAKEME_CLI_AUTO": "1"}).llm.resolved_provider() == "claude-cli"
+    assert load_config(env={"WAKEME_CLI_AUTO": "0"}).llm.resolved_provider() == "none"
     custom = LLMConfig(allow_cli_auto=True, cli_command="my-cli -p {prompt}")
     assert custom.resolved_provider() == "custom-cli"
     # A configured API key always beats CLI auto-fallback.
@@ -453,7 +453,7 @@ def test_detect_available_providers(monkeypatch: pytest.MonkeyPatch) -> None:
     cli = {r.name: r for r in report.cli}
     assert cli["codex-cli"].detected and cli["codex-cli"].active and cli["codex-cli"].prompt_mode == "stdin"
     assert cli["qwen-cli"].detected and cli["qwen-cli"].prompt_mode == "arg"
-    assert not cli["claude-cli"].detected and cli["claude-cli"].hint.startswith("WATCHHOUND_LLM_PROVIDER=claude-cli")
+    assert not cli["claude-cli"].detected and cli["claude-cli"].hint.startswith("WAKEME_LLM_PROVIDER=claude-cli")
     assert report.active.provider == "codex-cli" and report.active.mode == "cli" and report.active.binary_found
     assert "SECRET" not in json.dumps(report.to_dict())
 
@@ -469,7 +469,7 @@ runner = CliRunner()
 
 @pytest.fixture
 def db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("WATCHHOUND_BRIEFINGS_DIR", str(tmp_path / "briefings"))
+    monkeypatch.setenv("WAKEME_BRIEFINGS_DIR", str(tmp_path / "briefings"))
     monkeypatch.setenv("COLUMNS", "220")
     return str(tmp_path / "cli.db")
 
@@ -487,7 +487,7 @@ def test_providers_command_table(db: str, monkeypatch: pytest.MonkeyPatch) -> No
     for env_var in ("DASHSCOPE_API_KEY", "MOONSHOT_API_KEY", "ZHIPU_API_KEY", "ARK_API_KEY", "SILICONFLOW_API_KEY"):
         assert env_var in out
     assert "Ready" in out and "Not configured" in out
-    assert "WATCHHOUND_LLM_PROVIDER=qwen-cli watchhound run" in out
+    assert "WAKEME_LLM_PROVIDER=qwen-cli wakeme run" in out
     assert "SUPERSECRET" not in out
     assert "providers" in runner.invoke(app, ["--help"]).stdout
 

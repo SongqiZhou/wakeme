@@ -1,9 +1,11 @@
-"""Pydantic v2 domain models for Watchhound."""
+"""Pydantic v2 domain models for WakeMe."""
 
 from __future__ import annotations
 
+import os
 from datetime import datetime, timedelta
 from enum import Enum
+from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
@@ -362,13 +364,13 @@ class LLMConfig(_Model):
     ``provider='auto'`` picks the first configured API key (OpenAI → Anthropic → DeepSeek → Qwen →
     Kimi → GLM → MiniMax → Doubao → SiliconFlow), then a custom *local* OpenAI-compatible
     ``base_url``. Local CLIs are only auto-selected with ``allow_cli_auto`` (or
-    ``$WATCHHOUND_CLI_AUTO=1``) — naming one explicitly (``provider: claude-cli``) always works.
+    ``$WAKEME_CLI_AUTO=1``) — naming one explicitly (``provider: claude-cli``) always works.
 
     Secrets never cross providers: ``api_key``/``base_url`` belong to OpenAI (or a custom
     OpenAI-compatible endpoint); each preset has its own ``*_api_key`` field, and
     ``provider_base_url`` overrides the URL of an explicitly selected preset (proxy / region).
 
-    Model precedence: ``provider_model`` (``$WATCHHOUND_LLM_MODEL``, any provider) → the
+    Model precedence: ``provider_model`` (``$WAKEME_LLM_MODEL``, any provider) → the
     provider's own field (``model`` for OpenAI and explicitly selected presets,
     ``anthropic_model`` for Anthropic) → the preset default.
     """
@@ -395,7 +397,7 @@ class LLMConfig(_Model):
     siliconflow_api_key: str | None = Field(default=None, repr=False)
     #: Base-URL override for an explicitly selected preset (deepseek/qwen/kimi/…/ollama).
     provider_base_url: str | None = None
-    #: Model override for whichever provider is active (``$WATCHHOUND_LLM_MODEL``).
+    #: Model override for whichever provider is active (``$WAKEME_LLM_MODEL``).
     provider_model: str | None = None
     # Local AI CLI backends
     cli_command: str | list[str] | None = None
@@ -560,14 +562,19 @@ class ChannelConfig(_Model):
         return out
 
 
+def default_db_path() -> str:
+    """``$WAKEME_HOME/wakeme.db`` (default ``~/.wakeme/wakeme.db``) — the DB lives next to the config."""
+    return str(Path(os.environ.get("WAKEME_HOME") or "~/.wakeme") / "wakeme.db")
+
+
 class AppConfig(_Model):
     """Top-level runtime configuration."""
 
-    db_path: str = "~/.watchhound/watchhound.db"
+    db_path: str = Field(default_factory=default_db_path)
     llm: LLMConfig = Field(default_factory=LLMConfig)
     channels: ChannelConfig = Field(default_factory=ChannelConfig)
     user_agent: str = (
-        "Watchhound/0.1 (+https://github.com/watchhound/watchhound; local-first web intelligence agent)"
+        "WakeMe/0.1 (+https://github.com/SongqiZhou/wakeme; local-first web intelligence agent)"
     )
     request_timeout: float = Field(default=15.0, gt=0, le=120)
     max_response_bytes: int = Field(default=2 * 1024 * 1024, gt=1024)

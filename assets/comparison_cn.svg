@@ -1,129 +1,134 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="500" viewBox="0 0 1280 500" xml:lang="zh-CN" role="img" aria-labelledby="art-title art-desc">
-  <title id="art-title">告别信息过载与通知疲劳</title>
-  <desc id="art-desc">传统监控爬虫推送大量细碎的网页更新。Watchhound 通过 Diff 门控和意图研判，筛出一条附有行动建议的竞品降价情报。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="500" viewBox="0 0 1280 500">
+  <title>告别信息过载与通知疲劳</title>
   <defs>
-    <linearGradient id="background" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#070B14"/>
-      <stop offset="100%" stop-color="#0D1526"/>
+    <linearGradient id="canvas" gradientUnits="userSpaceOnUse" x1="18" y1="0" x2="1200" y2="500">
+      <stop offset="0" stop-color="#070B14"/>
+      <stop offset="1" stop-color="#0D1526"/>
     </linearGradient>
-    <linearGradient id="noise-panel" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#211721"/>
-      <stop offset="100%" stop-color="#121726"/>
+    <linearGradient id="legacy-panel" gradientUnits="userSpaceOnUse" x1="44" y1="102" x2="513" y2="464">
+      <stop offset="0" stop-color="#1A121D"/>
+      <stop offset="1" stop-color="#171724"/>
     </linearGradient>
-    <linearGradient id="signal-panel" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#112A2B"/>
-      <stop offset="100%" stop-color="#101D2D"/>
+    <linearGradient id="wake-panel" gradientUnits="userSpaceOnUse" x1="535" y1="102" x2="1236" y2="464">
+      <stop offset="0" stop-color="#0B1E24"/>
+      <stop offset="1" stop-color="#0E192A"/>
     </linearGradient>
-    <linearGradient id="noise-card" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38232F"/>
-      <stop offset="100%" stop-color="#221C2A"/>
-    </linearGradient>
-    <linearGradient id="signal-card" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#17383D"/>
-      <stop offset="100%" stop-color="#122632"/>
-    </linearGradient>
-    <linearGradient id="route" x1="0%" y1="100%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#34D399"/>
-      <stop offset="100%" stop-color="#67E8F9"/>
-    </linearGradient>
-    <radialGradient id="noise-halo" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#ED616B" stop-opacity="0.19"/>
-      <stop offset="100%" stop-color="#D44C5F" stop-opacity="0"/>
+    <radialGradient id="cyan-halo">
+      <stop offset="0" stop-color="#10B981" stop-opacity=".22"/>
+      <stop offset=".66" stop-color="#06B6D4" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#06B6D4" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="signal-halo" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#10B981" stop-opacity="0.24"/>
-      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    <radialGradient id="rose-halo">
+      <stop offset="0" stop-color="#B85B75" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#B85B75" stop-opacity="0"/>
     </radialGradient>
+    <radialGradient id="amber-halo">
+      <stop offset="0" stop-color="#FCD34D" stop-opacity=".5"/>
+      <stop offset=".5" stop-color="#F59E0B" stop-opacity=".16"/>
+      <stop offset="1" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="noise-pill" gradientUnits="objectBoundingBox" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#322331"/>
+      <stop offset="1" stop-color="#251F2C"/>
+    </linearGradient>
+    <linearGradient id="alert-card" gradientUnits="userSpaceOnUse" x1="559" y1="220" x2="1211" y2="381">
+      <stop offset="0" stop-color="#17302F"/>
+      <stop offset=".5" stop-color="#122A33"/>
+      <stop offset="1" stop-color="#122336"/>
+    </linearGradient>
+    <linearGradient id="alert-edge" gradientUnits="userSpaceOnUse" x1="559" y1="220" x2="1211" y2="381">
+      <stop offset="0" stop-color="#70D8B2"/>
+      <stop offset=".52" stop-color="#3D8C89"/>
+      <stop offset="1" stop-color="#345B72"/>
+    </linearGradient>
+    <linearGradient id="telemetry" gradientUnits="userSpaceOnUse" x1="559" y1="393" x2="1211" y2="442">
+      <stop offset="0" stop-color="#102E2D"/>
+      <stop offset="1" stop-color="#112433"/>
+    </linearGradient>
   </defs>
-  <rect x="0" y="0" width="1280" height="500" rx="0" fill="url(#background)"/>
-  <path d="M20 0V500 M60 0V500 M100 0V500 M140 0V500 M180 0V500 M220 0V500 M260 0V500 M300 0V500 M340 0V500 M380 0V500 M420 0V500 M460 0V500 M500 0V500 M540 0V500 M580 0V500 M620 0V500 M660 0V500 M700 0V500 M740 0V500 M780 0V500 M820 0V500 M860 0V500 M900 0V500 M940 0V500 M980 0V500 M1020 0V500 M1060 0V500 M1100 0V500 M1140 0V500 M1180 0V500 M1220 0V500 M1260 0V500 M0 17H1280 M0 57H1280 M0 97H1280 M0 137H1280 M0 177H1280 M0 217H1280 M0 257H1280 M0 297H1280 M0 337H1280 M0 377H1280 M0 417H1280 M0 457H1280 M0 497H1280" fill="none" stroke="#142034" stroke-width="1"/>
-  <rect x="18.5" y="17.5" width="1243" height="465" rx="18" fill="none" stroke="#24354B"/>
-  <path d="M19 68V35a17 17 0 0 1 17-17h34M1210 482h34a17 17 0 0 0 17-17v-34" fill="none" stroke="#42667A" stroke-width="1.25"/>
-  <path d="M40 48h31" fill="none" stroke="#67E8F9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="40" y="88" fill="#EFF7FF" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="36" font-weight="bold" data-max-width="1200">告别信息过载与通知疲劳</text>
-  <rect x="40" y="112" width="583" height="344" rx="17" fill="url(#noise-panel)" stroke="#513843"/>
-  <rect x="643" y="112" width="597" height="344" rx="17" fill="url(#signal-panel)" stroke="#347369"/>
-  <circle cx="346" cy="275" r="147" fill="url(#noise-halo)"/>
-  <circle cx="967" cy="282" r="179" fill="url(#signal-halo)"/>
-  <text x="64" y="151" fill="#F3D8DC" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="20" font-weight="bold" data-max-width="535">传统 RSS / 网页监控爬虫</text>
-  <text x="667" y="151" fill="#DEFDF2" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="20" font-weight="bold" data-max-width="549">Watchhound 盯梢情报官</text>
-  <line x1="64" y1="164" x2="599" y2="164" stroke="#513743"/>
-  <line x1="667" y1="164" x2="1216" y2="164" stroke="#305653"/>
-  <path d="M74 229h21m470-17h20M68 318h20m484-39h24M91 353h36m399 0h43" fill="none" stroke="#875363" stroke-width="1" stroke-opacity="0.75" stroke-linecap="round" stroke-linejoin="round"/>
-  <g transform="rotate(-4 211.5 211)">
-    <rect x="93" y="195" width="241" height="41" rx="10" fill="#140E19" fill-opacity="0.7"/>
-    <rect x="91" y="191" width="241" height="41" rx="10" fill="url(#noise-card)" stroke="#734D5B"/>
-    <g transform="translate(115 205)">
-      <path d="M2 9h10l-1.5-2V5a3.5 3.5 0 0 0-7 0v2Zm3.5 3h3" fill="none" stroke="#FA9EA6" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
-    </g>
-    <text x="138" y="216" fill="#E4C3CD" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="13.5" font-weight="bold" data-max-width="170">页脚年份自动更新</text>
+
+  <rect x="1" y="1" width="1278" height="498" rx="25" fill="url(#canvas)" stroke="#233246"/>
+  <path d="M30 44H1250 M30 84H1250 M30 124H1250 M30 164H1250 M30 204H1250 M30 244H1250 M30 284H1250 M30 324H1250 M30 364H1250 M30 404H1250 M30 444H1250 M40 30V470 M80 30V470 M120 30V470 M160 30V470 M200 30V470 M240 30V470 M280 30V470 M320 30V470 M360 30V470 M400 30V470 M440 30V470 M480 30V470 M520 30V470 M560 30V470 M600 30V470 M640 30V470 M680 30V470 M720 30V470 M760 30V470 M800 30V470 M840 30V470 M880 30V470 M920 30V470 M960 30V470 M1000 30V470 M1040 30V470 M1080 30V470 M1120 30V470 M1160 30V470 M1200 30V470 M1240 30V470" fill="none" stroke="#86AED0" stroke-opacity=".057"/>
+  <text x="44" y="68" data-max-width="1124" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="39" font-weight="800" fill="#F8FAFC">告别信息过载与通知疲劳</text>
+  <path d="M44 85H1236" fill="none" stroke="#2B4155"/>
+  <path d="M44 85H146" fill="none" stroke="#6EE7B7" stroke-width="2"/>
+  <circle cx="1214" cy="51" r="20" fill="none" stroke="#2E6570"/>
+  <circle cx="1214" cy="51" r="12" fill="none" stroke="#367D7E"/>
+  <path d="M1214 51L1227 39" fill="none" stroke="#6EE7B7" stroke-width="1.4" stroke-linecap="round"/>
+  <circle cx="1214" cy="51" r="2.5" fill="#6EE7B7"/>
+
+  <rect x="44" y="102" width="469" height="362" rx="20" fill="url(#legacy-panel)" stroke="#50364A"/>
+  <rect x="535" y="102" width="701" height="362" rx="20" fill="url(#wake-panel)" stroke="#2B5A63"/>
+  <ellipse cx="281" cy="265" rx="223" ry="110" fill="url(#rose-halo)"/>
+  <ellipse cx="888" cy="297" rx="334" ry="151" fill="url(#cyan-halo)"/>
+  <path d="M66 102H128 M559 102H641" fill="none" stroke-width="1.6" stroke-linecap="round" stroke="#6EE7B7"/>
+  <path d="M66 102H128" fill="none" stroke="#B8768A" stroke-width="1.6" stroke-linecap="round"/>
+  <path d="M64 157H493 M559 157H1211" fill="none" stroke="#405269" stroke-opacity=".68"/>
+
+  <g fill="none" stroke="#D39AAA" stroke-width="1.5" stroke-linecap="round">
+    <path d="M67 134A9 9 0 0 1 76 143 M67 128A15 15 0 0 1 82 143"/>
+    <circle cx="68" cy="142" r="1.1" fill="#D39AAA" stroke="none"/>
   </g>
-  <g transform="rotate(4 441 210)">
-    <rect x="322" y="194" width="242" height="41" rx="10" fill="#140E19" fill-opacity="0.7"/>
-    <rect x="320" y="190" width="242" height="41" rx="10" fill="url(#noise-card)" stroke="#734D5B"/>
-    <g transform="translate(344 204)">
-      <path d="M2 9h10l-1.5-2V5a3.5 3.5 0 0 0-7 0v2Zm3.5 3h3" fill="none" stroke="#FA9EA6" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
-    </g>
-    <text x="367" y="215" fill="#E4C3CD" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="13.5" font-weight="bold" data-max-width="171">首页广告横幅轮换</text>
+  <text x="96" y="142" data-max-width="397" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="23" font-weight="700" fill="#F4E5EC">传统 RSS / 网页监控爬虫</text>
+  <circle cx="570" cy="134" r="11" fill="none" stroke="#6EE7B7" stroke-opacity=".7"/>
+  <path d="M570 134L578 127 M563 134H570 M570 134V141" fill="none" stroke="#6EE7B7" stroke-width="1.4" stroke-linecap="round"/>
+  <circle cx="570" cy="134" r="2.5" fill="#FCD34D"/>
+  <text x="594" y="142" data-max-width="617" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="24" font-weight="800" fill="#E2FFF1">WakeMe 叫醒我</text>
+
+  <g fill="none" stroke="#BD7288" stroke-opacity=".29" stroke-width="1.4" stroke-linecap="round">
+    <path d="M74 234H82 M78 230V238 M461 177H471 M466 172V182 M72 325H82 M77 320V330 M449 332H478 M438 341H465 M96 353H115 M281 179L289 173 M426 360L435 354"/>
+    <path d="M77 276L126 269L144 281L168 262L214 270L262 256L296 272L328 259L368 265L396 253L477 262" stroke-opacity=".16"/>
   </g>
-  <g transform="rotate(-3 250.5 268)">
-    <rect x="124" y="252" width="257" height="41" rx="10" fill="#140E19" fill-opacity="0.7"/>
-    <rect x="122" y="248" width="257" height="41" rx="10" fill="url(#noise-card)" stroke="#734D5B"/>
-    <g transform="translate(146 262)">
-      <path d="M2 9h10l-1.5-2V5a3.5 3.5 0 0 0-7 0v2Zm3.5 3h3" fill="none" stroke="#FA9EA6" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
-    </g>
-    <text x="169" y="273" fill="#E4C3CD" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="13.5" font-weight="bold" data-max-width="156">CSS 样式类名微调</text>
+  <g transform="rotate(-7 185 208)">
+    <rect x="74" y="186" width="222" height="44" rx="18" fill="url(#noise-pill)" stroke="#72495D"/>
+    <text x="96" y="214" data-max-width="180" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="17" font-weight="500" fill="#E3CBD6">页脚年份自动更新</text>
   </g>
-  <g transform="rotate(5 463 273)">
-    <rect x="353" y="257" width="224" height="41" rx="10" fill="#140E19" fill-opacity="0.7"/>
-    <rect x="351" y="253" width="224" height="41" rx="10" fill="url(#noise-card)" stroke="#734D5B"/>
-    <g transform="translate(375 267)">
-      <path d="M2 9h10l-1.5-2V5a3.5 3.5 0 0 0-7 0v2Zm3.5 3h3" fill="none" stroke="#FA9EA6" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
-    </g>
-    <text x="398" y="278" fill="#E4C3CD" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="13.5" font-weight="bold" data-max-width="153">页面时间戳跳动</text>
+  <g transform="rotate(7 371 222)">
+    <rect x="260" y="200" width="223" height="44" rx="18" fill="url(#noise-pill)" stroke="#795064"/>
+    <text x="282" y="228" data-max-width="181" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="17" font-weight="500" fill="#EAD3DF">首页广告横幅轮换</text>
   </g>
-  <g transform="rotate(-2 339.5 327)">
-    <rect x="202" y="311" width="279" height="41" rx="10" fill="#140E19" fill-opacity="0.7"/>
-    <rect x="200" y="307" width="279" height="41" rx="10" fill="url(#noise-card)" stroke="#A05D6B"/>
-    <g transform="translate(224 321)">
-      <path d="M2 9h10l-1.5-2V5a3.5 3.5 0 0 0-7 0v2Zm3.5 3h3" fill="none" stroke="#FA9EA6" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
-    </g>
-    <text x="247" y="332" fill="#FFE7EA" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="14" font-weight="bold" data-max-width="208">42 条未读 RSS 水贴</text>
+  <g transform="rotate(4 204 267)">
+    <rect x="91" y="245" width="227" height="44" rx="18" fill="url(#noise-pill)" stroke="#6E485E"/>
+    <text x="113" y="273" data-max-width="185" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="17" font-weight="500" fill="#E3CBD6">CSS 样式类名微调</text>
   </g>
-  <path d="M331 352v15" fill="none" stroke="#B2707D" stroke-width="1.25" stroke-dasharray="2 3"/>
-  <path d="M327 365l4 4 4-4" fill="none" stroke="#B2707D" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="64" y="379" width="535" height="56" rx="11" fill="#231D2A" stroke="#654451"/>
-  <text x="88" y="412" fill="#FDA4AF" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="16" font-weight="bold" data-max-width="88">98% 噪音</text>
-  <text x="199" y="413" fill="#F49DA8" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="20" data-max-width="24">→</text>
-  <text x="235" y="412" fill="#EBD1D9" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="15" font-weight="bold" data-max-width="340">三天内就被你彻底静音</text>
-  <text x="667" y="216" fill="#B6D6D6" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="13" font-weight="bold" data-max-width="77">原始变动</text>
-  <path d="M758 185l31 26m-31-1 31 1m-31 26 31-26m-19-13 19 13m-19 13 19-13" fill="none" stroke="#52C8AB" stroke-width="1.15" stroke-opacity="0.62" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="758" cy="185" r="3" fill="#73E4C8"/>
-  <circle cx="758" cy="210" r="2.5" fill="#73E4C8"/>
-  <circle cx="758" cy="237" r="3" fill="#73E4C8"/>
-  <circle cx="770" cy="198" r="2" fill="#73E4C8"/>
-  <circle cx="770" cy="224" r="2" fill="#73E4C8"/>
-  <circle cx="789" cy="211" r="3" fill="#73E4C8"/>
-  <path d="M789 211h16m139 0h22m169 0h31q8 0 8 8v18" fill="none" stroke="url(#route)" stroke-width="5" stroke-opacity="0.15" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M789 211h16m139 0h22m169 0h31q8 0 8 8v18" fill="none" stroke="#52DBC9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M797 206l6 5-6 5" fill="none" stroke="#52DBC9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M958 206l6 5-6 5" fill="none" stroke="#67E8F9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M1170 235l4 4 4-4" fill="none" stroke="#67E8F9" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-  <rect x="808" y="191" width="136" height="40" rx="11" fill="#153A33" stroke="#3E8B7A"/>
-  <rect x="968" y="191" width="167" height="40" rx="11" fill="#192E3A" stroke="#436A82"/>
-  <text x="876" y="216" fill="#6EE7B7" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="13" font-weight="bold" data-max-width="96" text-anchor="middle">L1 Diff 门控</text>
-  <text x="1051.5" y="216" fill="#67E8F9" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="13" font-weight="bold" data-max-width="119" text-anchor="middle">L2 意图研判</text>
-  <rect x="664" y="245" width="555" height="144" rx="15" fill="none" stroke="#4EDAC7" stroke-opacity="0.26"/>
-  <rect x="667" y="248" width="549" height="138" rx="13" fill="url(#signal-card)" stroke="#43867E"/>
-  <rect x="691" y="260" width="139" height="26" rx="13" fill="#43342B" stroke="#86613C"/>
-  <text x="760.5" y="277" fill="#FFD492" font-family="Noto Sans Mono CJK SC, DejaVu Sans Mono, monospace" font-size="12" font-weight="bold" text-anchor="middle" data-max-width="91">高优先级情报</text>
-  <text x="691" y="309" fill="#F0FFFC" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="18" font-weight="bold" data-max-width="501">竞品 X 将 Pro 套餐腰斩 50% ($99 -&gt; $49)</text>
-  <line x1="691" y1="320" x2="1192" y2="320" stroke="#365B61"/>
-  <text x="691" y="344" fill="#A9F1D8" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="13" font-weight="bold" data-max-width="62">为何重要</text>
-  <text x="768" y="344" fill="#D0E9EB" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="13" data-max-width="424">核心竞品直接对半降价，将冲击付费转化。</text>
-  <text x="691" y="369" fill="#A9F1D8" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="13" font-weight="bold" data-max-width="62">建议行动</text>
-  <text x="768" y="369" fill="#D0E9EB" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="13" data-max-width="424">24 小时内评估定价策略并同步销售团队。</text>
-  <rect x="667" y="398" width="549" height="37" rx="10" fill="#122C32" stroke="#335F61"/>
-  <text x="691" y="421" fill="#AFF2DE" font-family="Noto Sans Mono CJK SC, DejaVu Sans Mono, monospace" font-size="12.5" font-weight="bold" data-max-width="501">1 条高价值情报 · 拦截 41 条噪音 · 空转巡检 0 Token 消耗</text>
+  <g transform="rotate(-7 369 278)">
+    <rect x="262" y="256" width="215" height="44" rx="18" fill="url(#noise-pill)" stroke="#795064"/>
+    <text x="284" y="284" data-max-width="173" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="17" font-weight="500" fill="#EAD3DF">页面时间戳跳动</text>
+  </g>
+  <g transform="rotate(-4 272 322)">
+    <rect x="147" y="299" width="251" height="46" rx="18" fill="url(#noise-pill)" stroke="#795064"/>
+    <text x="169" y="328" data-max-width="209" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="17" font-weight="500" fill="#EAD3DF">42 条未读 RSS 水贴</text>
+  </g>
+
+  <rect x="64" y="387" width="429" height="55" rx="13" fill="#2C1B28" stroke="#694151"/>
+  <text x="86" y="422" data-max-width="109" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="21" font-weight="800" fill="#F1AFBC">98% 噪音</text>
+  <path d="M195 415H218 M211 409L217 415L211 421" fill="none" stroke="#D18B9E" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="232" y="421" data-max-width="241" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="18" font-weight="600" fill="#ECCBD6">三天内就被你彻底静音</text>
+
+  <rect x="559" y="167" width="151" height="39" rx="19.5" fill="#14262F" stroke="#355565"/>
+  <rect x="735" y="167" width="175" height="39" rx="19.5" fill="#133330" stroke="#417C6B"/>
+  <rect x="935" y="167" width="175" height="39" rx="19.5" fill="#13303B" stroke="#3A7584"/>
+  <text x="634.5" y="192" data-max-width="111" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="16" font-weight="600" fill="#D4E5EE">原始变动</text>
+  <text x="822.5" y="192" data-max-width="135" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#B5F3D9">L1 Diff 门控</text>
+  <text x="1022.5" y="192" data-max-width="135" text-anchor="middle" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#BDEEF5">L2 意图研判</text>
+  <path d="M713 186.5H731 M726 182L731 186.5L726 191 M913 186.5H931 M926 182L931 186.5L926 191 M1114 186.5H1174Q1181 186.5 1181 194V217 M1176 212L1181 217L1186 212" fill="none" stroke="#73D6C6" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <rect x="556" y="217" width="658" height="167" rx="19" fill="none" stroke="#6EE7B7" stroke-opacity=".13"/>
+  <rect x="559" y="220" width="652" height="161" rx="16" fill="url(#alert-card)" stroke="url(#alert-edge)"/>
+  <rect x="580" y="233" width="146" height="31" rx="15.5" fill="#342C1C" stroke="#8C7135"/>
+  <text x="601" y="254" data-max-width="105" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="13.5" font-weight="700" fill="#FCD980">高优先级唤醒</text>
+  <circle cx="1179" cy="249" r="26" fill="url(#amber-halo)"/>
+  <circle cx="1179" cy="249" r="10" fill="none" stroke="#F59E0B" stroke-opacity=".48"/>
+  <circle cx="1179" cy="249" r="4" fill="#FCD34D"/>
+  <text x="580" y="293" data-max-width="611" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="24" font-weight="800" fill="#F8FAFC">竞品 X 将 Pro 套餐腰斩 50% ($99 -&gt; $49)</text>
+  <path d="M580 305H1190" fill="none" stroke="#4E8284" stroke-opacity=".56"/>
+  <text x="580" y="330" data-max-width="79" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#9EE5DB">为何重要</text>
+  <text x="676" y="330" data-max-width="515" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="17" fill="#E1ECF2">核心竞品直接对半降价，将冲击付费转化。</text>
+  <text x="580" y="357" data-max-width="79" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="16" font-weight="700" fill="#9EE5DB">建议行动</text>
+  <text x="676" y="357" data-max-width="515" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="17" fill="#E1ECF2">24 小时内评估定价策略并同步销售团队。</text>
+
+  <rect x="559" y="393" width="652" height="49" rx="13" fill="url(#telemetry)" stroke="#37635F"/>
+  <path d="M580 419H585L589 411L594 424L598 417H603" fill="none" stroke="#6EE7B7" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="616" y="424" data-max-width="575" font-family="Noto Sans CJK SC, DejaVu Sans, sans-serif" font-size="16" font-weight="600" fill="#BFE9E0">1 条高价值唤醒 · 拦截 41 条噪音 · 空转巡检 0 Token 消耗</text>
 </svg>

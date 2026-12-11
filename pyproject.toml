@@ -3,9 +3,9 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "watchhound"
+name = "wakeme"
 version = "0.1.0"
-description = "Tell it what to watch in plain English. An open-source, local-first Web Intelligence Agent that prowls the web 24/7 and only wakes you up when something actually matters."
+description = "Tell it what to watch in plain English. WakeMe prowls the web 24/7 and only wakes you up when something actually matters."
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.10"
@@ -35,18 +35,18 @@ dev = [
 ]
 
 [project.scripts]
-watchhound = "watchhound.cli:app"
+wakeme = "wakeme.cli:app"
 
 [project.urls]
-Homepage = "https://github.com/SongqiZhou/watchhound"
-Repository = "https://github.com/SongqiZhou/watchhound"
-Issues = "https://github.com/SongqiZhou/watchhound/issues"
+Homepage = "https://github.com/SongqiZhou/wakeme"
+Repository = "https://github.com/SongqiZhou/wakeme"
+Issues = "https://github.com/SongqiZhou/wakeme/issues"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-watchhound = ["web/*.html"]
+wakeme = ["web/*.html"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

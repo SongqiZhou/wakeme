@@ -17,11 +17,11 @@ import pytest
 from rich.console import Console
 
 from conftest import FakeWeb, run
-from watchhound.config import load_config, mask_secret, redact_config
-from watchhound.engine import WatchEngine, run_demo
-from watchhound.fetchers import FetchError
-from watchhound.judge import IntelJudge
-from watchhound.models import (
+from wakeme.config import load_config, mask_secret, redact_config
+from wakeme.engine import WatchEngine, run_demo
+from wakeme.fetchers import FetchError
+from wakeme.judge import IntelJudge
+from wakeme.models import (
     AlertRecord,
     AppConfig,
     ChannelConfig,
@@ -31,8 +31,8 @@ from watchhound.models import (
     Urgency,
     WatchSpec,
 )
-from watchhound.notifiers import MarkdownNotifier, NotifierDispatcher, format_markdown_section
-from watchhound.notifiers.webhook import (
+from wakeme.notifiers import MarkdownNotifier, NotifierDispatcher, format_markdown_section
+from wakeme.notifiers.webhook import (
     NotifyError,
     WebhookNotifier,
     build_dingtalk_markdown,
@@ -42,9 +42,9 @@ from watchhound.notifiers.webhook import (
     build_slack_blocks,
     build_telegram_message,
 )
-from watchhound.planner import HeuristicPlanner
-from watchhound.storage import MIGRATIONS, AmbiguousWatchIdError, Storage, WatchNotFoundError
-from watchhound.utils import utcnow
+from wakeme.planner import HeuristicPlanner
+from wakeme.storage import MIGRATIONS, AmbiguousWatchIdError, Storage, WatchNotFoundError
+from wakeme.utils import utcnow
 
 URL = "https://acme.example/pricing"
 
@@ -347,8 +347,8 @@ def test_markdown_briefing_archiver(tmp_path: Path) -> None:
     notifier.write(make_report(urgency="critical", title="Second"), watch)
     text = path.read_text(encoding="utf-8")
     assert path.name.endswith(".md") and path.parent == tmp_path / "briefings"
-    assert text.startswith("# 🐺 Watchhound Intel Briefing")
-    assert text.count("# 🐺 Watchhound Intel Briefing") == 1  # header written once per day
+    assert text.startswith("# 🔔 WakeMe Intel Briefing")
+    assert text.count("# 🔔 WakeMe Intel Briefing") == 1  # header written once per day
     assert "## 🟠 [HIGH] Acme cut Pro to $49" in text and "## 🔴 [CRITICAL] Second" in text
     assert f"- **Watch**: Acme pricing (`{watch.id}`)" in text
     assert "> + $49/mo" in text and "**Alert**: `al1`" in text
@@ -382,7 +382,7 @@ def test_webhook_payload_builders() -> None:
     assert "&lt;b&gt;now&lt;/b&gt;" in tg["text"]  # user content is HTML-escaped
 
     generic = build_generic_payload(report, watch)
-    assert generic["event"] == "watchhound.alert" and generic["report"]["urgency"] == "high"
+    assert generic["event"] == "wakeme.alert" and generic["report"]["urgency"] == "high"
     assert generic["watch"]["id"] == watch.id
 
 
@@ -393,7 +393,7 @@ def test_non_http_source_urls_get_no_buttons() -> None:
 
 
 def test_feishu_signing(monkeypatch: pytest.MonkeyPatch) -> None:
-    import watchhound.notifiers.webhook as webhook
+    import wakeme.notifiers.webhook as webhook
 
     monkeypatch.setattr(webhook.time, "time", lambda: 1765500000.123)
     notifier = WebhookNotifier(ChannelConfig(feishu_webhook_url="https://open.feishu.cn/hook/abc", feishu_secret="s3cret"))
@@ -405,7 +405,7 @@ def test_feishu_signing(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_dingtalk_signing(monkeypatch: pytest.MonkeyPatch) -> None:
-    import watchhound.notifiers.webhook as webhook
+    import wakeme.notifiers.webhook as webhook
 
     monkeypatch.setattr(webhook.time, "time", lambda: 1765500000.123)
     notifier = WebhookNotifier(ChannelConfig(dingtalk_webhook_url="https://oapi.dingtalk.com/robot/send?access_token=t",
@@ -488,7 +488,7 @@ def test_dispatcher_isolates_failing_channels(tmp_path: Path, quiet_console: Con
     assert result["webhook"].startswith("error: webhook: HTTP 502")
     assert result["feishu"] == "skipped: not configured"
     assert result["carrier-pigeon"].startswith("skipped: unknown channel")
-    assert "WATCHHOUND INTEL BRIEFING" in quiet_console.file.getvalue()
+    assert "WAKEME INTEL BRIEFING" in quiet_console.file.getvalue()
 
 
 # ======================================================================= config
@@ -499,7 +499,7 @@ def test_load_config_from_yaml_and_env(tmp_path: Path) -> None:
         "llm:\n  model: gpt-from-yaml\nmax_concurrency: 3\n",
         encoding="utf-8",
     )
-    env = {"OPENAI_API_KEY": "sk-proj-abcdefghijklmnop", "WATCHHOUND_OFFLINE": "yes", "OPENAI_MODEL": "gpt-env"}
+    env = {"OPENAI_API_KEY": "sk-proj-abcdefghijklmnop", "WAKEME_OFFLINE": "yes", "OPENAI_MODEL": "gpt-env"}
     cfg = load_config(cfg_file, env=env, overrides={"max_concurrency": 7})
     assert cfg.db_path == str(Path("~/wh-test.db").expanduser())
     assert cfg.channels.slack_webhook_url.startswith("https://hooks.slack.com")

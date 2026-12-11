@@ -1,4 +1,4 @@
-"""Watchhound command-line interface (Typer + Rich)."""
+"""WakeMe command-line interface (Typer + Rich)."""
 
 from __future__ import annotations
 
@@ -19,29 +19,30 @@ from rich.table import Table
 from rich.text import Text
 
 from . import __version__
-from .config import load_config, redact_config
+from .config import find_config_file, load_config, redact_config
 from .engine import WatchEngine, run_demo
 from .fetchers import FetchError, detect_source_type, normalize_target
 from .judge import extract_intent_terms
 from .models import AppConfig, CheckOutcome, SourceType, Urgency, WatchSpec
 from .notifiers import SUPPORTED_CHANNELS, render_intel_card, urgency_badge
 from .planner import plan_watch
-from .providers import detect_available_providers, is_cli_provider, normalize_provider_name
+from .providers import brain_display_name, detect_available_providers, is_cli_provider, normalize_provider_name
 from .storage import AmbiguousWatchIdError, Storage, WatchNotFoundError
+from .templates import get_template, list_templates, plan_from_template, short_target, template_command
 from .utils import format_interval, humanize_ago, parse_interval, truncate, utcnow
 
 console = Console()
 err_console = Console(stderr=True)
 
 app = typer.Typer(
-    name="watchhound",
+    name="wakeme",
     help=(
-        "🐺 [bold]Watchhound[/bold] — tell it what to watch in plain English. It prowls the web 24/7 "
+        "🔔 [bold]WakeMe[/bold] — tell it what to watch in plain English. It prowls the web 24/7 "
         "and only wakes you up when something actually matters.\n\n"
         "Two-stage funnel: [green]L1 structural diff gate[/green] (0 tokens) → "
         "[magenta]L2 intelligence judge[/magenta] (LLM or offline heuristic)."
     ),
-    no_args_is_help=True,
+    invoke_without_command=True,
     rich_markup_mode="rich",
     add_completion=False,
     context_settings={"help_option_names": ["-h", "--help"]},
@@ -117,8 +118,11 @@ def _state(ctx: typer.Context) -> State:
     return ctx.obj
 
 
-def _fail(title: str, message: str, code: int = 1) -> None:
-    err_console.print(Panel(Text(message), title=f"[bold red]✖ {title}[/bold red]", border_style="red", expand=False))
+def _fail(title: str, message: str, code: int = 1, *, tip: Optional[str] = None) -> None:
+    body: Any = Text(message)
+    if tip:
+        body = Group(Text(message), Text(""), Text.assemble(("💡 Tip: ", "bold yellow"), (tip, "yellow")))
+    err_console.print(Panel(body, title=f"[bold red]✖ {title}[/bold red]", border_style="red", expand=False))
     raise typer.Exit(code)
 
 
@@ -132,7 +136,8 @@ def friendly_errors(func: F) -> F:
         except (typer.Exit, typer.Abort, KeyboardInterrupt):
             raise
         except (WatchNotFoundError, AmbiguousWatchIdError) as exc:
-            _fail("Watch not found", str(exc.args[0] if exc.args else exc))
+            _fail("Watch not found", str(exc.args[0] if exc.args else exc),
+                  tip="`wakeme list` shows every watch id (a unique prefix is enough).")
         except FileNotFoundError as exc:
             _fail("File not found", str(exc))
         except (ValueError, FetchError) as exc:
@@ -146,7 +151,7 @@ def friendly_errors(func: F) -> F:
 PROVIDER_HELP = (
     "LLM brain for this invocation: auto | none | openai | anthropic | deepseek | qwen | kimi | glm | minimax | "
     "doubao | siliconflow | ollama | claude-cli | codex-cli | gemini-cli | qwen-cli | kimi-cli | iflow-cli | "
-    "codebuddy-cli | custom-cli. See `watchhound providers`."
+    "codebuddy-cli | custom-cli. See `wakeme providers`."
 )
 
 
@@ -170,7 +175,7 @@ def _warn_brain(config: AppConfig) -> None:
 
 def _version_callback(value: bool) -> None:
     if value:
-        console.print(f"watchhound {__version__}")
+        console.print(f"wakeme {__version__}")
         raise typer.Exit()
 
 
@@ -179,9 +184,9 @@ def main_callback(
     ctx: typer.Context,
     config: Annotated[
         Optional[Path],
-        typer.Option("--config", "-C", help="Config YAML (default: $WATCHHOUND_CONFIG, ./watchhound.yaml, ~/.watchhound/config.yaml)."),
+        typer.Option("--config", "-C", help="Config YAML (default: $WAKEME_CONFIG, ./wakeme.yaml, ~/.wakeme/config.yaml)."),
     ] = None,
-    db: Annotated[Optional[str], typer.Option("--db", help="SQLite database path (overrides config / $WATCHHOUND_DB).")] = None,
+    db: Annotated[Optional[str], typer.Option("--db", help="SQLite database path (overrides config / $WAKEME_DB).")] = None,
     provider: Annotated[
         Optional[str], typer.Option("--provider", "-P", help=PROVIDER_HELP, callback=_provider_option),
     ] = None,
@@ -193,6 +198,73 @@ def main_callback(
     state.config_path = config
     state.db = db
     state.provider = provider
+    if ctx.invoked_subcommand is None:
+        _welcome(state)
+        raise typer.Exit()
+
+
+QUICKSTART: tuple[tuple[str, str], ...] = (
+    ("wakeme init", "30-second setup wizard: brain, wake-up channel, starter watch"),
+    ("wakeme demo", "3-step offline demo — no API key needed"),
+    ("wakeme ui", "Radar web dashboard with a one-click demo"),
+    ('wakeme add "盯紧 github://openai/codex 发新版本叫醒我"', "deploy a watch in plain English / 中文"),
+)
+
+
+def _welcome(state: State) -> None:
+    """Friendly landing card for a bare `wakeme` — never a usage error, never a side effect."""
+    info = Table.grid(padding=(0, 2))
+    info.add_column(style="dim", no_wrap=True)
+    info.add_column(overflow="fold")
+    cfg: Optional[AppConfig] = None
+    try:
+        cfg = state.config
+    except (FileNotFoundError, ValueError, yaml.YAMLError) as exc:
+        info.add_row("⚠ Config", Text(f"{truncate(str(exc), 160)} — fix it or re-run `wakeme init`", style="yellow"))
+    if cfg is not None:
+        active = detect_available_providers(cfg).active
+        if active.mode == "heuristic":
+            brain = Text.assemble(("Heuristic", "bold yellow"), (" · offline, 0 tokens — `wakeme init` to pick an AI brain", "dim"))
+        elif active.mode == "cli":
+            brain = Text.assemble((brain_display_name(active.provider), "bold magenta"), (" · zero API key", "dim"))
+            if not active.binary_found:
+                brain.append(f" · `{active.binary}` not found in PATH", style="yellow")
+        else:
+            brain = Text.assemble((brain_display_name(active.provider), "bold magenta"), (f" · {active.model}", "dim"))
+        info.add_row("🧠 Brain", brain)
+        watches = alerts = "0"
+        if cfg.db_path == ":memory:" or Path(cfg.db_path).is_file():  # never create a DB just to say hello
+            stats = state.storage.get_stats()
+            watches = f"{stats['active_watches']} active / {stats['total_watches']} total"
+            alerts = f"{stats['alerts_triggered']:,}"
+        info.add_row("👀 Watches", Text(watches, style="bold cyan"))
+        info.add_row("🚨 Alerts", Text(alerts, style="bold red" if alerts not in ("0",) else "bold"))
+        info.add_row("⚙  Config", Text(cfg.config_path, style="green") if cfg.config_path
+                     else Text("not set up yet → run `wakeme init`", style="yellow"))
+
+    steps = Table.grid(padding=(0, 1))
+    steps.add_column(justify="right", style="bold bright_blue", no_wrap=True)
+    steps.add_column(overflow="fold")
+    for idx, (command, what) in enumerate(QUICKSTART, start=1):
+        steps.add_row(f" {idx}.", Text.assemble((command, "bold cyan"), ("\n" + what, "dim")))
+
+    console.print(Panel(
+        Group(
+            Text.assemble(("🔔 WakeMe", "bold bright_white"), (" · Only wakes you up when it matters", "bold"),
+                          (f"   v{__version__}", "dim")),
+            Text("Tell it what to watch in plain English (or 中文). It prowls the web 24/7 and stays quiet "
+                 "until something actually matters.", style="dim"),
+            Text(""),
+            info,
+            Text(""),
+            Text("Quickstart — copy & paste:", style="bold"),
+            steps,
+            Text(""),
+            Text.assemble(("More: ", "dim"), ("wakeme templates", "cyan"), (" · ", "dim"), ("wakeme providers", "cyan"),
+                          (" · ", "dim"), ("wakeme status", "cyan"), (" · ", "dim"), ("wakeme --help", "cyan")),
+        ),
+        border_style="bright_blue", padding=(1, 2), expand=False,
+    ))
 
 
 # ---------------------------------------------------------------------- helpers
@@ -240,7 +312,7 @@ CHANNEL_ENV_HINT = {
     "slack": "SLACK_WEBHOOK_URL",
     "discord": "DISCORD_WEBHOOK_URL",
     "telegram": "TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID",
-    "webhook": "WATCHHOUND_WEBHOOK_URL",
+    "webhook": "WAKEME_WEBHOOK_URL",
 }
 
 
@@ -290,11 +362,24 @@ def _run_async(coro: Any) -> Any:
 
 
 # ---------------------------------------------------------------------- commands
+ADD_HELP_TIP = (
+    'Describe it in one sentence: wakeme add "Watch https://linear.app/pricing for price drops", '
+    "or start from a ready-made template: wakeme templates"
+)
+
+
 @app.command()
 @friendly_errors
 def add(
     ctx: typer.Context,
-    prompt: Annotated[str, typer.Argument(help="What to watch, in plain English or Chinese (URLs inline are fine).")],
+    prompt: Annotated[
+        Optional[str],
+        typer.Argument(help="What to watch, in plain English or Chinese (URLs inline are fine). Optional with --template."),
+    ] = None,
+    template: Annotated[
+        Optional[str],
+        typer.Option("--template", "-T", help="Start from a starter template (see `wakeme templates`), e.g. hn-ai."),
+    ] = None,
     url: Annotated[Optional[list[str]], typer.Option("--url", "-u", help="Target URL (repeatable).")] = None,
     interval: Annotated[Optional[str], typer.Option("--interval", "-i", help="Polling interval, e.g. 30m, 2h, 1d.")] = None,
     channel: Annotated[Optional[list[str]], typer.Option("--channel", "-c", help="Channels, e.g. console,markdown,feishu.")] = None,
@@ -307,18 +392,42 @@ def add(
     as_json: Annotated[bool, typer.Option("--json", help="Print the created watch as JSON.")] = False,
     provider: Annotated[Optional[str], typer.Option("--provider", "-P", help=PROVIDER_HELP)] = None,
 ) -> None:
-    """Create a watch from a natural-language prompt."""
+    """Create a watch from a plain-language prompt — or from a starter template (--template)."""
     state = _state(ctx)
     state.use_provider(provider)
-    if not offline:
-        _warn_brain(state.config)
+    prompt = (prompt or "").strip() or None
+    if not prompt and not template:
+        _fail("Nothing to watch yet", "`wakeme add` needs a description of what to watch, or --template.",
+              tip=ADD_HELP_TIP)
     channels = _validate_channels(_split_csv(channel)) if channel else None
     if interval:
         parse_interval(interval)  # validate early with a friendly message
-    watch = _run_async(plan_watch(
-        prompt, state.config, urls=_split_csv(url), interval=interval, channels=channels,
-        name=name, min_urgency=min_urgency, tags=_split_csv(tag), offline=offline,
-    ))
+    urls = _split_csv(url)
+    if template:
+        tpl = get_template(template)
+        if len(urls) > 1:
+            raise ValueError("--template takes a single --url (create one watch per target).")
+        try:
+            watch = _run_async(plan_from_template(
+                tpl, state.config, url=urls[0] if urls else None, prompt=prompt, interval=interval,
+                channels=channels, name=name, min_urgency=min_urgency, tags=_split_csv(tag),
+            ))
+        except ValueError as exc:
+            _fail("Template needs a target", str(exc), tip="`wakeme templates` shows every template with a ready-to-copy command.")
+    else:
+        if not offline:
+            _warn_brain(state.config)
+        try:
+            watch = _run_async(plan_watch(
+                prompt or "", state.config, urls=urls, interval=interval, channels=channels,
+                name=name, min_urgency=min_urgency, tags=_split_csv(tag), offline=offline,
+            ))
+        except ValueError as exc:
+            if "No target found" not in str(exc):
+                raise
+            _fail("Where should WakeMe look?", "Your description has no URL to watch.",
+                  tip="add --url https://… (or github://owner/repo, hn://search?q=…, reddit://sub), "
+                      "or pick a ready-made template: wakeme templates")
     if source_type is not None:
         watch.source_type = source_type
     state.storage.save_watch(watch)
@@ -332,9 +441,108 @@ def add(
         console.print(_outcomes_table(outcomes))
     elif not as_json:
         console.print(Text.assemble(
-            ("Next: ", "dim"), (f"watchhound run {watch.id}", "cyan"), (" to capture a baseline, or ", "dim"),
-            ("watchhound daemon", "cyan"), (" to start prowling.", "dim"),
+            ("Next: ", "dim"), (f"wakeme run {watch.id}", "cyan"), (" to capture a baseline, or ", "dim"),
+            ("wakeme daemon", "cyan"), (" to start prowling.", "dim"),
         ))
+
+
+@app.command()
+@friendly_errors
+def templates(
+    lang: Annotated[str, typer.Option("--lang", "-l", help="Description language: en | zh.")] = "en",
+    as_json: Annotated[bool, typer.Option("--json", help="Output JSON.")] = False,
+) -> None:
+    """Browse curated starter templates — each one is a single copy-paste command."""
+    items = list_templates()
+    if as_json:
+        console.print_json(json.dumps([t.to_dict() for t in items], ensure_ascii=False))
+        return
+    zh = lang.lower().startswith("zh")
+    table = Table(title="🌱 Starter templates" + (" · 入门模板" if zh else ""), title_style="bold",
+                  header_style="bold", title_justify="left", expand=True, pad_edge=False)
+    table.add_column("Template", no_wrap=True)
+    table.add_column("What it watches", overflow="fold", ratio=3, min_width=24)
+    table.add_column("Target", overflow="fold", ratio=2, min_width=16)
+    table.add_column("Every", justify="right", no_wrap=True)
+    for tpl in items:
+        what = Text.assemble((tpl.title(lang), "bold"), "\n", ((tpl.description_zh if zh else tpl.description_en), "dim"))
+        target = Text(tpl.url) if not tpl.url_required else Text.assemble(
+            ("your URL", "yellow"), ("\ne.g. " + short_target(tpl.url), "dim"))
+        table.add_row(Text(f"{tpl.emoji} {tpl.slug}", style="bold"), what, target, tpl.interval)
+    console.print(table)
+    commands = Table.grid(padding=(0, 2))
+    commands.add_column(style="dim", no_wrap=True)
+    commands.add_column(style="bold cyan", no_wrap=True)  # never wrapped, so copy-paste stays intact
+    for tpl in items:
+        commands.add_row(tpl.slug, template_command(tpl))
+    console.print(Text("Copy & run:", style="bold"))
+    console.print(commands)
+    console.print(Text.assemble(
+        ("Tweak any of them: ", "dim"), ("--url", "cyan"), (" your target · ", "dim"), ("--interval 30m", "cyan"),
+        (" · ", "dim"), ("--channel feishu", "cyan"), (" · or pass your own prompt as the first argument.", "dim"),
+    ))
+
+
+@app.command()
+@friendly_errors
+def init(
+    ctx: typer.Context,
+    config: Annotated[
+        Optional[Path], typer.Option("--config", help="Where to write the config (default: ~/.wakeme/config.yaml).")
+    ] = None,
+    yes: Annotated[bool, typer.Option("--yes", "-y", help="No questions: write a clean default config right away.")] = False,
+) -> None:
+    """30-second setup wizard: pick a brain, a wake-up channel and (optionally) a starter watch."""
+    from .wizard import default_config_path, run_wizard
+
+    state = _state(ctx)
+    path = (config or state.config_path or default_config_path()).expanduser()
+    result = run_wizard(console, path, assume_yes=yes)
+    if result is None:
+        return
+    answers = result.answers
+    seeded: Optional[WatchSpec] = None
+    if answers.starter:
+        cfg = load_config(result.path, overrides={"db_path": state.db} if state.db else None)
+        storage = Storage(cfg.db_path)
+        try:
+            seeded = _run_async(plan_from_template(get_template(answers.starter), cfg, url=answers.starter_url))
+            storage.save_watch(seeded)
+        finally:
+            storage.close()
+
+    grid = Table.grid(padding=(0, 2))
+    grid.add_column(style="dim", no_wrap=True)
+    grid.add_column(overflow="fold")
+    grid.add_row("Config", Text.assemble((str(result.path), "green"), ("  (mode 600 — safe for secrets)", "dim")))
+    if result.backup:
+        grid.add_row("Backup", Text(str(result.backup), style="dim"))
+    brain = "auto (first API key found, else offline heuristic)" if answers.provider == "auto" \
+        else brain_display_name(answers.provider)
+    grid.add_row("Brain", Text(brain, style="bold magenta"))
+    channels = ["console", "markdown"] + ([answers.channel] if answers.channel != "terminal" else [])
+    grid.add_row("Channels", ", ".join(channels))
+    if seeded is not None:
+        grid.add_row("Starter", Text.assemble((seeded.name, "bold"), (f"  #{seeded.id}", "cyan")))
+    nxt = Table.grid(padding=(0, 2))
+    nxt.add_column(style="bold cyan", no_wrap=True)
+    nxt.add_column(style="dim")
+    nxt.add_row("wakeme demo", "watch the noise filter work in 3 seconds")
+    nxt.add_row("wakeme run" if seeded else "wakeme templates", "capture your first baseline" if seeded else "pick a ready-made watch")
+    nxt.add_row("wakeme daemon", "prowl 24/7 — WakeMe stays quiet until something matters")
+    nxt.add_row("wakeme ui", "open the radar dashboard")
+    try:
+        discovered = find_config_file()
+    except FileNotFoundError:
+        discovered = None
+    parts: list[Any] = [grid, Text(""), Text("Next:", style="bold"), nxt]
+    if discovered is None or discovered.resolve() != result.path.resolve():
+        parts += [Text(""), Text.assemble(
+            ("Heads-up: WakeMe won't find this file on its own — use ", "yellow"),
+            (f"wakeme --config {result.path} …", "cyan"), (" or ", "yellow"),
+            (f"export WAKEME_CONFIG={result.path}", "cyan"),
+        )]
+    console.print(Panel(Group(*parts), title="✅ You're ready!", title_align="left", border_style="green", expand=False))
 
 
 @app.command("list")
@@ -355,15 +563,16 @@ def list_cmd(
         console.print(Panel(
             Text.assemble(
                 "No watches yet. Try:\n\n",
-                ("  watchhound add \"Watch https://github.com/astral-sh/uv releases daily\"\n", "cyan"),
-                ("  watchhound import examples/watches.example.yaml\n", "cyan"),
-                ("  watchhound demo", "cyan"), ("   (3-second offline tour)", "dim"),
+                ("  wakeme add --template hn-ai", "cyan"), ("   (one-command starter · see `wakeme templates`)\n", "dim"),
+                ("  wakeme add \"Watch https://github.com/astral-sh/uv releases daily\"\n", "cyan"),
+                ("  wakeme init", "cyan"), ("   (30-second setup wizard)\n", "dim"),
+                ("  wakeme demo", "cyan"), ("   (3-second offline tour)", "dim"),
             ),
-            title="🐺 Watchhound", border_style="grey50", expand=False,
+            title="🔔 WakeMe", border_style="grey50", expand=False,
         ))
         return
     wide = console.width >= 130
-    table = Table(title=f"🐺 {len(watches)} watch(es)", title_style="bold", header_style="bold",
+    table = Table(title=f"🔔 {len(watches)} watch(es)", title_style="bold", header_style="bold",
                   expand=True, pad_edge=False)
     table.add_column("ID", style="cyan", no_wrap=True, min_width=8)
     table.add_column("Name", style="bold", overflow="fold", ratio=3, min_width=12)
@@ -413,7 +622,8 @@ def run(
         outcomes = _run_async(engine.run_watch(watch_id, force=force, dry_run=dry_run, offline=offline))
     else:
         if not state.storage.list_watches():
-            _fail("Nothing to run", "No watches yet. Add one with `watchhound add \"...\"` or try `watchhound demo`.")
+            _fail("Nothing to run", "No watches yet.",
+                  tip='wakeme templates (one-command starters) · wakeme add "…" · or wakeme demo for a tour')
         outcomes = _run_async(engine.run_all(due_only=due, force=force, dry_run=dry_run, offline=offline))
     if as_json:
         console.print_json(json.dumps([o.model_dump(mode="json") for o in outcomes], ensure_ascii=False))
@@ -520,13 +730,13 @@ def status(
              " ".join(f"{k}:{v}" for k, v in sorted(stats["alerts_by_urgency"].items())) or "—"),
         _kpi("Tokens saved (est.)", f"~{stats['estimated_tokens_saved']:,}", "green", f"{stats['tokens_used']:,} tokens used"),
     ]
-    console.print(Panel(Columns(kpis, equal=True, expand=False), title="🐺 Watchhound status", title_align="left",
+    console.print(Panel(Columns(kpis, equal=True, expand=False), title="🔔 WakeMe status", title_align="left",
                         border_style="bright_blue"))
     info = Table.grid(padding=(0, 2))
     info.add_column(style="dim")
     info.add_column()
     if provider == "none":
-        judge = Text("heuristic (offline) — set an API key or pick a local CLI; see `watchhound providers`",
+        judge = Text("heuristic (offline) — set an API key or pick a local CLI; see `wakeme providers`",
                      style="yellow")
     elif is_cli_provider(provider):
         judge = Text(f"local CLI · {provider} · 0 API keys", style="magenta")
@@ -581,15 +791,16 @@ def ui(
     except ImportError as exc:
         _fail(
             "Web UI unavailable",
-            "The Radar Command Center (watchhound.web.app) is not installed in this build yet.\n"
+            "The Radar Command Center (wakeme.web.app) is not installed in this build yet.\n"
             f"Details: {exc}",
         )
         return
     factory = getattr(web_app_module, "create_app", None)
     asgi = factory(state.config) if callable(factory) else getattr(web_app_module, "app", None)
     if asgi is None:
-        _fail("Web UI unavailable", "watchhound.web.app exposes neither create_app() nor app.")
-    console.print(Text.assemble(("🐺 Radar Command Center → ", "bold"), (f"http://{host}:{port}", "underline cyan")))
+        _fail("Web UI unavailable", "wakeme.web.app exposes neither create_app() nor app.")
+    console.print(Text.assemble(("🔔 Radar Command Center → ", "bold"), (f"http://{host}:{port}", "underline cyan"),
+                                ("   (new here? click ▶ Try Live Demo)", "dim")))
     uvicorn.run(asgi, host=host, port=port, log_level="info")
 
 
@@ -628,7 +839,7 @@ def providers(
         "heuristic": "Heuristic (offline, 0 tokens)",
     }[active.mode]
     brain.add_row("Mode", mode_label)
-    brain.add_row("Requested", f"{active.requested} (via --provider / WATCHHOUND_LLM_PROVIDER / llm.provider)")
+    brain.add_row("Requested", f"{active.requested} (via --provider / WAKEME_LLM_PROVIDER / llm.provider)")
     if active.mode == "api":
         brain.add_row("Model", Text(active.model or "—", style="cyan"))
         brain.add_row("Base URL", active.base_url or "—")
@@ -637,7 +848,7 @@ def providers(
         brain.add_row("Binary", Text.assemble((active.binary or "—", "cyan"), " · ", found))
         brain.add_row("Command", " ".join(active.command))
         brain.add_row("Timeout", f"{state.config.llm.cli_timeout_seconds:g}s")
-    brain.add_row("CLI auto-fallback", "on" if active.allow_cli_auto else "off (set WATCHHOUND_CLI_AUTO=1 to opt in)")
+    brain.add_row("CLI auto-fallback", "on" if active.allow_cli_auto else "off (set WAKEME_CLI_AUTO=1 to opt in)")
     if active.warning:
         brain.add_row("Warning", Text(active.warning, style="yellow"))
     console.print(Panel(brain, title="🧠 Active brain", title_align="left",
@@ -679,9 +890,9 @@ def providers(
         cli_table.add_row(name, tool, Text(row.binary or "—", style="cyan"), detected, hint)
     console.print(cli_table)
     console.print(Text.assemble(
-        ("Switch brains in one flag: ", "dim"), ("watchhound --provider deepseek run", "cyan"), ("  ·  ", "dim"),
-        ("watchhound --provider claude-cli run", "cyan"), ("  ·  ", "dim"),
-        ("WATCHHOUND_LLM_PROVIDER=qwen-cli watchhound run", "cyan"),
+        ("Switch brains in one flag: ", "dim"), ("wakeme --provider deepseek run", "cyan"), ("  ·  ", "dim"),
+        ("wakeme --provider claude-cli run", "cyan"), ("  ·  ", "dim"),
+        ("WAKEME_LLM_PROVIDER=qwen-cli wakeme run", "cyan"),
     ))
 
 

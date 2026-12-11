@@ -1,8 +1,8 @@
 """Zero-dependency stdio MCP server (JSON-RPC 2.0, newline-delimited).
 
-Plug Watchhound into Claude Code / Cursor / any MCP client::
+Plug WakeMe into Claude Code / Cursor / any MCP client::
 
-    {"mcpServers": {"watchhound": {"command": "watchhound", "args": ["mcp"]}}}
+    {"mcpServers": {"wakeme": {"command": "wakeme", "args": ["mcp"]}}}
 
 Tools: ``add_watch``, ``list_watches``, ``run_check``, ``list_alerts``, ``get_status``.
 stdout carries protocol messages only; all human output goes to stderr.
@@ -114,28 +114,28 @@ TOOLS: list[dict[str, Any]] = [
 
 RESOURCES: list[dict[str, Any]] = [
     {
-        "uri": "watchhound://alerts/latest.md",
+        "uri": "wakeme://alerts/latest.md",
         "name": "latest-alerts-markdown",
         "title": "Latest Intel Briefings (Markdown)",
-        "description": "Human- and agent-readable Markdown digest of the 20 most recent Watchhound intelligence alerts.",
+        "description": "Human- and agent-readable Markdown digest of the 20 most recent WakeMe intelligence alerts.",
         "mimeType": "text/markdown",
     },
     {
-        "uri": "watchhound://alerts/latest.json",
+        "uri": "wakeme://alerts/latest.json",
         "name": "latest-alerts-json",
         "title": "Latest Intel Briefings (JSON)",
-        "description": "Structured JSON feed of the 20 most recent Watchhound intelligence alerts.",
+        "description": "Structured JSON feed of the 20 most recent WakeMe intelligence alerts.",
         "mimeType": "application/json",
     },
     {
-        "uri": "watchhound://watches.json",
+        "uri": "wakeme://watches.json",
         "name": "watches-json",
         "title": "Active Watch Fleet (JSON)",
         "description": "All configured watches, targets, intervals and alert counts (custom request headers redacted).",
         "mimeType": "application/json",
     },
     {
-        "uri": "watchhound://status.json",
+        "uri": "wakeme://status.json",
         "name": "status-json",
         "title": "Funnel Telemetry & Status (JSON)",
         "description": "Two-stage funnel KPIs, L1 noise-filter rate, estimated tokens saved and active judge metadata.",
@@ -252,12 +252,12 @@ class MCPServer:
                     "tools": {"listChanged": False},
                     "resources": {"subscribe": False, "listChanged": False},
                 },
-                "serverInfo": {"name": "watchhound", "title": "Watchhound", "version": __version__},
+                "serverInfo": {"name": "wakeme", "title": "WakeMe", "version": __version__},
                 "instructions": (
-                    "Watchhound monitors web pages, feeds, GitHub releases, Hacker News and Reddit. "
+                    "WakeMe monitors web pages, feeds, GitHub releases, Hacker News and Reddit. "
                     "Use add_watch with a plain-language intent, run_check to sweep now, "
                     "list_alerts to read intel briefings, get_status for funnel KPIs, "
-                    "or read watchhound://alerts/latest.md and watchhound://watches.json as MCP resources "
+                    "or read wakeme://alerts/latest.md and wakeme://watches.json as MCP resources "
                     "(compatible with openai/mcpfs filesystem mounts)."
                 ),
             }
@@ -393,9 +393,9 @@ class MCPServer:
 
     # ------------------------------------------------------------ resources
     async def _read_resource(self, uri: str) -> dict[str, Any]:
-        if uri == "watchhound://alerts/latest.md":
+        if uri == "wakeme://alerts/latest.md":
             alerts = self.storage.list_alerts(20)
-            lines = ["# Watchhound — Latest Intel Briefings", ""]
+            lines = ["# WakeMe — Latest Intel Briefings", ""]
             if not alerts:
                 lines.append("_No intelligence alerts recorded yet._")
             for alert in alerts:
@@ -418,7 +418,7 @@ class MCPServer:
                     {"uri": uri, "mimeType": "text/markdown", "text": "\n".join(lines).rstrip() + "\n"}
                 ]
             }
-        if uri == "watchhound://alerts/latest.json":
+        if uri == "wakeme://alerts/latest.json":
             payload = await self._tool_list_alerts({"limit": 20})
             return {
                 "contents": [
@@ -429,7 +429,7 @@ class MCPServer:
                     }
                 ]
             }
-        if uri == "watchhound://watches.json":
+        if uri == "wakeme://watches.json":
             payload = await self._tool_list_watches({})
             return {
                 "contents": [
@@ -440,7 +440,7 @@ class MCPServer:
                     }
                 ]
             }
-        if uri == "watchhound://status.json":
+        if uri == "wakeme://status.json":
             payload = await self._tool_get_status({})
             return {
                 "contents": [

@@ -11,22 +11,22 @@ import httpx
 import pytest
 from rich.console import Console
 
-from watchhound.fetchers import FetchResult
-from watchhound.models import AppConfig, ChannelConfig, LLMConfig, SourceType
-from watchhound.storage import Storage
+from wakeme.fetchers import FetchResult
+from wakeme.models import AppConfig, ChannelConfig, LLMConfig, SourceType
+from wakeme.storage import Storage
 
 T = TypeVar("T")
 
 _ENV_VARS = [
     "OPENAI_API_KEY", "OPENAI_BASE_URL", "OPENAI_MODEL", "ANTHROPIC_API_KEY", "ANTHROPIC_BASE_URL",
-    "ANTHROPIC_MODEL", "WATCHHOUND_LLM_PROVIDER", "WATCHHOUND_DB", "WATCHHOUND_BRIEFINGS_DIR",
-    "WATCHHOUND_CONFIG", "WATCHHOUND_OFFLINE", "FEISHU_WEBHOOK_URL", "FEISHU_SECRET",
+    "ANTHROPIC_MODEL", "WAKEME_LLM_PROVIDER", "WAKEME_DB", "WAKEME_BRIEFINGS_DIR",
+    "WAKEME_CONFIG", "WAKEME_OFFLINE", "FEISHU_WEBHOOK_URL", "FEISHU_SECRET",
     "DINGTALK_WEBHOOK_URL", "DINGTALK_SECRET", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID",
-    "SLACK_WEBHOOK_URL", "DISCORD_WEBHOOK_URL", "WATCHHOUND_WEBHOOK_URL", "GITHUB_TOKEN", "GH_TOKEN",
+    "SLACK_WEBHOOK_URL", "DISCORD_WEBHOOK_URL", "WAKEME_WEBHOOK_URL", "GITHUB_TOKEN", "GH_TOKEN",
     # provider presets + local CLI backends
     "DEEPSEEK_API_KEY", "DASHSCOPE_API_KEY", "MOONSHOT_API_KEY", "KIMI_API_KEY", "ZHIPU_API_KEY",
-    "ZHIPUAI_API_KEY", "MINIMAX_API_KEY", "ARK_API_KEY", "SILICONFLOW_API_KEY", "WATCHHOUND_LLM_MODEL",
-    "WATCHHOUND_LLM_BASE_URL", "WATCHHOUND_CLI_COMMAND", "WATCHHOUND_CLI_TIMEOUT", "WATCHHOUND_CLI_AUTO",
+    "ZHIPUAI_API_KEY", "MINIMAX_API_KEY", "ARK_API_KEY", "SILICONFLOW_API_KEY", "WAKEME_LLM_MODEL",
+    "WAKEME_LLM_BASE_URL", "WAKEME_CLI_COMMAND", "WAKEME_CLI_TIMEOUT", "WAKEME_CLI_AUTO",
 ]
 
 
@@ -41,7 +41,7 @@ def hermetic_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     for name in _ENV_VARS:
         monkeypatch.delenv(name, raising=False)
     home = tmp_path / "wh-home"
-    monkeypatch.setenv("WATCHHOUND_HOME", str(home))
+    monkeypatch.setenv("WAKEME_HOME", str(home))
     monkeypatch.chdir(tmp_path)
 
     async def _no_async_network(self: Any, request: httpx.Request) -> httpx.Response:
@@ -58,7 +58,7 @@ def hermetic_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 @pytest.fixture
 def config(tmp_path: Path) -> AppConfig:
     return AppConfig(
-        db_path=str(tmp_path / "watchhound.db"),
+        db_path=str(tmp_path / "wakeme.db"),
         llm=LLMConfig(provider="none"),
         channels=ChannelConfig(markdown_dir=str(tmp_path / "briefings")),
         offline=True,

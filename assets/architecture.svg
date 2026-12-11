@@ -1,184 +1,176 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="art-title art-desc">
-  <title id="art-title">Watchhound — Two-Stage Web Intelligence Funnel</title>
-  <desc id="art-desc">Inputs pass through a zero-token structural diff gate and an intent-aware intelligence judge. Meaningful signals go to delivery and control surfaces, and SQLite persists local state.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <title>WakeMe — Two-Stage Web Intelligence Funnel</title>
+  <desc>Source fetchers feed a zero-token structural diff gate, an intent judge, and a wake-up control plane backed by SQLite.</desc>
   <defs>
-    <linearGradient id="background" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#070B14"/>
-      <stop offset="100%" stop-color="#0D1526"/>
+    <linearGradient id="canvas" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0" stop-color="#070B14"/>
+      <stop offset="1" stop-color="#0D1526"/>
     </linearGradient>
-    <linearGradient id="stage-neutral" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#111D2F"/>
-      <stop offset="100%" stop-color="#0D1625"/>
-    </linearGradient>
-    <linearGradient id="stage-l1" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0F2527"/>
-      <stop offset="100%" stop-color="#0D1A26"/>
-    </linearGradient>
-    <linearGradient id="stage-l2" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#211D36"/>
-      <stop offset="100%" stop-color="#101A2B"/>
-    </linearGradient>
-    <linearGradient id="persistence" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#14293C"/>
-      <stop offset="100%" stop-color="#111C2F"/>
-    </linearGradient>
-    <linearGradient id="flow" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#34D399"/>
-      <stop offset="100%" stop-color="#67E8F9"/>
-    </linearGradient>
-    <radialGradient id="mint-halo" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#10B981" stop-opacity="0.21"/>
-      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    <radialGradient id="ambient">
+      <stop offset="0" stop-color="#10B981" stop-opacity=".16"/>
+      <stop offset=".57" stop-color="#06B6D4" stop-opacity=".07"/>
+      <stop offset="1" stop-color="#06B6D4" stop-opacity="0"/>
     </radialGradient>
-    <radialGradient id="violet-halo" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.22"/>
-      <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0"/>
+    <radialGradient id="connector-glow">
+      <stop offset="0" stop-color="#6EE7B7" stop-opacity=".31"/>
+      <stop offset="1" stop-color="#10B981" stop-opacity="0"/>
     </radialGradient>
+    <linearGradient id="source-card" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0" stop-color="#152132"/>
+      <stop offset="1" stop-color="#101827"/>
+    </linearGradient>
+    <linearGradient id="gate-card" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0" stop-color="#112A2D"/>
+      <stop offset="1" stop-color="#0D1C25"/>
+    </linearGradient>
+    <linearGradient id="judge-card" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0" stop-color="#112731"/>
+      <stop offset="1" stop-color="#101D29"/>
+    </linearGradient>
+    <linearGradient id="delta" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0" stop-color="#133432"/>
+      <stop offset="1" stop-color="#14443D"/>
+    </linearGradient>
+    <linearGradient id="rail">
+      <stop offset="0" stop-color="#162A34"/>
+      <stop offset="1" stop-color="#111D2D"/>
+    </linearGradient>
   </defs>
-  <rect x="0" y="0" width="1280" height="640" rx="0" fill="url(#background)"/>
-  <path d="M20 0V640 M60 0V640 M100 0V640 M140 0V640 M180 0V640 M220 0V640 M260 0V640 M300 0V640 M340 0V640 M380 0V640 M420 0V640 M460 0V640 M500 0V640 M540 0V640 M580 0V640 M620 0V640 M660 0V640 M700 0V640 M740 0V640 M780 0V640 M820 0V640 M860 0V640 M900 0V640 M940 0V640 M980 0V640 M1020 0V640 M1060 0V640 M1100 0V640 M1140 0V640 M1180 0V640 M1220 0V640 M1260 0V640 M0 17H1280 M0 57H1280 M0 97H1280 M0 137H1280 M0 177H1280 M0 217H1280 M0 257H1280 M0 297H1280 M0 337H1280 M0 377H1280 M0 417H1280 M0 457H1280 M0 497H1280 M0 537H1280 M0 577H1280 M0 617H1280" fill="none" stroke="#142034" stroke-width="1"/>
-  <rect x="18.5" y="17.5" width="1243" height="605" rx="18" fill="none" stroke="#24354B"/>
-  <circle cx="359" cy="263" r="240" fill="url(#mint-halo)"/>
-  <circle cx="763" cy="246" r="240" fill="url(#violet-halo)"/>
-  <path d="M19 68V35a17 17 0 0 1 17-17h34M1210 622h34a17 17 0 0 0 17-17v-34" fill="none" stroke="#42667A" stroke-width="1.25"/>
-  <path d="M40 48h31" fill="none" stroke="#67E8F9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="40" y="89" fill="#EFF7FF" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="33" font-weight="bold" data-max-width="1198">Watchhound — Two-Stage Web Intelligence Funnel</text>
-  <text x="40" y="120" fill="#9AAFC6" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="16" data-max-width="1198">Why burn tokens on unchanged pages? Filter 95% of noise before the LLM ever wakes up.</text>
-  <rect x="40" y="156" width="204" height="290" rx="16" fill="url(#stage-neutral)" stroke="#33455D"/>
-  <rect x="264" y="156" width="253" height="290" rx="16" fill="url(#stage-l1)" stroke="#32675F"/>
-  <rect x="570" y="156" width="315" height="290" rx="16" fill="url(#stage-l2)" stroke="#544F79"/>
-  <rect x="905" y="156" width="335" height="290" rx="16" fill="url(#stage-neutral)" stroke="#33455D"/>
-  <path d="M65 156h34M289 156h34M595 156h34M930 156h34" fill="none" stroke="#55738E" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M289 156h34" fill="none" stroke="#6EE7B7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M595 156h34" fill="none" stroke="#C4B5FD" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <text x="64" y="189" fill="#EFF7FF" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" data-max-width="156">Multi-Source</text>
-  <text x="64" y="211" fill="#EFF7FF" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" data-max-width="156">Fetchers</text>
+
+  <rect width="1280" height="640" fill="url(#canvas)"/>
+  <ellipse cx="608" cy="290" rx="544" ry="304" fill="url(#ambient)"/>
+  <path d="M48 0V640 M96 0V640 M144 0V640 M192 0V640 M240 0V640 M288 0V640 M336 0V640 M384 0V640 M432 0V640 M480 0V640 M528 0V640 M576 0V640 M624 0V640 M672 0V640 M720 0V640 M768 0V640 M816 0V640 M864 0V640 M912 0V640 M960 0V640 M1008 0V640 M1056 0V640 M1104 0V640 M1152 0V640 M1200 0V640 M1248 0V640 M0 40H1280 M0 88H1280 M0 136H1280 M0 184H1280 M0 232H1280 M0 280H1280 M0 328H1280 M0 376H1280 M0 424H1280 M0 472H1280 M0 520H1280 M0 568H1280 M0 616H1280"
+        fill="none" stroke="#7BA4B8" stroke-opacity=".077"/>
+  <rect x=".5" y=".5" width="1279" height="639" fill="none" stroke="#2B3A50"/>
+
+  <g font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+    <path d="M49 33H86" stroke="#6EE7B7" stroke-width="2" stroke-linecap="round"/>
+    <path d="M94 33H106" stroke="#06B6D4" stroke-opacity=".55" stroke-linecap="round"/>
+    <text x="48" y="76" data-max-width="1184" fill="#F8FAFC" font-size="36" font-weight="700">WakeMe — Two-Stage Web Intelligence Funnel</text>
+    <text x="49" y="111" data-max-width="1183" fill="#B0C3D2" font-size="17">Why burn tokens on unchanged pages? Filter 95% of noise before the LLM ever wakes up.</text>
+  </g>
+
   <g>
-    <rect x="56" y="233" width="172" height="31" rx="10" fill="#142237" stroke="#2A4158"/>
-    <g transform="translate(80 243)">
-      <path d="M1 2h10v8H1Zm0 3h10" fill="none" stroke="#67E8F9" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="322" cy="291" r="30" fill="url(#connector-glow)"/>
+    <circle cx="602" cy="399" r="31" fill="url(#connector-glow)"/>
+    <circle cx="918" cy="291" r="30" fill="url(#connector-glow)"/>
+    <path d="M304 291H334 M584 399H614 M900 291H930" fill="none" stroke="#10B981" stroke-opacity=".15" stroke-width="10" stroke-linecap="round"/>
+    <path d="M304 291H334 M584 399H614 M900 291H930" fill="none" stroke="#6EE7B7" stroke-width="1.6"/>
+  </g>
+
+  <g>
+    <rect x="48" y="151" width="260" height="290" rx="17" fill="url(#source-card)" stroke="#37495E"/>
+    <rect x="336" y="151" width="252" height="290" rx="17" fill="url(#gate-card)" stroke="#388D77"/>
+    <rect x="616" y="151" width="288" height="290" rx="17" fill="url(#judge-card)" stroke="#337685"/>
+    <rect x="932" y="151" width="300" height="290" rx="17" fill="url(#source-card)" stroke="#435568"/>
+    <path d="M68 151H116 M356 151H417 M636 151H697 M952 151H1000"
+          fill="none" stroke="#6EE7B7" stroke-opacity=".64" stroke-width="2" stroke-linecap="round"/>
+    <path d="M330 286L335 291 330 296 M610 394L615 399 610 404 M926 286L931 291 926 296"
+          fill="none" stroke="#A1F2D6" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="308" cy="291" r="2.7" fill="#6EE7B7"/>
+    <circle cx="588" cy="399" r="2.7" fill="#6EE7B7"/>
+    <circle cx="904" cy="291" r="2.7" fill="#6EE7B7"/>
+  </g>
+
+  <g font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+    <g font-weight="700" fill="#F8FAFC">
+      <text x="70" y="190" data-max-width="216" font-size="16.5">Multi-Source Fetchers</text>
+      <text x="358" y="190" data-max-width="208" font-size="15.5">L1 Structural Diff Gate</text>
+      <text x="638" y="190" data-max-width="244" font-size="19">L2 Intelligence Judge</text>
+      <text x="954" y="190" data-max-width="256" font-size="18">Wake-Up &amp; Control Plane</text>
     </g>
-    <text x="99" y="253" fill="#DEEAF8" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12.5" data-max-width="105">Web Pages</text>
-  </g>
-  <g>
-    <rect x="56" y="272" width="172" height="31" rx="10" fill="#142237" stroke="#2A4158"/>
-    <g transform="translate(80 282)">
-      <path d="M1 2h6l4 4-5 5L1 6Zm3 2h.01" fill="none" stroke="#C4B5FD" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <g stroke="#4A6070" stroke-opacity=".56">
+      <path d="M70 208H286 M70 251H286 M70 292H286 M70 333H286 M70 374H286"/>
+      <path d="M638 208H882"/>
+      <path d="M954 208H1210 M954 254H1210 M954 301H1210 M954 348H1210"/>
     </g>
-    <text x="99" y="292" fill="#DEEAF8" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" data-max-width="105">GitHub Releases</text>
-  </g>
-  <g>
-    <rect x="56" y="311" width="172" height="31" rx="10" fill="#142237" stroke="#2A4158"/>
-    <g transform="translate(80 321)">
-      <path d="M1 2l5 5 5-5M6 7v4" fill="none" stroke="#FBBF24" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+    <g fill="none" stroke="#7DDECF" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="78" cy="232" r="7"/>
+      <path d="M71 232H85 M78 225C74 228 74 236 78 239 M78 225C82 228 82 236 78 239"/>
+      <path d="M71 268L77 262H85V270L79 276Z M81 266H81.3"/>
+      <path d="M71 309L77 303 81 307 86 302 M81 302H86V307"/>
+      <path d="M71 344A14 14 0 0 1 85 358 M71 350A8 8 0 0 1 79 358"/>
+      <circle cx="72" cy="357" r="1" fill="#7DDECF"/>
+      <path d="M71 386H77L79 389H86V398H71Z"/>
     </g>
-    <text x="99" y="331" fill="#DEEAF8" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12.5" data-max-width="105">Hacker News</text>
-  </g>
-  <g>
-    <rect x="56" y="350" width="172" height="31" rx="10" fill="#142237" stroke="#2A4158"/>
-    <g transform="translate(80 360)">
-      <path d="M1 2a9 9 0 0 1 9 9M1 6a5 5 0 0 1 5 5m-5 0h.01" fill="none" stroke="#FBA7A5" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+    <g fill="#D8E5EE" font-size="15">
+      <text x="99" y="237" data-max-width="187">Web Pages</text>
+      <text x="99" y="278" data-max-width="187">GitHub Releases</text>
+      <text x="99" y="319" data-max-width="187">Hacker News</text>
+      <text x="99" y="360" data-max-width="187">Reddit / RSS</text>
+      <text x="99" y="401" data-max-width="187">Local / mcpfs Files</text>
     </g>
-    <text x="99" y="370" fill="#DEEAF8" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12.5" data-max-width="105">Reddit / RSS</text>
-  </g>
-  <g>
-    <rect x="56" y="389" width="172" height="31" rx="10" fill="#142237" stroke="#2A4158"/>
-    <g transform="translate(80 399)">
-      <path d="M1 3h4l2 2h4v6H1Z" fill="none" stroke="#6EE7B7" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <rect x="358" y="207" width="107" height="31" rx="15.5" fill="#144438" stroke="#3A9E81"/>
+    <text x="411.5" y="226" data-max-width="67" text-anchor="middle" fill="#A7F3D0" font-family="DejaVu Sans Mono, monospace" font-size="11.5" font-weight="700">0 TOKENS</text>
+    <g stroke="#6EE7B7" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+      <path d="M359 263L362 266 368 260 M359 299L362 302 368 296 M359 335L362 338 368 332"/>
     </g>
-    <text x="99" y="409" fill="#DEEAF8" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12.5" data-max-width="105">Local Files</text>
-  </g>
-  <text x="288" y="189" fill="#EFF7FF" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" data-max-width="205">L1 Structural</text>
-  <text x="288" y="211" fill="#EFF7FF" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" data-max-width="205">Diff Gate</text>
-  <rect x="403" y="195" width="98" height="27" rx="13" fill="#133C33" stroke="#37776A"/>
-  <text x="427" y="212.5" fill="#6EE7B7" font-family="DejaVu Sans Mono, monospace" font-size="10" font-weight="bold" data-max-width="50">0 TOKENS</text>
-  <line x1="289" y1="240" x2="492" y2="240" stroke="#285052"/>
-  <line x1="289" y1="313" x2="492" y2="313" stroke="#285052"/>
-  <line x1="289" y1="349" x2="492" y2="349" stroke="#285052"/>
-  <path d="M292 255v73" fill="none" stroke="#316861" stroke-width="1.2"/>
-  <g>
-    <circle cx="292" cy="259" r="3" fill="#102E2E" stroke="#72D4B6"/>
-    <text x="308" y="263" fill="#DCECEB" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" data-max-width="185">Normalization</text>
-  </g>
-  <g>
-    <circle cx="292" cy="294" r="3" fill="#102E2E" stroke="#72D4B6"/>
-    <text x="308" y="298" fill="#DCECEB" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" data-max-width="185">Noise Stripping</text>
-  </g>
-  <g>
-    <circle cx="292" cy="330" r="3" fill="#102E2E" stroke="#72D4B6"/>
-    <text x="308" y="334" fill="#DCECEB" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" data-max-width="185">SHA-256 &amp; Semantic Diff</text>
-  </g>
-  <rect x="288" y="365" width="205" height="34" rx="9" fill="#10313A" stroke="#286574"/>
-  <text x="313" y="387" fill="#67E8F9" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" data-max-width="156">Real delta detected</text>
-  <line x1="493" y1="382" x2="516" y2="382" stroke="#4EB7C5"/>
-  <text x="594" y="189" fill="#EFF7FF" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" data-max-width="267">L2 LLM Intelligence Judge</text>
-  <line x1="594" y1="206" x2="861" y2="206" stroke="#403959"/>
-  <text x="594" y="230" fill="#C4B5FD" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" data-max-width="267">User Plain-English Intent</text>
-  <text x="594" y="252" fill="#D2D5EB" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" data-max-width="267">+ Diff  + History</text>
-  <rect x="594" y="267" width="267" height="79" rx="9" fill="#12182B" stroke="#474266"/>
-  <text x="618" y="289" fill="#C4B5FD" font-family="DejaVu Sans Mono, monospace" font-size="10" font-weight="bold" data-max-width="219">STRUCTURED JSON</text>
-  <text x="618" y="311" fill="#DFE5FA" font-family="DejaVu Sans Mono, monospace" font-size="13" data-max-width="219">urgency, summary</text>
-  <text x="618" y="331" fill="#DFE5FA" font-family="DejaVu Sans Mono, monospace" font-size="13" data-max-width="219">why_it_matters, action</text>
-  <text x="594" y="374" fill="#C0CEE2" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" data-max-width="267">OpenAI / Claude / DeepSeek / Ollama</text>
-  <text x="594" y="395" fill="#C0CEE2" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" data-max-width="267">+ Offline Heuristic</text>
-  <text x="929" y="189" fill="#EFF7FF" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" data-max-width="287">Delivery &amp; Control Plane</text>
-  <g>
-    <rect x="921" y="214" width="303" height="41" rx="10" fill="#142237" stroke="#2A4158"/>
-    <g transform="translate(945 228)">
-      <path d="M1 2h12v8H6l-4 3v-3H1Z" fill="none" stroke="#67E8F9" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+    <g fill="#D8E5EE" font-size="14.5">
+      <text x="380" y="268" data-max-width="186">Normalization</text>
+      <text x="380" y="304" data-max-width="186">Noise Stripping</text>
+      <text x="380" y="340" data-max-width="186">SHA-256 &amp; Semantic Diff</text>
     </g>
-    <text x="970" y="240" fill="#DCEAF8" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="bold" data-max-width="230">Feishu / Slack / Discord / Telegram</text>
-  </g>
-  <g>
-    <rect x="921" y="264" width="303" height="41" rx="10" fill="#142237" stroke="#2A4158"/>
-    <g transform="translate(945 278)">
-      <path d="M1 2h12v10H1Zm3 3 2 2-2 2m4 0h2" fill="none" stroke="#67E8F9" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M565 399H587" stroke="#6EE7B7" stroke-opacity=".78"/>
+    <rect x="358" y="380" width="208" height="38" rx="19" fill="url(#delta)" stroke="#64DDB4"/>
+    <circle cx="383" cy="399" r="10" fill="url(#connector-glow)"/>
+    <circle cx="383" cy="399" r="3.5" fill="#6EE7B7"/>
+    <text x="398" y="404" data-max-width="148" fill="#C5FAE6" font-size="13.2" font-weight="700">Real delta detected</text>
+
+    <text x="638" y="234" data-max-width="244" fill="#E1EDF2" font-size="15" font-weight="700">User Plain-English Intent</text>
+    <text x="638" y="253" data-max-width="244" fill="#AFC4D1" font-size="13">+ Diff + History</text>
+    <rect x="638" y="267" width="244" height="86" rx="10" fill="#0A1721" stroke="#345F6C"/>
+    <path d="M848 288L843 293 848 298 M859 288L864 293 859 298" fill="none"
+          stroke="#67E8F9" stroke-opacity=".76" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <g font-family="DejaVu Sans Mono, monospace">
+      <text x="658" y="294" data-max-width="167" fill="#8CE8F2" font-size="10.5" font-weight="700" letter-spacing=".8">STRUCTURED BRIEFING</text>
+      <text x="658" y="316" data-max-width="204" fill="#E0EBF0" font-size="11.5">urgency, summary</text>
+      <text x="658" y="335" data-max-width="204" fill="#E0EBF0" font-size="11.5">why_it_matters, action</text>
     </g>
-    <text x="970" y="290" fill="#DCEAF8" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" data-max-width="230">Terminal Rich Cards &amp; Markdown</text>
-  </g>
-  <g>
-    <rect x="921" y="314" width="303" height="41" rx="10" fill="#142237" stroke="#2A4158"/>
-    <g transform="translate(945 328)">
-      <path d="M1 2h12v9H1Zm4 11h4m-2-2v2" fill="none" stroke="#67E8F9" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="638" y="381" data-max-width="244" fill="#D8E5EE" font-size="13">Claude / Codex / Qwen / Kimi CLIs</text>
+    <text x="638" y="405" data-max-width="244" fill="#B5C9D6" font-size="13">+ 10 API Presets &amp; Offline Judge</text>
+
+    <g fill="none" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M962 222L968 227V234L972 237H952L956 234V227Z M960 241H964" stroke="#FCD34D"/>
+      <rect x="954" y="270" width="16" height="13" rx="2" stroke="#7DDECF"/>
+      <path d="M957 274L960 276.5 957 279 M963 279H967" stroke="#7DDECF"/>
+      <circle cx="962" cy="324" r="8" stroke="#7DDECF"/>
+      <path d="M962 324L968 319 M961 324H963" stroke="#7DDECF"/>
+      <path d="M962 362V367 M955 373H969 M955 378V373L962 367 969 373V378" stroke="#7DDECF"/>
     </g>
-    <text x="970" y="340" fill="#DCEAF8" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" data-max-width="230">Dark Radar Web UI</text>
+    <g fill="#D8E5EE">
+      <text x="980" y="235" data-max-width="230" font-size="11.5">Feishu / DingTalk / Slack / Discord / TG</text>
+      <text x="980" y="282" data-max-width="230" font-size="12">Terminal Cards &amp; Markdown Digests</text>
+      <text x="980" y="329" data-max-width="230" font-size="13">Bilingual Dark Radar Web UI</text>
+      <text x="980" y="376" data-max-width="230" font-size="13">Native MCP Server &amp; mcpfs</text>
+    </g>
   </g>
-  <rect x="921" y="364" width="303" height="58" rx="10" fill="#142237" stroke="#2A4158"/>
-  <g transform="translate(945 382)">
-    <path d="M5 1v4m4-4v4M3 5h8v3a4 4 0 0 1-8 0Zm4 7v2" fill="none" stroke="#67E8F9" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <g font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+    <path d="M462 441V451 M462 476V485 M760 441V451 M760 476V485"
+          fill="none" stroke="#728696" stroke-dasharray="3 3"/>
+    <path d="M458 481L462 485 466 481 M756 481L760 485 764 481"
+          fill="none" stroke="#8EA1AF" stroke-width="1.2" stroke-linejoin="round"/>
+    <text x="462" y="469" data-max-width="208" text-anchor="middle" fill="#AABBC8" font-size="12.5">No real change · ~95%</text>
+    <text x="760" y="469" data-max-width="244" text-anchor="middle" fill="#AABBC8" font-size="12.5">Irrelevant / Fluff</text>
+    <rect x="359" y="489" width="206" height="39" rx="10" fill="#121D2A" stroke="#405162"/>
+    <rect x="663" y="489" width="194" height="39" rx="10" fill="#121D2A" stroke="#405162"/>
+    <text x="462" y="514" data-max-width="166" text-anchor="middle" fill="#CEDAE3" font-size="13.5" font-weight="700">Silent Skip (0 Tokens)</text>
+    <text x="760" y="514" data-max-width="154" text-anchor="middle" fill="#CEDAE3" font-size="13.5" font-weight="700">Suppressed</text>
   </g>
-  <text x="970" y="388" fill="#DCEAF8" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" data-max-width="230">Native MCP Server</text>
-  <text x="970" y="406" fill="#9AAFC6" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" data-max-width="230">(Claude Code / Cursor)</text>
-  <g>
-    <line x1="244" y1="307" x2="262" y2="307" stroke="#76A3B8" stroke-width="1.5"/>
-    <path d="M254 302l6 5-6 5" fill="none" stroke="#76A3B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M517 382h16a9 9 0 0 0 9-9v-57a9 9 0 0 1 9-9h17" fill="none" stroke="url(#flow)" stroke-width="6" stroke-opacity="0.16" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M517 382h16a9 9 0 0 0 9-9v-57a9 9 0 0 1 9-9h17" fill="none" stroke="url(#flow)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M562 302l6 5-6 5" fill="none" stroke="#67E8F9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-    <line x1="885" y1="307" x2="903" y2="307" stroke="#67E8F9" stroke-width="1.5"/>
-    <path d="M895 302l6 5-6 5" fill="none" stroke="#67E8F9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <rect x="48" y="551" width="1184" height="55" rx="15" fill="url(#rail)" stroke="#3A5968"/>
+  <path d="M69 551H122" stroke="#6EE7B7" stroke-width="1.8" stroke-linecap="round"/>
+  <g fill="none" stroke="#8CEBD6" stroke-width="1.4" stroke-linecap="round">
+    <ellipse cx="82" cy="572" rx="10" ry="4"/>
+    <path d="M72 572V585C72 590 92 590 92 585V572 M72 578C72 583 92 583 92 578"/>
   </g>
-  <g>
-    <path d="M390 446v18m0 17v15" fill="none" stroke="#587089" stroke-width="1.3" stroke-dasharray="3 4"/>
-    <path d="M386 492l4 4 4-4" fill="none" stroke="#728A9F" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="301" y="459" width="179" height="27" rx="10" fill="#0D1828"/>
-    <text x="390" y="477" fill="#A7BACE" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11" data-max-width="131" text-anchor="middle">No real change · ~95%</text>
-    <rect x="288" y="502" width="205" height="35" rx="10" fill="#111E2E" stroke="#344A60"/>
-    <text x="390" y="524" fill="#B9CADD" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" data-max-width="157" text-anchor="middle">Silent Skip (0 Tokens)</text>
+  <g font-family="DejaVu Sans, Arial, Helvetica, sans-serif">
+    <text x="109" y="585" data-max-width="206" fill="#ECF7F8" font-size="16" font-weight="700">SQLite Local Memory</text>
+    <text x="323" y="584" data-max-width="20" fill="#6EE7B7" font-size="15">·</text>
+    <text x="347" y="584" data-max-width="863" fill="#B6CAD6" font-size="14">(Watches · Snapshots · Alerts · Token Savings Telemetry)</text>
   </g>
-  <g>
-    <path d="M727 446v18m0 17v15" fill="none" stroke="#587089" stroke-width="1.3" stroke-dasharray="3 4"/>
-    <path d="M723 492l4 4 4-4" fill="none" stroke="#728A9F" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
-    <rect x="607" y="459" width="241" height="27" rx="10" fill="#0D1828"/>
-    <text x="727" y="477" fill="#A7BACE" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" data-max-width="193" text-anchor="middle">Irrelevant / Fluff</text>
-    <rect x="594" y="502" width="267" height="35" rx="10" fill="#111E2E" stroke="#344A60"/>
-    <text x="727" y="524" fill="#B9CADD" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" data-max-width="219" text-anchor="middle">Suppressed</text>
-  </g>
-  <rect x="40" y="565" width="1200" height="38" rx="11" fill="url(#persistence)" stroke="#3A5169"/>
-  <g transform="translate(65 576)">
-    <path d="M1 3c0-3 13-3 13 0v9c0 3-13 3-13 0Zm0 0c0 3 13 3 13 0M1 7c0 3 13 3 13 0" fill="none" stroke="#67E8F9" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
-  </g>
-  <text x="92" y="589" fill="#E8F5FF" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" data-max-width="162">SQLite Local Memory</text>
-  <text x="256" y="589" fill="#B6C9DC" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" data-max-width="960">(Watches · Snapshots · Alerts · Token Savings Telemetry)</text>
+  <path d="M1174 579H1183L1188 573 1194 585 1199 579H1210" fill="none" stroke="#6EE7B7" stroke-opacity=".66" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

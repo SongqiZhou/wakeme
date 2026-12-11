@@ -1,4 +1,4 @@
-"""Watchhound — tell it what to watch in plain English; it only wakes you up when something matters.
+"""WakeMe — tell it what to watch in plain English; it only wakes you up when something matters.
 
 Two-stage intelligence funnel:
 

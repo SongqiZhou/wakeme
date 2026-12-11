@@ -2,7 +2,7 @@
 
 * OpenAI-compatible ``/chat/completions`` — OpenAI, DeepSeek, Qwen/DashScope, Kimi/Moonshot,
   Zhipu GLM, MiniMax, Doubao/Volcengine Ark, SiliconFlow, Ollama, vLLM, OpenRouter, … (see
-  :mod:`watchhound.providers` for the one-key presets).
+  :mod:`wakeme.providers` for the one-key presets).
 * Anthropic ``/v1/messages``.
 * Local CLIs you are already logged in to (Claude Code, Codex, Gemini CLI, Qwen Code, Kimi CLI,
   iFlow, CodeBuddy, or any custom command) — run with ``asyncio.create_subprocess_exec``
@@ -149,7 +149,7 @@ class LLMClient:
         if provider == "none":
             raise LLMError(
                 "No LLM configured (set an API key such as OPENAI_API_KEY / DEEPSEEK_API_KEY, or pick a "
-                "local CLI with --provider claude-cli) — run `watchhound providers` to see options"
+                "local CLI with --provider claude-cli) — run `wakeme providers` to see options"
             )
         if is_cli_provider(provider):
             # Local CLIs are not retried: a timeout already burned cli_timeout_seconds.
@@ -276,7 +276,7 @@ class LLMClient:
         if provider == "custom-cli":
             argv = split_cli_command(self.config.cli_command)
             if not argv:
-                raise LLMError("custom-cli needs llm.cli_command (or $WATCHHOUND_CLI_COMMAND)")
+                raise LLMError("custom-cli needs llm.cli_command (or $WAKEME_CLI_COMMAND)")
             return argv
         backend = CLI_BACKENDS.get(provider)
         if backend is None:
@@ -292,7 +292,7 @@ class LLMClient:
         env = {**os.environ, "NO_COLOR": "1", "TERM": "dumb"}
         # Run inside an empty scratch dir: the prompt carries untrusted web content, so an agentic CLI
         # must not find your project files lying around in its working directory.
-        with tempfile.TemporaryDirectory(prefix="watchhound-cli-") as workdir:
+        with tempfile.TemporaryDirectory(prefix="wakeme-cli-") as workdir:
             try:
                 proc = await asyncio.create_subprocess_exec(
                     *argv,
@@ -305,7 +305,7 @@ class LLMClient:
             except FileNotFoundError as exc:
                 raise LLMError(
                     f"{provider}: '{argv[0]}' not found in PATH — install it and log in, "
-                    "or run `watchhound providers`"
+                    "or run `wakeme providers`"
                 ) from exc
             except OSError as exc:  # permission denied, E2BIG, …
                 raise LLMError(f"{provider}: could not start '{argv[0]}': {exc}") from exc

@@ -1,26 +1,28 @@
-# Watchhound — example configuration
+# WakeMe — example configuration
 #
-#   cp examples/config.example.yaml ~/.watchhound/config.yaml     # or ./watchhound.yaml
-#   watchhound providers        # see which brain is active + every preset / local CLI
+# Prefer a guided setup? `wakeme init` asks 3 questions and writes ~/.wakeme/config.yaml (mode 600) for you.
+#
+#   cp examples/config.example.yaml ~/.wakeme/config.yaml     # or ./wakeme.yaml
+#   wakeme providers        # see which brain is active + every preset / local CLI
 #
 # Precedence: CLI flags (--provider, --db) > environment variables > this file > defaults.
 # Prefer env vars for secrets (DEEPSEEK_API_KEY=…); never commit real keys.
-# `watchhound status --json` / `watchhound providers --json` always redact them.
+# `wakeme status --json` / `wakeme providers --json` always redact them.
 
-db_path: ~/.watchhound/watchhound.db
+db_path: ~/.wakeme/wakeme.db
 default_interval_seconds: 3600
 default_channels: [console, markdown]
 
 # ---------------------------------------------------------------------------
-# LLM brain — pick ONE block below (uncomment it). With no key at all, Watchhound
+# LLM brain — pick ONE block below (uncomment it). With no key at all, WakeMe
 # still works: the offline heuristic judge kicks in (0 tokens).
 #
 # provider: auto (default) → first configured key wins:
 #   OpenAI → Anthropic → DeepSeek → Qwen → Kimi → GLM → MiniMax → Doubao → SiliconFlow
 #   → a custom *local* base_url. Local AI CLIs are never auto-spawned unless
-#   allow_cli_auto: true (or WATCHHOUND_CLI_AUTO=1).
-# One-flag switch: `watchhound --provider deepseek run`, `watchhound --provider claude-cli run`
-# Universal model override: WATCHHOUND_LLM_MODEL=…  ·  preset URL override: provider_base_url
+#   allow_cli_auto: true (or WAKEME_CLI_AUTO=1).
+# One-flag switch: `wakeme --provider deepseek run`, `wakeme --provider claude-cli run`
+# Universal model override: WAKEME_LLM_MODEL=…  ·  preset URL override: provider_base_url
 # ---------------------------------------------------------------------------
 llm:
   provider: auto
@@ -113,4 +115,4 @@ channels:
   # discord_webhook_url: https://discord.com/api/webhooks/...
   # telegram_bot_token: "123456:ABC..."
   # telegram_chat_id: "42"
-  # generic_webhook_url: https://example.com/watchhound-hook
+  # generic_webhook_url: https://example.com/wakeme-hook

@@ -1,4 +1,4 @@
-"""``python -m watchhound`` entry point."""
+"""``python -m wakeme`` entry point."""
 
 from .cli import main
 

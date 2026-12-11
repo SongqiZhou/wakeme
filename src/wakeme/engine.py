@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import io
 import signal
 import tempfile
 import time
@@ -42,7 +43,7 @@ FetchFunc = Callable[[str, SourceType, dict[str, str]], Awaitable[FetchResult]]
 
 
 class WatchEngine:
-    """The heart of Watchhound.
+    """The heart of WakeMe.
 
     ``fetch_func`` can be injected for tests (``async (url, source_type, headers) -> FetchResult``).
     """
@@ -248,7 +249,7 @@ class WatchEngine:
             watches = self.storage.list_watches(enabled_only=True)
             self.console.print(Panel(
                 Text.assemble(
-                    ("🐺 Watchhound daemon online\n", "bold green"),
+                    ("🔔 WakeMe daemon online\n", "bold green"),
                     (f"{len(watches)} active watch(es) · tick every {tick_seconds:g}s · "
                      f"judge: {self.judge.mode if not offline else 'heuristic'} · Ctrl+C to stop", "dim"),
                 ),
@@ -272,7 +273,7 @@ class WatchEngine:
                 loop.remove_signal_handler(sig)
             self._stop_event = None
             if not quiet:
-                self.console.print("[dim]🐺 Watchhound daemon stopped cleanly.[/dim]")
+                self.console.print("[dim]🔔 WakeMe daemon stopped cleanly.[/dim]")
         return ticks
 
     @staticmethod
@@ -360,6 +361,40 @@ _BASE_CHANGELOG = [
     ("v1.4.1 — Minor improvements", "Faster CSV export and a refreshed settings page."),
 ]
 
+#: The three page states of the demo: baseline → 7 pure-noise mutations → a real competitor move.
+_DEMO_PAGES: tuple[dict[str, Any], ...] = (
+    dict(
+        updated="2026-12-12 01:40:00", viewers="1,204", rendered_ago="3 minutes",
+        csrf="a9F3kQ7zL2mX8pR4tV6wY1bN5cD0eH3j", banner="🎉 Spring promo ends soon!",
+        year="2025", pro_price="$99", pro_features="Unlimited projects", changelog=_BASE_CHANGELOG,
+    ),
+    dict(
+        updated="2026-12-12 09:15:27", viewers="3,871", rendered_ago="12 seconds",
+        csrf="Zx81PqL0vB7nM3kJ9hG5fD2sA6wE4rT1", banner="  🎉   Spring  promo ends   soon!  ",
+        year="2026", pro_price="$99", pro_features="Unlimited    projects", changelog=_BASE_CHANGELOG,
+    ),
+    dict(
+        updated="2026-12-12 14:02:11", viewers="9,442", rendered_ago="1 minute",
+        csrf="Qm5Tz8Lk2Vn7Bc4Xr1Wy9Pd6Hs3Jf0Ga", banner="🚀 Acme Cloud 2.0 is here!",
+        year="2026", pro_price="$49",
+        pro_features="Unlimited projects + serverless branching",
+        hero_note="Price drop: Pro is now $49/mo — 50% off for every team.",
+        changelog=[
+            ("v2.0.0 — Major release: Acme Cloud 2.0",
+             "Launched serverless branching, 3x faster queries and a new usage-based billing engine. "
+             "Breaking change: legacy v1 REST endpoints are deprecated."),
+            *_BASE_CHANGELOG,
+        ],
+    ),
+)
+
+
+def _demo_prompt(page: Path) -> str:
+    return (
+        f"Watch competitor Acme Cloud at {page.as_uri()} — alert me on price drops or "
+        "major new releases, every 30 minutes, and keep a markdown briefing"
+    )
+
 
 def _signals_text(sig: dict[str, Any]) -> Text:
     parts: list[tuple[str, str]] = []
@@ -389,7 +424,7 @@ async def run_demo(
         if pace > 0:
             await asyncio.sleep(pace * mult)
 
-    with tempfile.TemporaryDirectory(prefix="watchhound-demo-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="wakeme-demo-") as tmp:
         sandbox = Path(tmp)
         page = sandbox / "acme-pricing.html"
         briefings = sandbox / "briefings"
@@ -405,7 +440,7 @@ async def run_demo(
             console.print()
             console.print(Panel(
                 Group(
-                    Text("🐺 WATCHHOUND · live demo of the two-stage intelligence funnel", style="bold"),
+                    Text("🔔 WAKEME · live demo of the two-stage intelligence funnel", style="bold"),
                     Text(""),
                     Text.assemble(("L1 Structural Diff Gate", "bold green"),
                                   "  normalizes noise + fingerprints content → identical? stop. ",
@@ -421,10 +456,7 @@ async def run_demo(
             await beat()
 
             # ---- plan the watch from natural language
-            prompt = (
-                f"Watch competitor Acme Cloud at {page.as_uri()} — alert me on price drops or "
-                "major new releases, every 30 minutes, and keep a markdown briefing"
-            )
+            prompt = _demo_prompt(page)
             watch = HeuristicPlanner().plan(prompt, name="Acme Cloud · competitor pricing radar")
             watch.channels = ["markdown"]  # the demo renders the console card itself, in order
             storage.save_watch(watch)
@@ -439,15 +471,9 @@ async def run_demo(
                                 title_align="left", border_style="grey50"))
             await beat()
 
-            common = dict(pro_features="Unlimited projects", changelog=_BASE_CHANGELOG)
-
             # ---- STEP 1: baseline
             console.print(Rule("[bold]STEP 1 · Baseline capture[/bold]", style="bright_blue"))
-            page.write_text(_demo_page(
-                updated="2026-12-12 01:40:00", viewers="1,204", rendered_ago="3 minutes",
-                csrf="a9F3kQ7zL2mX8pR4tV6wY1bN5cD0eH3j", banner="🎉 Spring promo ends soon!",
-                year="2025", pro_price="$99", **common,
-            ), encoding="utf-8")
+            page.write_text(_demo_page(**_DEMO_PAGES[0]), encoding="utf-8")
             o1 = (await engine.run_watch(watch.id, offline=offline))[0]
             snap = storage.get_latest_snapshot(watch.id, watch.urls[0])
             meta = snap.metadata if snap else {}
@@ -479,12 +505,7 @@ async def run_demo(
             noise.add_row("Footer copyright year", "© 2025 → © 2026")
             noise.add_row("Body whitespace re-flow", "'Unlimited projects' → 'Unlimited    projects'")
             console.print(noise)
-            page.write_text(_demo_page(
-                updated="2026-12-12 09:15:27", viewers="3,871", rendered_ago="12 seconds",
-                csrf="Zx81PqL0vB7nM3kJ9hG5fD2sA6wE4rT1", banner="  🎉   Spring  promo ends   soon!  ",
-                year="2026", pro_price="$99", pro_features="Unlimited    projects",
-                changelog=_BASE_CHANGELOG,
-            ), encoding="utf-8")
+            page.write_text(_demo_page(**_DEMO_PAGES[1]), encoding="utf-8")
             await beat(0.5)
             o2 = (await engine.run_watch(watch.id, offline=offline))[0]
             blocked = o2.status == "no_change"
@@ -509,19 +530,7 @@ async def run_demo(
                 ("Competitor ships: ", "dim"), ("Pro plan $99 → $49", "bold magenta"), ("  +  ", "dim"),
                 ("v2.0.0 major release", "bold cyan"), (" (plus more timestamp noise)", "dim"),
             ))
-            page.write_text(_demo_page(
-                updated="2026-12-12 14:02:11", viewers="9,442", rendered_ago="1 minute",
-                csrf="Qm5Tz8Lk2Vn7Bc4Xr1Wy9Pd6Hs3Jf0Ga", banner="🚀 Acme Cloud 2.0 is here!",
-                year="2026", pro_price="$49",
-                pro_features="Unlimited projects + serverless branching",
-                hero_note="Price drop: Pro is now $49/mo — 50% off for every team.",
-                changelog=[
-                    ("v2.0.0 — Major release: Acme Cloud 2.0",
-                     "Launched serverless branching, 3x faster queries and a new usage-based billing engine. "
-                     "Breaking change: legacy v1 REST endpoints are deprecated."),
-                    *_BASE_CHANGELOG,
-                ],
-            ), encoding="utf-8")
+            page.write_text(_demo_page(**_DEMO_PAGES[2]), encoding="utf-8")
             await beat(0.5)
             o3 = (await engine.run_watch(watch.id, offline=offline))[0]
             d3 = o3.diff
@@ -584,8 +593,8 @@ async def run_demo(
                 ))
             console.print(Text.assemble(
                 ("\nNext: ", "bold"),
-                ("watchhound add \"盯紧 https://github.com/openai/codex 发新版本就通知我，每30分钟一次\"", "cyan"),
-                ("  →  ", "dim"), ("watchhound daemon", "cyan"),
+                ("wakeme add \"盯紧 https://github.com/openai/codex 发新版本就通知我，每30分钟一次\"", "cyan"),
+                ("  →  ", "dim"), ("wakeme daemon", "cyan"),
             ))
             return {
                 "steps": [o1.status, o2.status, o3.status],
@@ -596,3 +605,52 @@ async def run_demo(
             }
         finally:
             storage.close()
+
+
+DASHBOARD_DEMO_WATCH_ID = "demo-acme"
+
+
+async def run_dashboard_demo(config: AppConfig, storage: Storage) -> dict[str, Any]:
+    """Run the 3-step demo *inside* ``storage`` so a dashboard lights up instantly.
+
+    Unlike :func:`run_demo` (a throwaway sandbox for the terminal), this persists a real watch,
+    its three runs and the resulting alert into the caller's database. It stays self-contained:
+    offline heuristic judge (0 tokens, no network), a temporary local page deleted right after,
+    console-only delivery to a muted console (no webhooks fire, no briefing files are written),
+    and a fixed watch id — re-running replaces the previous demo (alerts included) instead of
+    piling up duplicates. The watch is paused afterwards because its page no longer exists.
+
+    Returns ``{"watch": WatchSpec, "outcomes": [CheckOutcome x3], "l1_blocked": bool, ...}``.
+    """
+    for alert in storage.list_alerts(500, watch_id=DASHBOARD_DEMO_WATCH_ID):
+        storage.delete_alert(alert.id)
+    storage.delete_watch(DASHBOARD_DEMO_WATCH_ID)
+
+    demo_config = config.model_copy(deep=True)
+    demo_config.offline = True
+    engine = WatchEngine(demo_config, storage, console=Console(file=io.StringIO(), width=100))
+    outcomes: list[CheckOutcome] = []
+    with tempfile.TemporaryDirectory(prefix="wakeme-demo-") as tmp:
+        page = Path(tmp) / "acme-pricing.html"
+        page.write_text(_demo_page(**_DEMO_PAGES[0]), encoding="utf-8")
+        watch = HeuristicPlanner().plan(
+            _demo_prompt(page), name="Demo · Acme Cloud competitor radar", tags=["demo"],
+        )
+        watch.id = DASHBOARD_DEMO_WATCH_ID
+        watch.channels = ["console"]
+        storage.save_watch(watch)
+        for idx, state in enumerate(_DEMO_PAGES):
+            if idx:
+                page.write_text(_demo_page(**state), encoding="utf-8")
+            outcomes.extend(await engine.run_watch(watch.id, force=True, offline=True))
+    watch = storage.update_watch(watch.id, enabled=False)
+    last = outcomes[-1] if outcomes else None
+    return {
+        "watch": watch,
+        "outcomes": outcomes,
+        "steps": [o.status for o in outcomes],
+        "l1_blocked": len(outcomes) > 1 and outcomes[1].status == "no_change",
+        "alerted": last is not None and last.status == "alerted",
+        "urgency": last.report.urgency.value if last and last.report else None,
+        "alert_id": last.alert_id if last else None,
+    }

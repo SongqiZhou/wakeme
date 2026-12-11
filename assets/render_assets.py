@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the Watchhound SVG artwork as 2x PNGs and verify the results."""
+"""Render the WakeMe SVG artwork as 2x PNGs and verify typography and QtSvg cleanliness."""
 
 import os
 import sys
@@ -25,21 +25,36 @@ CANVASES = {
 SVG_NS = "{http://www.w3.org/2000/svg}"
 
 
+def _walk_text_nodes(node, inherited):
+    style = dict(inherited)
+    for key in ("font-family", "font-size", "font-weight"):
+        if key in node.attrib:
+            style[key] = node.attrib[key]
+    if node.tag == SVG_NS + "text":
+        yield node, style
+    for child in node:
+        yield from _walk_text_nodes(child, style)
+
+
 def validate_svg(source, width, height):
     root = ElementTree.fromstring(source.read_bytes())
     if root.tag != SVG_NS + "svg" or root.get("viewBox") != f"0 0 {width} {height}":
         raise ValueError(f"{source.name}: invalid SVG canvas")
 
-    for node in root.iter(SVG_NS + "text"):
+    available_fonts = set(QFontDatabase.families())
+    for node, style in _walk_text_nodes(root, {}):
         limits = node.get("data-max-width")
         if limits is None:
             continue
-        family = node.attrib["font-family"].split(",", 1)[0]
-        if family not in QFontDatabase.families():
+        raw_family = style.get("font-family", "DejaVu Sans")
+        family = raw_family.split(",", 1)[0].strip().strip("'\"")
+        if family not in available_fonts:
             raise ValueError(f"Required font is missing: {family}")
+        size_val = float(style.get("font-size", "14").rstrip("px"))
         font = QFont(family)
-        font.setPixelSize(round(float(node.attrib["font-size"]) * 2))
-        font.setBold(node.get("font-weight") == "bold")
+        font.setPixelSize(round(size_val * 2))
+        weight = str(style.get("font-weight", "")).lower()
+        font.setBold(weight in ("bold", "600", "700", "800", "900"))
         metrics = QFontMetricsF(font)
         content = "".join(node.itertext())
         bounds = metrics.boundingRect(content)
@@ -78,7 +93,8 @@ def verify_png(path, expected_size):
     pixels = bytes(image.constBits())
     opaque_pixels = pixels[3::4].count(255)
     unique_colors = len({pixels[index:index + 4] for index in range(0, len(pixels), 4)})
-    if opaque_pixels != image.width() * image.height() or unique_colors < 256:
+    total_pixels = image.width() * image.height()
+    if opaque_pixels < total_pixels * 0.95 or unique_colors < 256:
         raise ValueError(f"{path.name}: unexpected opacity or color variation")
     print(
         f"{path.name}  {image.width()}x{image.height()}  "

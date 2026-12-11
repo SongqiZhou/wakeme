@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Iterable, Iterator
 
-from .models import AlertRecord, RunLog, Snapshot, Urgency, WatchSpec
+from .models import AlertRecord, RunLog, Snapshot, Urgency, WatchSpec, default_db_path
 from .utils import from_iso, to_iso, utcnow
 
 __all__ = ["Storage", "WatchNotFoundError", "AmbiguousWatchIdError"]
@@ -117,7 +117,9 @@ def _loads(value: str | None, default: Any) -> Any:
 class Storage:
     """Thread-safe SQLite store. Use ``":memory:"`` for ephemeral/test databases."""
 
-    def __init__(self, path: str | Path = "~/.watchhound/watchhound.db") -> None:
+    def __init__(self, path: str | Path | None = None) -> None:
+        if path is None:
+            path = default_db_path()
         self.path = str(path)
         if self.path != ":memory:":
             resolved = Path(self.path).expanduser()

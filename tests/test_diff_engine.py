@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import pytest
 
-from watchhound.diff_engine import DiffEngine, compute_diff, fingerprint, normalize_text
-from watchhound.signals import (
+from wakeme.diff_engine import DiffEngine, compute_diff, fingerprint, normalize_text
+from wakeme.signals import (
     compare_versions,
     extract_counts,
     extract_prices,

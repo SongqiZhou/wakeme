@@ -10,14 +10,14 @@ import pytest
 import yaml
 from typer.testing import CliRunner
 
-from watchhound import __version__
-from watchhound.cli import app
-from watchhound.storage import Storage
+from wakeme import __version__
+from wakeme.cli import app
+from wakeme.storage import Storage
 
 
 @pytest.fixture
 def db(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> str:
-    monkeypatch.setenv("WATCHHOUND_BRIEFINGS_DIR", str(tmp_path / "briefings"))
+    monkeypatch.setenv("WAKEME_BRIEFINGS_DIR", str(tmp_path / "briefings"))
     monkeypatch.setenv("COLUMNS", "200")
     return str(tmp_path / "cli.db")
 
@@ -50,21 +50,23 @@ def test_help_lists_commands() -> None:
     result = runner.invoke(app, ["--help"])
     assert result.exit_code == 0
     for command in ("add", "list", "run", "daemon", "alerts", "status", "demo", "ui", "mcp", "import", "export",
-                    "remove", "pause", "resume"):
+                    "remove", "pause", "resume", "init", "templates", "providers"):
         assert command in result.stdout
-    assert runner.invoke(app, ["--version"]).stdout.strip() == f"watchhound {__version__}"
+    assert runner.invoke(app, ["--version"]).stdout.strip() == f"wakeme {__version__}"
 
 
-def test_no_args_shows_help() -> None:
+def test_no_args_shows_welcome_not_usage_error() -> None:
     result = runner.invoke(app, [])
-    assert "Usage" in result.output
+    assert result.exit_code == 0, result.output
+    assert "Usage" not in result.output and "Missing command" not in result.output
+    assert "WakeMe · Only wakes you up when it matters" in result.output
 
 
 def test_demo_passes_cleanly(db: str) -> None:
     result = cli(db, "demo", "--fast")
     assert result.exit_code == 0, result.output
     assert "L1 GATE: BLOCKED" in result.stdout
-    assert "WATCHHOUND INTEL BRIEFING" in result.stdout
+    assert "WAKEME INTEL BRIEFING" in result.stdout
     assert not Path(db).exists()  # the demo never touches your database
 
 
@@ -106,7 +108,7 @@ def test_add_list_run_status_alerts(db: str, page: Path) -> None:
     records = json.loads(alerts.stdout)
     assert len(records) == 1 and records[0]["watch_id"] == wid
     assert "recent alert" in cli(db, "alerts").stdout
-    assert "WATCHHOUND INTEL BRIEFING" in cli(db, "alerts", "--full", "--watch", wid).stdout
+    assert "WAKEME INTEL BRIEFING" in cli(db, "alerts", "--full", "--watch", wid).stdout
 
 
 def test_run_dry_run_persists_nothing(db: str, page: Path) -> None:
@@ -192,7 +194,8 @@ def test_friendly_errors(db: str, page: Path) -> None:
     bad_interval = cli(db, "add", f"Watch {page.as_uri()}", "--interval", "whenever")
     assert bad_interval.exit_code == 1 and "Invalid input" in bad_interval.output
     no_target = cli(db, "add", "tell me about anything")
-    assert no_target.exit_code == 1 and "No target found" in no_target.output
+    assert no_target.exit_code == 1 and "Where should WakeMe look?" in no_target.output
+    assert "--url" in no_target.output and "wakeme templates" in no_target.output
     empty = cli(db, "run")
     assert empty.exit_code == 1 and "Nothing to run" in empty.output
 
@@ -205,7 +208,7 @@ def test_list_empty_state(db: str) -> None:
 def test_ui_wires_create_app_into_uvicorn(db: str, monkeypatch: pytest.MonkeyPatch) -> None:
     import uvicorn
 
-    from watchhound.web.app import WatchhoundWebApp
+    from wakeme.web.app import WakeMeWebApp
 
     captured: dict[str, Any] = {}
 
@@ -215,7 +218,7 @@ def test_ui_wires_create_app_into_uvicorn(db: str, monkeypatch: pytest.MonkeyPat
     monkeypatch.setattr(uvicorn, "run", fake_run)
     result = cli(db, "ui", "--port", "9911")
     assert result.exit_code == 0, result.output
-    assert isinstance(captured["app"], WatchhoundWebApp)
+    assert isinstance(captured["app"], WakeMeWebApp)
     assert captured["app"].config.db_path == db
     assert captured["kwargs"] == {"host": "127.0.0.1", "port": 9911, "log_level": "info"}
     assert "http://127.0.0.1:9911" in result.stdout

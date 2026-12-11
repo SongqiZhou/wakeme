@@ -3,7 +3,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/banner.svg" />
   <source media="(prefers-color-scheme: light)" srcset="assets/banner.svg" />
-  <img alt="Watchhound — Autonomous Web Intelligence Agent" src="assets/banner.png" width="100%" />
+  <img alt="WakeMe — Autonomous Web Intelligence Agent" src="assets/banner.png" width="100%" />
 </picture>
 
 <br />
@@ -21,27 +21,27 @@
 
 ---
 
-## Why Watchhound?
+## Why WakeMe?
 
 Traditional RSS feeds, page-diff SaaS tools, and brittle web scrapers drown you in **98% noise** — rotated ad banners, timestamp ticks, CSS tweaks, and irrelevant posts — until you mute every alert within three days.
 
-**Watchhound** replaces fragile selectors and noisy feeds with a **two-stage web intelligence funnel**:
+**WakeMe** replaces fragile selectors and noisy feeds with a **two-stage web intelligence funnel**:
 
 <p align="center">
-  <img alt="Traditional Scrapers vs Watchhound Agent" src="assets/comparison.svg" width="100%" />
+  <img alt="Traditional Scrapers vs WakeMe Agent" src="assets/comparison.svg" width="100%" />
 </p>
 
 - **Zero wasted LLM tokens on idle checks**: An L1 structural diff gate strips boilerplate, timestamps, CSRF tokens, and whitespace before computing a fingerprint. Unchanged pages stop dead at **0 tokens**.
 - **Intent-aware intelligence**: Only genuine changes reach the L2 LLM Judge, which evaluates the diff against your plain-English goal and produces a crisp briefing: **Urgency · Summary · Why it matters · Recommended action · Evidence quotes**.
 - **Works out of the box (even with zero API keys)**: Built-in deterministic heuristic planner & judge let you run demos, tests, and rule-based price/release/CVE tracking completely offline.
-- **Built for the Agent era**: Ships with a **Dark Radar Web Command Center** (`watchhound ui`) and a **zero-dependency stdio MCP Server** (`watchhound mcp`) so Claude Code, Cursor, or OpenClaw can deploy watches and read briefings natively.
+- **Built for the Agent era**: Ships with a **Dark Radar Web Command Center** (`wakeme ui`) and a **zero-dependency stdio MCP Server** (`wakeme mcp`) so Claude Code, Cursor, or OpenClaw can deploy watches and read briefings natively.
 
 ---
 
 ## Architecture — Two-Stage Intelligence Funnel
 
 <p align="center">
-  <img alt="Watchhound Two-Stage Web Intelligence Funnel Architecture" src="assets/architecture.svg" width="100%" />
+  <img alt="WakeMe Two-Stage Web Intelligence Funnel Architecture" src="assets/architecture.svg" width="100%" />
 </p>
 
 | Stage | What it does | Token Cost |
@@ -56,59 +56,99 @@ Traditional RSS feeds, page-diff SaaS tools, and brittle web scrapers drown you 
 ## 30-Second Quickstart
 
 ```bash
-git clone https://github.com/SongqiZhou/watchhound.git
-cd watchhound
+git clone https://github.com/SongqiZhou/wakeme.git
+cd wakeme
 pip install -e .
 ```
 
-### 1. Watch the 3-second live demo (no API key required!)
+### 1. Say hello, then let the wizard set you up
 
 ```bash
-watchhound demo
+wakeme          # welcome card: active brain, watch & alert counts, 4 copy-paste next steps
+wakeme init     # 3 questions · press Enter for a sensible default at every step
 ```
 
-Watchhound spins up an isolated sandbox and walks through:
+`wakeme init` walks you through:
+
+1. **🧠 Brain** — auto-detects the **zero-API-key local AI CLIs** you're already logged in to (Claude Code, Codex, Gemini, Qwen Code, Kimi, iFlow, CodeBuddy) and any API key already in your environment. Or pick DeepSeek / Qwen / Kimi / GLM / OpenAI / Anthropic (paste a key — input hidden), local Ollama, or the offline heuristic judge.
+2. **📣 Wake-up channel** — terminal + daily Markdown digest, or add Feishu / DingTalk / Telegram / Slack / Discord.
+3. **🌱 Starter watch** (optional) — seed `hn-ai` or `github-releases`.
+
+It writes a commented `~/.wakeme/config.yaml` with file mode **`600`** (it may hold secrets) and keeps a `.bak` of any config it replaces. Automating? `wakeme init --yes` writes clean defaults without a single prompt.
+
+### 2. Watch the 3-second live demo (no API key required!)
+
+```bash
+wakeme demo
+```
+
+WakeMe spins up an isolated sandbox and walks through:
 1. **Baseline capture** of a competitor's pricing & changelog page
 2. **7 injected noise mutations** (timestamps, live viewer counts, CSRF token, copyright year, whitespace) → **Blocked by L1 Gate (0 tokens spent)**
 3. **Real 50% price slash ($99 → $49) + v2.0.0 release** → **Passes L1 → Emits a `HIGH` structured Intel Briefing Card**
 
-### 2. Deploy a watch in plain English (or Chinese)
+### 3. Deploy a watch — from a template, or in plain English
+
+No prompt-writing needed: start from a curated template.
 
 ```bash
-# Track a GitHub repository's releases
-watchhound add "Watch github://openai/codex and alert me on new major releases every 30m"
-
-# Track Hacker News discussions on AI agents
-watchhound add "Watch hn://search?q=ai+agents&points=100 for major open-source launches every 1h"
-
-# Track a competitor pricing page in Chinese and notify Feishu
-watchhound add "盯紧 https://example.com/pricing 只要降价或推出新套餐就发飞书，每30分钟一次"
+wakeme templates                                            # browse them (add --lang zh for Chinese)
+wakeme add --template hn-ai                                 # AI / agent launches on HN with 100+ points
+wakeme add --template github-releases --url astral-sh/uv    # major releases of any repo
+wakeme add --template price-drop --url https://linear.app/pricing
 ```
 
-### 3. Sweep once, run 24/7, or launch the Radar Web UI
+| Template | Watches for | Default target | Every |
+| :--- | :--- | :--- | :---: |
+| `github-releases` | Major releases, breaking changes, security fixes | `github://openai/codex` | 30m |
+| `hn-ai` | High-signal AI / agent launches on Hacker News | `hn://search?q=ai+agent&points=100` | 2h |
+| `price-drop` | Discounts, price changes, new or removed tiers | your pricing page (`--url`) | 6h |
+| `job-radar` | New engineering roles on a careers page | your careers page (`--url`) | 1d |
+| `rss-digest` | Substantial posts on a tech blog, minor updates filtered out | `https://github.blog/feed/` | 6h |
+
+Any template takes `--url`, `--interval 30m`, `--channel feishu`, or your own prompt as the first argument. Prefer your own words? Just describe it:
 
 ```bash
-watchhound run                 # Run one sweep across all due watches
-watchhound daemon              # Run 24/7 autonomous surveillance loop
-watchhound alerts              # Inspect structured intelligence briefings
-watchhound status              # View KPIs & tokens saved by L1 gate
-watchhound ui                  # Launch Dark Radar Command Center at http://127.0.0.1:8765
+wakeme add "Watch github://openai/codex and alert me on new major releases every 30m"
+wakeme add "Watch hn://search?q=ai+agents&points=100 for major open-source launches every 1h"
+wakeme add "盯紧 https://example.com/pricing 只要降价或推出新套餐就发飞书，每30分钟一次"
+```
+
+Forget a URL and WakeMe tells you exactly what to add instead of failing with a stack trace.
+
+### 4. Sweep once, run 24/7, or open the Radar Web UI
+
+```bash
+wakeme run                 # Run one sweep across all due watches
+wakeme daemon              # Run 24/7 autonomous surveillance loop
+wakeme alerts              # Inspect structured intelligence briefings
+wakeme status              # View KPIs & tokens saved by L1 gate
+wakeme ui                  # Launch Dark Radar Command Center at http://127.0.0.1:8765
 ```
 
 Or import ready-made blueprints from [`examples/watches.example.yaml`](examples/watches.example.yaml):
 
 ```bash
-watchhound import examples/watches.example.yaml
+wakeme import examples/watches.example.yaml
 ```
+
+### Radar Web UI — one click to see it work
+
+`wakeme ui` serves a single-file, zero-CDN dashboard on localhost:
+
+- **▶ Try Live Demo** runs the offline 3-step demo *inside your dashboard*. KPIs, the Watch Fleet and the Live Intel Briefing feed light up immediately: baseline → noise blocked at L1 for 0 tokens → `$99 → $49` + `v2.0.0` flagged **HIGH**. Re-running replaces the previous demo; the demo watch is paused afterwards.
+- **Quick-start template chips** under *Deploy new watch* fill in the prompt and URL in the active language.
+- **🧠 Brain pill** shows the active brain (`Heuristic`, `Claude CLI`, `DeepSeek`, …). Click it to see every detected local CLI and API preset with a copyable switch command. It reports availability only, never secrets.
+- **EN | 中文** toggle (remembered per browser). All API data is rendered as text, never HTML.
 
 ---
 
 ## Bring Your Own Model (BYOK) & Channels
 
-Watchhound works with **one env var per provider** — base URL and default model are filled in for you — and with the **AI coding CLIs you already pay for**, with zero API keys. No vendor SDKs required.
+WakeMe works with the **AI coding CLIs you already pay for — zero API keys** — and with **one env var per provider** (base URL and default model are filled in for you), including first-class Chinese presets: **DeepSeek, Qwen 通义千问, Kimi 月之暗面, GLM 智谱, MiniMax, Doubao 豆包, SiliconFlow 硅基流动**. No vendor SDKs required. `wakeme init` picks one for you interactively.
 
 ```bash
-watchhound providers                       # see the active brain, every preset, and which CLIs are on your PATH
+wakeme providers                           # see the active brain, every preset, and which CLIs are on your PATH
 
 # One key = fully configured (provider: auto picks the first key it finds)
 export OPENAI_API_KEY="sk-..."             # OpenAI        → gpt-4o-mini
@@ -120,17 +160,17 @@ export ZHIPU_API_KEY="..."                 # GLM 智谱      → glm-4-flash
 export MINIMAX_API_KEY="..."               # MiniMax       → MiniMax-Text-01
 export ARK_API_KEY="..."                   # Doubao 豆包   → doubao-1-5-pro-32k
 export SILICONFLOW_API_KEY="sk-..."        # SiliconFlow   → Qwen/Qwen2.5-72B-Instruct
-export WATCHHOUND_LLM_MODEL="..."          # optional: override the model for whichever provider is active
+export WAKEME_LLM_MODEL="..."              # optional: override the model for whichever provider is active
 
 # Zero API key: reuse a logged-in local AI CLI (run as a subprocess with a timeout, never via a shell)
-watchhound --provider claude-cli run       # Claude Code   · also: codex-cli, gemini-cli, qwen-cli,
-watchhound --provider ollama run           # local Ollama  ·       kimi-cli, iflow-cli, codebuddy-cli, custom-cli
+wakeme --provider claude-cli run           # Claude Code   · also: codex-cli, gemini-cli, qwen-cli,
+wakeme --provider ollama run               # local Ollama  ·       kimi-cli, iflow-cli, codebuddy-cli, custom-cli
 
 # Any other OpenAI-compatible endpoint (OpenRouter, vLLM, LM Studio, …)
 export OPENAI_API_KEY="sk-..." OPENAI_BASE_URL="https://openrouter.ai/api/v1" OPENAI_MODEL="..."
 ```
 
-Local CLIs only run when you pick one explicitly (`--provider`, `WATCHHOUND_LLM_PROVIDER`, or `llm.provider`). `provider: auto` never starts one unless you opt in with `WATCHHOUND_CLI_AUTO=1`. If a CLI fails or times out, the offline heuristic judge takes over. See [`examples/config.example.yaml`](examples/config.example.yaml) for every option.
+Local CLIs only run when you pick one explicitly (`--provider`, `WAKEME_LLM_PROVIDER`, or `llm.provider`). `provider: auto` never starts one unless you opt in with `WAKEME_CLI_AUTO=1`. If a CLI fails or times out, the offline heuristic judge takes over. See [`examples/config.example.yaml`](examples/config.example.yaml) for every option.
 
 ```bash
 # Optional notification webhooks (use any combination)
@@ -148,39 +188,40 @@ Every alert can also be archived locally to clean daily Markdown digests in `bri
 
 ## MCP Integration & `openai/mcpfs` Sandbox Support
 
-Watchhound ships with a **zero-dependency stdio MCP server** exposing **5 native tools** (`add_watch`, `list_watches`, `run_check`, `list_alerts`, `get_status`), **4 read-only MCP resources** (`watchhound://alerts/latest.md`, `alerts/latest.json`, `watches.json`, `status.json`), and a standard [`SKILL.md`](SKILL.md) file:
+WakeMe ships with a **zero-dependency stdio MCP server** exposing **5 native tools** (`add_watch`, `list_watches`, `run_check`, `list_alerts`, `get_status`), **4 read-only MCP resources** (`wakeme://alerts/latest.md`, `alerts/latest.json`, `watches.json`, `status.json`), and a standard [`SKILL.md`](SKILL.md) file:
 
 ```json
 {
   "mcpServers": {
-    "watchhound": {
-      "command": "watchhound",
+    "wakeme": {
+      "command": "wakeme",
       "args": ["mcp"]
     }
   }
 }
 ```
 
-Now you can simply ask **Claude Code, Codex, Antigravity, Cursor, or OpenClaw**:
-> *"Deploy a Watchhound surveillance job on `github://anthropics/claude-code` and show me any high-urgency alerts from today."*
+Agents that prefer the shell can read [`SKILL.md`](SKILL.md) and call `wakeme templates --json` / `wakeme add --template …` directly. Now you can simply ask **Claude Code, Codex, Antigravity, Cursor, or OpenClaw**:
+> *"Deploy a WakeMe surveillance job on `github://anthropics/claude-code` and show me any high-urgency alerts from today."*
 
 **Works natively with [`openai/mcpfs`](https://github.com/openai/mcpfs):**
-- Mount `watchhound mcp` as a read-only filesystem inside an isolated agent sandbox: shell agents read `alerts/latest.md` via `cat` and invoke `tools/run_check` without bloating context or touching host API/webhook secrets.
-- In reverse, Watchhound's `LocalFetcher` can watch files exposed by *other* `mcpfs` mounts — bringing zero-token L1 diff gating + L2 LLM alerting to any MCP server.
+- Mount `wakeme mcp` as a read-only filesystem inside an isolated agent sandbox: shell agents read `alerts/latest.md` via `cat` and invoke `tools/run_check` without bloating context or touching host API/webhook secrets.
+- In reverse, WakeMe's `LocalFetcher` can watch files exposed by *other* `mcpfs` mounts — bringing zero-token L1 diff gating + L2 LLM alerting to any MCP server.
 
 ---
 
 ## Why Not Just Use `cron` or RSS?
 
-| Capability | Traditional RSS / Scrapers | Generic LLM Cron Script | **Watchhound** |
+| Capability | Traditional RSS / Scrapers | Generic LLM Cron Script | **WakeMe** |
 | :--- | :---: | :---: | :---: |
 | Plain-English surveillance intent | No | Manual prompts | **Built-in NL Planner** |
 | Zero-token noise suppression | No (breaks on CSS/timestamps) | Burns tokens every tick | **L1 Diff Gate (~95% saved)** |
 | Structured `why_it_matters` + action | No | DIY | **Typed JSON Intel Cards** |
 | Offline / zero-API-key fallback | N/A | Breaks without key | **Deterministic Heuristic Judge** |
-| Local Radar Web UI (EN / 中文) + SQLite | No | No | **Built-in (`watchhound ui`)** |
+| Local Radar Web UI (EN / 中文) + SQLite | No | No | **Built-in (`wakeme ui`)** |
 | Zero-API-Key AI CLI backends (Claude/Codex/Qwen/Kimi) | No | No | **8 CLIs + 10 API presets** |
-| Native MCP server for AI agents | No | No | **Built-in (`watchhound mcp`)** |
+| Native MCP server for AI agents | No | No | **Built-in (`wakeme mcp`)** |
+| Guided onboarding | No | No | **Wizard + 5 templates + one-click demo** |
 | Feishu / DingTalk / Slack / Discord / Telegram | Extra glue | DIY | **Out of the box** |
 
 ---
@@ -189,6 +230,7 @@ Now you can simply ask **Claude Code, Codex, Antigravity, Cursor, or OpenClaw**:
 
 - **Local-First by default**: All watches, snapshots, and briefings stay in your local SQLite database.
 - **Secret redaction**: API keys, webhook tokens, and custom request headers are masked in config output and never exposed by the Web API.
+- **Private config**: `wakeme init` creates `~/.wakeme/config.yaml` with mode `600` from the very first byte.
 - **Localhost CSRF protection**: Write endpoints on the Web UI reject cross-origin browser requests (`403 Forbidden`).
 - **Hard fetch guardrails**: Enforced request timeouts and a strict 2 MB streaming response size cap prevent runaway fetches.
 
@@ -200,10 +242,10 @@ Now you can simply ask **Claude Code, Codex, Antigravity, Cursor, or OpenClaw**:
 PYTHONPATH=src pytest -v
 ```
 
-All **266 unit & integration tests** run completely offline in ~4 seconds with a hard network kill-switch enabled.
+All **305 unit & integration tests** run completely offline in ~6 seconds with a hard network kill-switch enabled.
 
 ---
 
 ## License
 
-Released under the [MIT License](LICENSE). If Watchhound saves you from notification fatigue, consider dropping a ⭐ on GitHub!
+Released under the [MIT License](LICENSE). If WakeMe saves you from notification fatigue, consider dropping a ⭐ on GitHub!

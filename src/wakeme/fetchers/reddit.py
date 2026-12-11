@@ -13,7 +13,7 @@ from .base import BaseFetcher, FetchError, FetchResult
 __all__ = ["RedditFetcher", "parse_reddit_url"]
 
 REDDIT_ROOT = "https://www.reddit.com"
-REDDIT_USER_AGENT = "python:watchhound:v0.1.0 (local-first web intelligence agent; polite polling)"
+REDDIT_USER_AGENT = "python:wakeme:v0.1.0 (local-first web intelligence agent; polite polling)"
 _SUB_RE = re.compile(r"^[A-Za-z0-9_]{2,32}$")
 _SORTS = {"hot", "new", "top", "rising"}
 

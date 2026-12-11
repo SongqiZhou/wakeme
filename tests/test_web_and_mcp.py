@@ -15,9 +15,9 @@ import pytest
 from rich.console import Console
 
 from conftest import FakeWeb, run
-from watchhound import __version__
-from watchhound.engine import WatchEngine
-from watchhound.mcp_server import (
+from wakeme import __version__
+from wakeme.engine import WatchEngine
+from wakeme.mcp_server import (
     INVALID_PARAMS,
     INVALID_REQUEST,
     METHOD_NOT_FOUND,
@@ -25,10 +25,10 @@ from watchhound.mcp_server import (
     TOOLS,
     serve_stdio,
 )
-from watchhound.models import AppConfig, LLMConfig
-from watchhound.storage import Storage
-from watchhound.web import create_app
-from watchhound.web.app import MAX_BODY_BYTES, WatchhoundWebApp
+from wakeme.models import AppConfig, LLMConfig
+from wakeme.storage import Storage
+from wakeme.web import create_app
+from wakeme.web.app import MAX_BODY_BYTES, WakeMeWebApp
 
 URL = "https://acme.example/pricing"
 PAGE_V1 = "Acme Pricing\nPro\n$99/mo\nLast updated: 2026-12-12 01:40:00"
@@ -42,7 +42,7 @@ def engine(config: AppConfig, storage: Storage, quiet_console: Console, fake_web
 
 
 @pytest.fixture
-def web_app(engine: WatchEngine) -> WatchhoundWebApp:
+def web_app(engine: WatchEngine) -> WakeMeWebApp:
     return create_app(engine.config, engine=engine)
 
 
@@ -66,7 +66,7 @@ def create_watch(app: Any, **body: Any) -> dict[str, Any]:
 
 
 # ======================================================================= web: basics
-def test_index_serves_dashboard(web_app: WatchhoundWebApp) -> None:
+def test_index_serves_dashboard(web_app: WakeMeWebApp) -> None:
     resp = call(web_app, "GET", "/")
     assert resp.status_code == 200
     assert resp.headers["content-type"] == "text/html; charset=utf-8"
@@ -78,7 +78,7 @@ def test_index_serves_dashboard(web_app: WatchhoundWebApp) -> None:
 
 
 def test_index_html_is_offline_and_xss_safe() -> None:
-    html = (Path(__file__).resolve().parents[1] / "src/watchhound/web/index.html").read_text(encoding="utf-8")
+    html = (Path(__file__).resolve().parents[1] / "src/wakeme/web/index.html").read_text(encoding="utf-8")
     # Zero external assets: no CDN scripts, stylesheets, fonts or images.
     assert "<script src" not in html and "<link rel=\"stylesheet\"" not in html
     assert "@import" not in html and "fonts.googleapis" not in html
@@ -94,7 +94,7 @@ def test_index_html_is_offline_and_xss_safe() -> None:
 
 
 # ======================================================================= web: bilingual UI
-INDEX_HTML = Path(__file__).resolve().parents[1] / "src/watchhound/web/index.html"
+INDEX_HTML = Path(__file__).resolve().parents[1] / "src/wakeme/web/index.html"
 PLACEHOLDER = re.compile(r"\{(\w+)\}")
 CJK = re.compile(r"[一-鿿]")
 
@@ -126,8 +126,8 @@ def test_language_toggle_markup_and_detection() -> None:
     assert 'class="sep"' in toggle.group(1)
     js = _main_script(html)
     # Persisted under the agreed key; defaults to zh only for zh* browser locales.
-    assert 'localStorage.getItem("watchhound_lang")' in js
-    assert "localStorage.setItem(LANG_KEY" in js and 'const LANG_KEY = "watchhound_lang"' in js
+    assert 'localStorage.getItem("wakeme_lang")' in js
+    assert "localStorage.setItem(LANG_KEY" in js and 'const LANG_KEY = "wakeme_lang"' in js
     assert "navigator.language" in js and 'nav.startsWith("zh") ? "zh" : "en"' in js
     assert "document.documentElement.lang" in js
 
@@ -147,7 +147,7 @@ def test_translation_dictionary_is_complete_and_safe() -> None:
         assert set(PLACEHOLDER.findall(en[key])) == set(PLACEHOLDER.findall(zh[key])), key
     # Chinese strings are really translated (identical only for symbols / protocol hints).
     untranslated = {k for k in en if en[k] == zh[k]}
-    assert untranslated <= {"judge.llm", "composer.url_placeholder", "th.delta", "th.l2"}, untranslated
+    assert untranslated <= {"composer.url_placeholder", "th.delta", "th.l2"}, untranslated
     for key in ("brand.subtitle", "composer.submit", "watch.sweep_now", "watch.pause", "watch.resume",
                 "watch.delete", "watch.confirm_delete", "alert.summary", "alert.why", "alert.action",
                 "alert.evidence", "fleet.empty_title", "feed.empty_title", "conn.online", "auto.label"):
@@ -222,15 +222,16 @@ def test_dashboard_script_passes_node_check(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
 
 
-def test_served_dashboard_includes_bilingual_toggle(web_app: WatchhoundWebApp) -> None:
+def test_served_dashboard_includes_bilingual_toggle(web_app: WakeMeWebApp) -> None:
     resp = call(web_app, "GET", "/")
     assert resp.status_code == 200
     assert 'id="lang-toggle"' in resp.text and ">中文</button>" in resp.text
-    assert _i18n_dict(resp.text)["zh"]["brand.subtitle"].startswith("雷达指挥中心")
+    assert _i18n_dict(resp.text)["zh"]["brand.subtitle"] == "全网盯梢 · 有事叫醒我"
+    assert _i18n_dict(resp.text)["en"]["brand.subtitle"].startswith("Web Intelligence Agent")
     assert "script-src 'self' 'unsafe-inline'" in resp.headers["content-security-policy"]
 
 
-def test_health(web_app: WatchhoundWebApp) -> None:
+def test_health(web_app: WakeMeWebApp) -> None:
     resp = call(web_app, "GET", "/api/health")
     assert resp.status_code == 200
     assert resp.json() == {"status": "ok", "version": __version__}
@@ -238,7 +239,7 @@ def test_health(web_app: WatchhoundWebApp) -> None:
     assert resp.headers["cache-control"] == "no-store"
 
 
-def test_empty_state(web_app: WatchhoundWebApp) -> None:
+def test_empty_state(web_app: WakeMeWebApp) -> None:
     assert call(web_app, "GET", "/api/watches").json() == {"count": 0, "watches": []}
     assert call(web_app, "GET", "/api/alerts").json() == {"count": 0, "alerts": []}
     assert call(web_app, "GET", "/api/runs").json() == {"count": 0, "runs": []}
@@ -246,7 +247,7 @@ def test_empty_state(web_app: WatchhoundWebApp) -> None:
     assert stats["active_watches"] == 0 and stats["total_runs"] == 0 and stats["noise_filtered_pct"] == 0.0
 
 
-def test_unknown_routes_and_methods(web_app: WatchhoundWebApp) -> None:
+def test_unknown_routes_and_methods(web_app: WakeMeWebApp) -> None:
     resp = call(web_app, "GET", "/api/nope")
     assert resp.status_code == 404 and resp.json()["status"] == 404
     assert call(web_app, "GET", "/etc/passwd").status_code == 404
@@ -258,7 +259,7 @@ def test_unknown_routes_and_methods(web_app: WatchhoundWebApp) -> None:
 
 
 # ======================================================================= web: watches
-def test_create_watch(web_app: WatchhoundWebApp, storage: Storage) -> None:
+def test_create_watch(web_app: WakeMeWebApp, storage: Storage) -> None:
     resp = call(web_app, "POST", "/api/watches", json={
         "prompt": "Watch https://acme.example/pricing for price drops, ping me on Slack",
         "urls": ["acme.example/changelog"], "interval": "30m", "channels": ["console"], "offline": False,
@@ -275,7 +276,7 @@ def test_create_watch(web_app: WatchhoundWebApp, storage: Storage) -> None:
     assert storage.get_watch(watch["id"]) is not None
 
 
-def test_create_watch_with_baseline(web_app: WatchhoundWebApp, fake_web: FakeWeb) -> None:
+def test_create_watch_with_baseline(web_app: WakeMeWebApp, fake_web: FakeWeb) -> None:
     fake_web.pages[URL] = PAGE_V1
     resp = call(web_app, "POST", "/api/watches", json={"prompt": f"Watch {URL}", "run_baseline": True})
     assert resp.status_code == 201
@@ -300,13 +301,13 @@ def test_create_watch_with_baseline(web_app: WatchhoundWebApp, fake_web: FakeWeb
         ({"prompt": f"Watch {URL}", "min_urgency": "whenever"}, "min_urgency"),
     ],
 )
-def test_create_watch_validation(web_app: WatchhoundWebApp, body: dict, fragment: str) -> None:
+def test_create_watch_validation(web_app: WakeMeWebApp, body: dict, fragment: str) -> None:
     resp = call(web_app, "POST", "/api/watches", json=body)
     assert resp.status_code == 400, resp.text
     assert fragment in resp.json()["error"]
 
 
-def test_malformed_and_oversized_bodies(web_app: WatchhoundWebApp) -> None:
+def test_malformed_and_oversized_bodies(web_app: WakeMeWebApp) -> None:
     headers = {"content-type": "application/json"}
     resp = call(web_app, "POST", "/api/watches", content=b"{not json", headers=headers)
     assert resp.status_code == 400 and "not valid JSON" in resp.json()["error"]
@@ -317,7 +318,7 @@ def test_malformed_and_oversized_bodies(web_app: WatchhoundWebApp) -> None:
     assert resp.status_code == 413
 
 
-def test_streamed_oversized_body_is_rejected(web_app: WatchhoundWebApp) -> None:
+def test_streamed_oversized_body_is_rejected(web_app: WakeMeWebApp) -> None:
     async def body() -> AsyncIterator[bytes]:
         for _ in range(3):
             yield b"x" * (MAX_BODY_BYTES // 2 + 1)
@@ -326,7 +327,7 @@ def test_streamed_oversized_body_is_rejected(web_app: WatchhoundWebApp) -> None:
     assert resp.status_code == 413
 
 
-def test_csrf_guard_blocks_cross_site_writes(web_app: WatchhoundWebApp, storage: Storage) -> None:
+def test_csrf_guard_blocks_cross_site_writes(web_app: WakeMeWebApp, storage: Storage) -> None:
     body = {"prompt": f"Watch {URL}"}
     assert call(web_app, "POST", "/api/watches", json=body, headers={"origin": "https://evil.example"}).status_code == 403
     assert call(web_app, "POST", "/api/watches", json=body, headers={"origin": "null"}).status_code == 403
@@ -340,7 +341,7 @@ def test_csrf_guard_blocks_cross_site_writes(web_app: WatchhoundWebApp, storage:
                 headers={"origin": "https://evil.example"}).status_code == 403
 
 
-def test_list_and_get_watches_hide_headers(web_app: WatchhoundWebApp, storage: Storage) -> None:
+def test_list_and_get_watches_hide_headers(web_app: WakeMeWebApp, storage: Storage) -> None:
     watch = create_watch(web_app)
     storage.update_watch(watch["id"], headers={"Authorization": "Bearer top-secret"})
     listing = call(web_app, "GET", "/api/watches")
@@ -352,7 +353,7 @@ def test_list_and_get_watches_hide_headers(web_app: WatchhoundWebApp, storage: S
     assert one.status_code == 200 and one.json()["watch"]["id"] == watch["id"]
 
 
-def test_run_watch_full_funnel(web_app: WatchhoundWebApp, fake_web: FakeWeb) -> None:
+def test_run_watch_full_funnel(web_app: WakeMeWebApp, fake_web: FakeWeb) -> None:
     watch = create_watch(web_app)
     wid = watch["id"]
     fake_web.pages[URL] = PAGE_V1
@@ -388,7 +389,7 @@ def test_run_watch_full_funnel(web_app: WatchhoundWebApp, fake_web: FakeWeb) -> 
     assert stats["active_watches"] == 1
 
 
-def test_run_watch_dry_run_and_errors(web_app: WatchhoundWebApp, fake_web: FakeWeb, storage: Storage) -> None:
+def test_run_watch_dry_run_and_errors(web_app: WakeMeWebApp, fake_web: FakeWeb, storage: Storage) -> None:
     wid = create_watch(web_app)["id"]
     fake_web.pages[URL] = PAGE_V1
     resp = call(web_app, "POST", f"/api/watches/{wid}/run", json={"dry_run": True}).json()
@@ -402,7 +403,7 @@ def test_run_watch_dry_run_and_errors(web_app: WatchhoundWebApp, fake_web: FakeW
     assert call(web_app, "POST", f"/api/watches/{wid}/run", json={"force": "nah"}).status_code == 400
 
 
-def test_toggle_pause_resume(web_app: WatchhoundWebApp, fake_web: FakeWeb) -> None:
+def test_toggle_pause_resume(web_app: WakeMeWebApp, fake_web: FakeWeb) -> None:
     wid = create_watch(web_app)["id"]
     paused = call(web_app, "POST", f"/api/watches/{wid}/toggle")
     assert paused.status_code == 200 and paused.json()["watch"]["enabled"] is False
@@ -419,7 +420,7 @@ def test_toggle_pause_resume(web_app: WatchhoundWebApp, fake_web: FakeWeb) -> No
     assert call(web_app, "POST", "/api/watches/missing/toggle").status_code == 404
 
 
-def test_delete_watch(web_app: WatchhoundWebApp, storage: Storage) -> None:
+def test_delete_watch(web_app: WakeMeWebApp, storage: Storage) -> None:
     wid = create_watch(web_app)["id"]
     resp = call(web_app, "DELETE", f"/api/watches/{wid}")
     assert resp.status_code == 200 and resp.json()["deleted"] is True and resp.json()["id"] == wid
@@ -427,16 +428,16 @@ def test_delete_watch(web_app: WatchhoundWebApp, storage: Storage) -> None:
     assert call(web_app, "DELETE", f"/api/watches/{wid}").status_code == 404
 
 
-def test_ambiguous_prefix_is_400(web_app: WatchhoundWebApp, storage: Storage) -> None:
-    from watchhound.models import WatchSpec
+def test_ambiguous_prefix_is_400(web_app: WakeMeWebApp, storage: Storage) -> None:
+    from wakeme.models import WatchSpec
 
     storage.save_watch(WatchSpec(id="aa111111", name="one", urls=[URL]))
     storage.save_watch(WatchSpec(id="aa222222", name="two", urls=[URL]))
     assert call(web_app, "POST", "/api/watches/aa/toggle").status_code == 400
 
 
-def test_alerts_filters(web_app: WatchhoundWebApp, storage: Storage) -> None:
-    from watchhound.models import AlertRecord, IntelReport, WatchSpec
+def test_alerts_filters(web_app: WakeMeWebApp, storage: Storage) -> None:
+    from wakeme.models import AlertRecord, IntelReport, WatchSpec
 
     w1 = storage.save_watch(WatchSpec(name="one", urls=[URL]))
     w2 = storage.save_watch(WatchSpec(name="two", urls=[URL]))
@@ -463,7 +464,7 @@ def test_alerts_filters(web_app: WatchhoundWebApp, storage: Storage) -> None:
     assert call(web_app, "GET", "/api/alerts?watch_id=missing").status_code == 404
 
 
-def test_runs_listing(web_app: WatchhoundWebApp, fake_web: FakeWeb) -> None:
+def test_runs_listing(web_app: WakeMeWebApp, fake_web: FakeWeb) -> None:
     wid = create_watch(web_app)["id"]
     other = create_watch(web_app, prompt="Watch https://other.example/x daily")["id"]
     fake_web.pages.update({URL: PAGE_V1, "https://other.example/x": "hello"})
@@ -478,7 +479,7 @@ def test_runs_listing(web_app: WatchhoundWebApp, fake_web: FakeWeb) -> None:
     assert call(web_app, "GET", "/api/runs?limit=x").status_code == 400
 
 
-def test_internal_errors_do_not_leak(web_app: WatchhoundWebApp, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_internal_errors_do_not_leak(web_app: WakeMeWebApp, monkeypatch: pytest.MonkeyPatch) -> None:
     def boom() -> dict:
         raise RuntimeError("sqlite exploded at /secret/path with key sk-abc")
 
@@ -506,7 +507,7 @@ def test_stats_never_expose_secrets(tmp_path: Path, quiet_console: Console) -> N
 
 def test_create_app_with_config_only_and_lifespan(config: AppConfig) -> None:
     app = create_app(config)
-    assert isinstance(app, WatchhoundWebApp)
+    assert isinstance(app, WakeMeWebApp)
     assert call(app, "GET", "/api/health").status_code == 200
     assert Path(config.db_path).exists()
 
@@ -524,12 +525,12 @@ def test_create_app_with_config_only_and_lifespan(config: AppConfig) -> None:
 
 
 def test_module_level_app_is_lazy(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    import watchhound.web
-    import watchhound.web.app as web_module
+    import wakeme.web
+    import wakeme.web.app as web_module
 
-    assert watchhound.web.create_app is web_module.create_app
-    assert getattr(watchhound.web, "app") is web_module  # the CLI imports the submodule by this name
-    monkeypatch.setenv("WATCHHOUND_DB", str(tmp_path / "lazy.db"))
+    assert wakeme.web.create_app is web_module.create_app
+    assert getattr(wakeme.web, "app") is web_module  # the CLI imports the submodule by this name
+    monkeypatch.setenv("WAKEME_DB", str(tmp_path / "lazy.db"))
     lazy = web_module._LazyApp()
     assert lazy._app is None
     resp = call(lazy, "GET", "/api/health")
@@ -560,7 +561,7 @@ def test_mcp_initialize_and_list(mcp: MCPServer) -> None:
     init = rpc(mcp, "initialize", {"protocolVersion": "2025-03-26", "clientInfo": {"name": "pytest"}})
     result = init["result"]
     assert init["id"] == 1 and result["protocolVersion"] == "2025-03-26"
-    assert result["serverInfo"] == {"name": "watchhound", "title": "Watchhound", "version": __version__}
+    assert result["serverInfo"] == {"name": "wakeme", "title": "WakeMe", "version": __version__}
     assert result["capabilities"]["tools"] == {"listChanged": False}
     assert mcp.initialized and mcp.client_info == {"name": "pytest"}
     assert rpc(mcp, "initialize", {"protocolVersion": "1999-01-01"})["result"]["protocolVersion"] == "2025-06-18"
@@ -573,10 +574,10 @@ def test_mcp_initialize_and_list(mcp: MCPServer) -> None:
     assert tools == TOOLS
     resources = rpc(mcp, "resources/list")["result"]["resources"]
     assert [r["uri"] for r in resources] == [
-        "watchhound://alerts/latest.md",
-        "watchhound://alerts/latest.json",
-        "watchhound://watches.json",
-        "watchhound://status.json",
+        "wakeme://alerts/latest.md",
+        "wakeme://alerts/latest.json",
+        "wakeme://watches.json",
+        "wakeme://status.json",
     ]
 
 
@@ -658,7 +659,7 @@ def test_mcp_stdio_transport(mcp: MCPServer) -> None:
 
 def test_mcp_resources_read_and_errors(mcp: MCPServer, fake_web: FakeWeb) -> None:
     # Empty state still renders clean Markdown & JSON resources for mcpfs mounts
-    empty_md = rpc(mcp, "resources/read", {"uri": "watchhound://alerts/latest.md"})["result"]["contents"][0]
+    empty_md = rpc(mcp, "resources/read", {"uri": "wakeme://alerts/latest.md"})["result"]["contents"][0]
     assert empty_md["mimeType"] == "text/markdown"
     assert "No intelligence alerts recorded yet" in empty_md["text"]
 
@@ -674,19 +675,19 @@ def test_mcp_resources_read_and_errors(mcp: MCPServer, fake_web: FakeWeb) -> Non
     fake_web.pages[URL] = PAGE_REAL
     tool(mcp, "run_check", {"watch_id": wid, "offline": True})
 
-    alerts_md = rpc(mcp, "resources/read", {"uri": "watchhound://alerts/latest.md"})["result"]["contents"][0]
+    alerts_md = rpc(mcp, "resources/read", {"uri": "wakeme://alerts/latest.md"})["result"]["contents"][0]
     assert "[HIGH]" in alerts_md["text"] or "[CRITICAL]" in alerts_md["text"]
     assert "$49" in alerts_md["text"]
 
-    alerts_json = rpc(mcp, "resources/read", {"uri": "watchhound://alerts/latest.json"})["result"]["contents"][0]
+    alerts_json = rpc(mcp, "resources/read", {"uri": "wakeme://alerts/latest.json"})["result"]["contents"][0]
     assert json.loads(alerts_json["text"])["count"] == 1
 
-    watches_json = rpc(mcp, "resources/read", {"uri": "watchhound://watches.json"})["result"]["contents"][0]
+    watches_json = rpc(mcp, "resources/read", {"uri": "wakeme://watches.json"})["result"]["contents"][0]
     assert "super-secret-token" not in watches_json["text"]
     assert json.loads(watches_json["text"])["count"] == 1
 
-    status_json = rpc(mcp, "resources/read", {"uri": "watchhound://status.json"})["result"]["contents"][0]
+    status_json = rpc(mcp, "resources/read", {"uri": "wakeme://status.json"})["result"]["contents"][0]
     assert json.loads(status_json["text"])["stats"]["alerts_triggered"] == 1
 
-    assert rpc(mcp, "resources/read", {"uri": "watchhound://missing"})["error"]["code"] == INVALID_PARAMS
+    assert rpc(mcp, "resources/read", {"uri": "wakeme://missing"})["error"]["code"] == INVALID_PARAMS
     assert rpc(mcp, "resources/read", {})["error"]["code"] == INVALID_PARAMS

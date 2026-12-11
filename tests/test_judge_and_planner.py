@@ -9,12 +9,12 @@ import httpx
 import pytest
 
 from conftest import run
-from watchhound.diff_engine import compute_diff
-from watchhound.judge import HeuristicJudge, IntelJudge, LLMJudge, is_trivial_change
-from watchhound.llm import LLMClient, LLMError, extract_json_object
-from watchhound.models import AppConfig, DiffResult, LLMConfig, SourceType, Urgency, WatchSpec
-from watchhound.planner import HeuristicPlanner, extract_channels, extract_interval, extract_urls, plan_watch
-from watchhound.utils import parse_interval
+from wakeme.diff_engine import compute_diff
+from wakeme.judge import HeuristicJudge, IntelJudge, LLMJudge, is_trivial_change
+from wakeme.llm import LLMClient, LLMError, extract_json_object
+from wakeme.models import AppConfig, DiffResult, LLMConfig, SourceType, Urgency, WatchSpec
+from wakeme.planner import HeuristicPlanner, extract_channels, extract_interval, extract_urls, plan_watch
+from wakeme.utils import parse_interval
 
 OPENAI_CFG = dict(provider="openai", api_key="sk-test-openai-123456", base_url="https://llm.test/v1",
                   model="gpt-test", max_retries=0)
@@ -344,7 +344,7 @@ def test_intel_judge_skips_llm_offline_and_for_trivial_changes(pricing_watch: Wa
 
 
 def test_llm_retries_transient_errors(pricing_watch: WatchSpec, monkeypatch: pytest.MonkeyPatch) -> None:
-    import watchhound.llm as llm_module
+    import wakeme.llm as llm_module
 
     async def no_sleep(_: float) -> None:
         return None

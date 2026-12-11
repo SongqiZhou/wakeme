@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title data-i18n="meta.title">Watchhound · Radar Command Center</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23070B14' stroke='%2310B981' stroke-width='2'/%3E%3Cpath d='M16 16 L16 3 A13 13 0 0 1 27 10 Z' fill='%2310B981' opacity='.6'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%2306B6D4'/%3E%3C/svg%3E">
+<title data-i18n="meta.title">WakeMe · Radar Command Center</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23070B14' stroke='%2310B981' stroke-width='2'/%3E%3Cpath d='M16 7.5c-3 0-5.2 2.3-5.2 5.4v3.3l-1.7 2.5c-.3.5 0 1.1.6 1.1h12.6c.6 0 .9-.6.6-1.1l-1.7-2.5v-3.3c0-3.1-2.2-5.4-5.2-5.4z' fill='%2310B981'/%3E%3Cpath d='M13.9 22.3a2.1 2.1 0 0 0 4.2 0' fill='none' stroke='%2306B6D4' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
 <style>
   :root {
     --bg: #070B14;
@@ -63,6 +63,11 @@
   .brand p { margin: 1px 0 0; color: var(--muted); font-size: 12.5px; letter-spacing: 0.02em; }
   .sweep { transform-origin: 32px 32px; animation: sweep 4s linear infinite; }
   @keyframes sweep { to { transform: rotate(360deg); } }
+  .pulse { transform-origin: 32px 32px; animation: pulse 2.8s ease-out infinite; }
+  .pulse.p2 { animation-delay: 1.4s; }
+  @keyframes pulse { from { transform: scale(.6); opacity: .85; } to { transform: scale(1.45); opacity: 0; } }
+  .bell { transform-origin: 32px 18px; animation: ring 5s ease-in-out infinite; }
+  @keyframes ring { 0%, 84%, 100% { transform: rotate(0); } 87% { transform: rotate(9deg); } 90% { transform: rotate(-8deg); } 93% { transform: rotate(5deg); } 96% { transform: rotate(-3deg); } }
   .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
   .chip {
     display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px;
@@ -109,6 +114,22 @@
   .btn.danger { color: #FCA5A5; }
   .btn.danger:hover { border-color: rgba(239,68,68,.6); background: var(--red-soft); }
   .btn.ghost { background: transparent; }
+  .btn.demo {
+    border-color: rgba(245,158,11,.6); color: #FDE68A;
+    background: linear-gradient(180deg, rgba(245,158,11,.16), rgba(245,158,11,.06));
+    box-shadow: 0 0 0 0 rgba(245,158,11,.4); animation: glow 3.2s ease-in-out infinite;
+  }
+  .btn.demo:hover { border-color: #F59E0B; background: rgba(245,158,11,.22); }
+  .btn.demo[disabled] { animation: none; }
+  @keyframes glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(245,158,11,0); } 50% { box-shadow: 0 0 18px -2px rgba(245,158,11,.35); } }
+  /* brain status pill (a real button: opens the brain drawer) */
+  button.chip.brain { cursor: pointer; transition: border-color .15s, color .15s; }
+  button.chip.brain:hover { border-color: rgba(139,92,246,.6); color: var(--text); }
+  button.chip.brain .glyph { font-size: 13px; line-height: 1; }
+  button.chip.brain b { color: #C4B5FD; }
+  button.chip.brain[data-mode="heuristic"] b { color: #FCD34D; }
+  button.chip.brain.warn { border-color: rgba(245,158,11,.55); }
+  button.chip.brain .caret { color: var(--dim); font-size: 10px; }
   .spinner { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
@@ -151,6 +172,14 @@
     padding: 3px 10px; cursor: pointer; font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .composer .extras .ex:hover { color: var(--text); border-color: rgba(6,182,212,.55); }
+  .composer .tpls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 11px; color: var(--dim); font-size: 12px; }
+  .composer .tpls .ex {
+    border: 1px solid rgba(16,185,129,.35); background: var(--emerald-soft); color: #A7F3D0; border-radius: 999px;
+    padding: 4px 11px; cursor: pointer; font-size: 12px; font-weight: 600; white-space: nowrap;
+  }
+  .composer .tpls .ex:hover { border-color: rgba(16,185,129,.8); color: #ECFDF5; }
+  .composer .tpls .ex[aria-pressed="true"] { border-color: var(--emerald); box-shadow: inset 0 0 0 1px rgba(16,185,129,.6); }
+  .tpl-hint { color: #FCD34D; font-size: 12px; min-height: 0; }
   .check { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); cursor: pointer; }
   .check input { accent-color: var(--emerald); }
 
@@ -248,6 +277,39 @@
   .empty { text-align: center; padding: 34px 16px; color: var(--dim); }
   .empty svg { width: 54px; height: 54px; opacity: .55; margin-bottom: 8px; }
   .empty b { display: block; color: var(--muted); margin-bottom: 4px; font-size: 13.5px; }
+  .empty span { display: block; }
+  .empty .btn.demo { margin-top: 14px; }
+
+  /* brain drawer (native <dialog>: Esc closes, focus is trapped by the browser) */
+  dialog.drawer {
+    margin: 0 0 0 auto; height: 100vh; max-height: 100vh; width: min(540px, 100vw); max-width: 100vw;
+    padding: 0; border: 0; border-left: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+    box-shadow: -24px 0 60px -20px rgba(0,0,0,.8);
+  }
+  dialog.drawer::backdrop { background: rgba(3, 6, 12, .62); }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); }
+  .drawer-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
+  .drawer-body { padding: 14px 18px 26px; display: grid; gap: 10px; }
+  .drawer-body h3 { margin: 12px 0 0; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #CBD5E1; }
+  .drawer-body .muted { margin: 0; color: var(--dim); font-size: 12.5px; }
+  .brain-active { border: 1px solid rgba(139,92,246,.45); background: rgba(139,92,246,.09); border-radius: 12px; padding: 12px 14px; }
+  .brain-active.warn { border-color: rgba(245,158,11,.55); background: var(--amber-soft); }
+  .brain-active .ba-label { color: var(--muted); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; }
+  .brain-active .ba-name { font-size: 20px; font-weight: 700; margin-top: 2px; }
+  .brain-active .ba-mode { color: var(--muted); font-size: 12.5px; }
+  .brain-active .ba-warn { color: #FCD34D; font-size: 12.5px; margin-top: 6px; }
+  .prov { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); padding: 9px 11px; }
+  .prov.on { border-color: rgba(139,92,246,.55); }
+  .prov-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .prov-sub { color: var(--dim); font-size: 12px; flex: 1; min-width: 0; }
+  .prov-hint { color: var(--dim); font: 11.5px/1.5 var(--mono); margin-top: 6px; word-break: break-word; }
+  .tagx { font-size: 11px; font-weight: 650; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .tagx.ok { background: var(--emerald-soft); color: #6EE7B7; }
+  .tagx.off { background: var(--slate-soft); color: var(--muted); }
+  .tagx.on { background: rgba(139,92,246,.2); color: #DDD6FE; }
+  .cmd { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
+  .cmd code { flex: 1; min-width: 0; font: 12px/1.5 var(--mono); color: #A5F3FC; background: #060A13; border: 1px solid var(--border); border-radius: 7px; padding: 5px 9px; overflow-x: auto; white-space: nowrap; }
+  .cmd .btn { padding: 4px 10px; font-size: 11.5px; }
 
   /* toasts */
   .toasts { position: fixed; right: 18px; bottom: 18px; display: grid; gap: 10px; z-index: 50; max-width: min(420px, calc(100vw - 36px)); }
@@ -274,38 +336,53 @@
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <svg viewBox="0 0 64 64" role="img" aria-label="Watchhound radar" data-i18n-aria="brand.logo_aria">
+      <svg viewBox="0 0 64 64" role="img" aria-label="WakeMe radar pulse bell" data-i18n-aria="brand.logo_aria">
         <defs>
           <radialGradient id="rg" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stop-color="#10B981" stop-opacity=".16"/>
             <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
           </radialGradient>
           <linearGradient id="sw" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#10B981" stop-opacity=".75"/>
+            <stop offset="0%" stop-color="#10B981" stop-opacity=".7"/>
             <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="bellg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#34D399"/>
+            <stop offset="100%" stop-color="#06B6D4"/>
           </linearGradient>
         </defs>
         <circle cx="32" cy="32" r="30" fill="#0A1222" stroke="#10B981" stroke-opacity=".75" stroke-width="1.6"/>
         <circle cx="32" cy="32" r="30" fill="url(#rg)"/>
-        <circle cx="32" cy="32" r="20.5" fill="none" stroke="#10B981" stroke-opacity=".28" stroke-width="1"/>
-        <circle cx="32" cy="32" r="11" fill="none" stroke="#10B981" stroke-opacity=".22" stroke-width="1"/>
-        <path d="M32 2v60M2 32h60" stroke="#10B981" stroke-opacity=".14" stroke-width="1"/>
+        <circle cx="32" cy="32" r="21" fill="none" stroke="#10B981" stroke-opacity=".24" stroke-width="1"/>
+        <path d="M32 2v60M2 32h60" stroke="#10B981" stroke-opacity=".12" stroke-width="1"/>
         <g class="sweep"><path d="M32 32 L32 2 A30 30 0 0 1 58 17 Z" fill="url(#sw)"/></g>
-        <!-- hound head -->
-        <path d="M23.5 25.5 L26 18.5 L29.5 23.6 C31.2 23.1 33.6 23.1 35.6 23.7 L40.5 20.2 L40.2 27.4 C42.3 29.3 43.6 31.7 43.8 34.3 L48.6 36.8 C48.9 38.6 47.6 40 45.8 40.1 L41.3 40.2 C39.6 42.6 36.6 44.1 33.1 44.1 C26.9 44.1 22.6 39.8 22.6 34 C22.6 31.1 23 28.2 23.5 25.5 Z"
-              fill="#0D1526" stroke="#06B6D4" stroke-width="1.7" stroke-linejoin="round"/>
-        <circle cx="35.6" cy="31.4" r="1.7" fill="#10B981"/>
-        <circle cx="47.2" cy="37.6" r="1.2" fill="#06B6D4"/>
+        <!-- radar pulse rings -->
+        <circle class="pulse" cx="32" cy="31" r="14" fill="none" stroke="#06B6D4" stroke-width="1.2"/>
+        <circle class="pulse p2" cx="32" cy="31" r="14" fill="none" stroke="#10B981" stroke-width="1.2"/>
+        <!-- the bell -->
+        <g class="bell">
+          <circle cx="32" cy="17.2" r="1.9" fill="#34D399"/>
+          <path d="M32 19.2c-5.4 0-9.2 4.1-9.2 9.6v5.5l-2.7 4.1c-.5.8.1 1.8 1 1.8h21.8c.9 0 1.5-1 1-1.8l-2.7-4.1v-5.5c0-5.5-3.8-9.6-9.2-9.6z"
+                fill="#0D1526" stroke="url(#bellg)" stroke-width="1.9" stroke-linejoin="round"/>
+          <path d="M28.4 43a3.7 3.7 0 0 0 7.2 0" fill="none" stroke="#06B6D4" stroke-width="1.9" stroke-linecap="round"/>
+        </g>
+        <!-- wake-up waves -->
+        <path d="M45.6 22.4a13 13 0 0 1 3.1 7.6M17.4 22.4a13 13 0 0 0-3.1 7.6" fill="none" stroke="#F59E0B" stroke-width="1.7" stroke-linecap="round"/>
         <circle cx="51" cy="13" r="1.8" fill="#F59E0B"/>
       </svg>
       <div>
-        <h1>WATCH<span>HOUND</span></h1>
+        <h1>WAKE<span>ME</span></h1>
         <p data-i18n="brand.subtitle">Radar Command Center · only wakes you up when it matters</p>
       </div>
     </div>
     <div class="controls">
+      <button class="btn demo js-demo" id="demo-btn" type="button" title="Instant offline demo: baseline → noise blocked → real price cut" data-i18n-title="demo.title">
+        <span class="demo-label" data-i18n="demo.button">▶ Try Live Demo</span>
+      </button>
       <span class="chip" id="conn" title="API connection" data-i18n-title="conn.title"><span class="dot" id="conn-dot"></span><span id="conn-text">connecting…</span></span>
-      <span class="chip" title="L2 judge mode" data-i18n-title="judge.title"><span data-i18n="judge.label">Judge</span> <b id="judge-mode">—</b></span>
+      <button class="chip brain" id="brain-pill" type="button" aria-haspopup="dialog" aria-controls="brain-dialog" title="Active brain — click for options" data-i18n-title="brain.title">
+        <span class="glyph" aria-hidden="true">🧠</span><span data-i18n="brain.label">Brain</span> <b id="brain-name">—</b><span class="caret" aria-hidden="true">▾</span>
+      </button>
       <label class="switch" title="Refresh every 10 seconds" data-i18n-title="auto.title">
         <input type="checkbox" id="auto-refresh" checked>
         <span class="track" aria-hidden="true"></span>
@@ -355,7 +432,7 @@
     <div class="body">
       <form id="composer" autocomplete="off">
         <div class="field f-prompt">
-          <label for="c-prompt" data-i18n="composer.prompt_label">What should the hound watch?</label>
+          <label for="c-prompt" data-i18n="composer.prompt_label">What should WakeMe watch?</label>
           <input id="c-prompt" name="prompt" required maxlength="4000" data-i18n-placeholder="composer.prompt_placeholder"
                  placeholder="Watch https://linear.app/pricing for price drops every 6h, ping me on Slack">
         </div>
@@ -371,6 +448,7 @@
             <option value="15m" data-i18n="interval.15m">Every 15 min</option>
             <option value="30m" data-i18n="interval.30m">Every 30 min</option>
             <option value="1h" data-i18n="interval.1h">Hourly</option>
+            <option value="2h" data-i18n="interval.2h">Every 2 h</option>
             <option value="6h" data-i18n="interval.6h">Every 6 h</option>
             <option value="12h" data-i18n="interval.12h">Every 12 h</option>
             <option value="1d" data-i18n="interval.1d">Daily</option>
@@ -381,13 +459,13 @@
           <span id="c-submit-label" data-i18n="composer.submit">Deploy watch</span>
         </button>
       </form>
+      <div class="tpls" role="group" aria-label="Quick starter templates" data-i18n-aria="templates.group">
+        <span data-i18n="templates.label">Quick start:</span>
+        <span id="tpl-chips" class="tpls" style="margin: 0"></span>
+      </div>
       <div class="extras">
         <label class="check"><input type="checkbox" id="c-baseline" checked> <span data-i18n="composer.baseline">Capture baseline now</span></label>
-        <span data-i18n="composer.try">Try:</span>
-        <button type="button" class="ex" data-ex="Watch github://astral-sh/uv for new releases every 6h">github://astral-sh/uv releases</button>
-        <button type="button" class="ex" data-ex="Watch Hacker News for AI agent stories with 100+ points every 2h">HN · AI agents 100+ pts</button>
-        <button type="button" class="ex" data-ex="盯紧 https://github.com/openai/codex 发新版本就通知我，每30分钟一次">盯紧 openai/codex 新版本</button>
-        <button type="button" class="ex" data-ex="Watch reddit r/LocalLLaMA for new model releases every hour">r/LocalLLaMA releases</button>
+        <span class="tpl-hint" id="tpl-hint" aria-live="polite"></span>
       </div>
     </div>
   </section>
@@ -446,26 +524,60 @@
     </div>
   </section>
 
-  <footer class="foot">Watchhound <span id="ver"></span> · <span data-i18n="footer.tagline">local-first web intelligence · L1 structural diff gate → L2 intelligence judge</span></footer>
+  <footer class="foot">WakeMe <span id="ver"></span> · <span data-i18n="footer.tagline">local-first web intelligence · L1 structural diff gate → L2 intelligence judge</span></footer>
 </div>
+<dialog class="drawer" id="brain-dialog" aria-labelledby="brain-dialog-title">
+  <div class="drawer-head">
+    <h2 id="brain-dialog-title" data-i18n="brain.drawer_title">🧠 Brain — who judges what matters</h2>
+    <button class="btn ghost" type="button" id="brain-close" data-i18n="brain.close">Close</button>
+  </div>
+  <div class="drawer-body" id="brain-body"></div>
+</dialog>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
 <!-- UI translation dictionary. Inert data (never executed); every value is inserted via textContent / setAttribute. -->
 <script type="application/json" id="i18n-dict">
 {
   "en": {
-    "meta.title": "Watchhound · Radar Command Center",
-    "brand.subtitle": "Radar Command Center · only wakes you up when it matters",
-    "brand.logo_aria": "Watchhound radar",
+    "meta.title": "WakeMe · Radar Command Center",
+    "brand.subtitle": "Web Intelligence Agent · only wakes you up when it matters",
+    "brand.logo_aria": "WakeMe radar pulse bell",
     "lang.group": "Interface language",
     "conn.title": "API connection",
     "conn.connecting": "connecting…",
     "conn.online": "online",
     "conn.offline": "offline",
-    "judge.title": "L2 judge mode",
-    "judge.label": "Judge",
-    "judge.heuristic": "heuristic",
-    "judge.llm": "LLM · {model}",
+    "brain.title": "Active brain — click to see local CLIs and API presets",
+    "brain.label": "Brain",
+    "brain.heuristic": "Heuristic",
+    "brain.drawer_title": "🧠 Brain — who judges what matters",
+    "brain.close": "Close",
+    "brain.loading": "Detecting brains…",
+    "brain.active": "Active brain",
+    "brain.mode_api": "HTTP API · model {model}",
+    "brain.mode_cli": "Local AI CLI · zero API key · your logged-in subscription",
+    "brain.mode_heuristic": "Offline heuristic judge · 0 tokens · rule-based price / release / CVE alerts",
+    "brain.cli_title": "Local AI CLIs · zero API key",
+    "brain.cli_hint": "Already logged in to Claude Code, Codex, Gemini, Qwen, Kimi…? WakeMe can reuse that subscription.",
+    "brain.api_title": "API presets · one env var each",
+    "brain.api_hint": "Set one key and base URL + default model are filled in for you.",
+    "brain.detected": "Detected",
+    "brain.not_found": "Not installed",
+    "brain.ready": "Key set",
+    "brain.no_key": "No key yet",
+    "brain.no_key_needed": "No key needed",
+    "brain.active_tag": "Active",
+    "brain.install": "Install: {cmd}",
+    "brain.copy": "Copy",
+    "brain.copied": "Copied to clipboard",
+    "brain.copy_manual": "Selected — press Ctrl+C to copy",
+    "brain.restart": "To switch: run a command above in your terminal, or export the variable and restart `wakeme ui`. `wakeme init` walks you through it.",
+    "demo.button": "▶ Try Live Demo",
+    "demo.title": "Instant offline demo: baseline → noise blocked at L1 → real price cut flagged as HIGH",
+    "demo.running": "Running demo…",
+    "demo.done": "Demo complete · {urgency} alert",
+    "demo.done_body": "Baseline stored → 7 noise edits blocked at L1 (0 tokens, ~{saved} saved) → $99 → $49 price cut + v2.0.0 caught. The demo watch is paused; delete it any time.",
+    "demo.failed": "Demo failed",
     "auto.title": "Refresh every 10 seconds",
     "auto.label": "Auto-refresh",
     "auto.on": "Auto-refresh on",
@@ -491,7 +603,7 @@
 
     "composer.title": "Deploy new watch",
     "composer.hint": "Plain English or 中文 · URLs inline are fine",
-    "composer.prompt_label": "What should the hound watch?",
+    "composer.prompt_label": "What should WakeMe watch?",
     "composer.prompt_placeholder": "Watch https://linear.app/pricing for price drops every 6h, ping me on Slack",
     "composer.url_label": "Target URL (optional)",
     "composer.url_placeholder": "https://… · github://owner/repo · hn://top · reddit://sub",
@@ -499,12 +611,16 @@
     "composer.submit": "Deploy watch",
     "composer.deploying": "Deploying…",
     "composer.baseline": "Capture baseline now",
-    "composer.try": "Try:",
+    "templates.group": "Quick starter templates",
+    "templates.label": "Quick start:",
+    "templates.url_hint": "Example URL filled in — replace it with your own target, then deploy.",
+    "templates.ready_hint": "Template loaded — tweak anything, then hit Deploy.",
     "interval.auto": "Auto · from prompt",
     "interval.5m": "Every 5 min",
     "interval.15m": "Every 15 min",
     "interval.30m": "Every 30 min",
     "interval.1h": "Hourly",
+    "interval.2h": "Every 2 h",
     "interval.6h": "Every 6 h",
     "interval.12h": "Every 12 h",
     "interval.1d": "Daily",
@@ -516,7 +632,7 @@
     "fleet.title": "Watch fleet",
     "fleet.sweep_all": "Sweep all active",
     "fleet.empty_title": "No watches deployed yet",
-    "fleet.empty_text": "Describe what to watch above — e.g. a pricing page, a GitHub repo, or a Hacker News topic.",
+    "fleet.empty_text": "Describe what to watch above, click a quick-start template, or see the whole funnel light up in 2 seconds:",
     "badge.sweeping": "Sweeping",
     "badge.active": "Active",
     "badge.paused": "Paused",
@@ -562,7 +678,7 @@
     "feed.title": "Live intel briefings",
     "feed.filter": "Filter by minimum urgency",
     "feed.empty_title": "No briefings at this level",
-    "feed.empty_text": "Silence means the L1 gate and the judge are doing their job.",
+    "feed.empty_text": "Silence means the L1 gate and the judge are doing their job. Want to see a real briefing?",
     "filter.all": "All",
     "filter.critical": "Critical",
     "filter.high": "High+",
@@ -587,7 +703,7 @@
     "runs.count": "· last {n}",
     "runs.judged": "judged",
     "runs.empty_title": "No sweeps yet",
-    "runs.empty_text": "Hit “Sweep now” on a watch, or run `watchhound daemon`.",
+    "runs.empty_text": "Hit “Sweep now” on a watch, or run `wakeme daemon`.",
     "th.when": "When",
     "th.watch": "Watch",
     "th.target": "Target",
@@ -614,18 +730,45 @@
     "footer.tagline": "local-first web intelligence · L1 structural diff gate → L2 intelligence judge"
   },
   "zh": {
-    "meta.title": "Watchhound · 雷达指挥中心",
-    "brand.subtitle": "雷达指挥中心 · 只在真正重要时叫醒你",
-    "brand.logo_aria": "Watchhound 雷达",
+    "meta.title": "WakeMe · 雷达指挥中心",
+    "brand.subtitle": "全网盯梢 · 有事叫醒我",
+    "brand.logo_aria": "WakeMe 雷达脉冲铃铛",
     "lang.group": "界面语言",
     "conn.title": "API 连接状态",
     "conn.connecting": "连接中…",
     "conn.online": "在线",
     "conn.offline": "离线",
-    "judge.title": "L2 研判模式",
-    "judge.label": "研判",
-    "judge.heuristic": "启发式",
-    "judge.llm": "LLM · {model}",
+    "brain.title": "当前大脑 · 点击查看本地 CLI 与 API 预设",
+    "brain.label": "大脑",
+    "brain.heuristic": "启发式",
+    "brain.drawer_title": "🧠 大脑 · 由谁研判什么重要",
+    "brain.close": "关闭",
+    "brain.loading": "正在检测可用大脑…",
+    "brain.active": "当前大脑",
+    "brain.mode_api": "API 调用 · 模型 {model}",
+    "brain.mode_cli": "本地 AI CLI · 零 API Key · 复用你已登录的订阅",
+    "brain.mode_heuristic": "离线启发式研判 · 0 token · 基于规则的降价 / 发版 / CVE 告警",
+    "brain.cli_title": "本地 AI CLI · 无需 API Key",
+    "brain.cli_hint": "已经登录了 Claude Code、Codex、Gemini、通义千问、Kimi……？WakeMe 可以直接复用这份订阅。",
+    "brain.api_title": "API 预设 · 一个环境变量即可",
+    "brain.api_hint": "只需设置一个 Key，Base URL 和默认模型自动填好。",
+    "brain.detected": "已检测到",
+    "brain.not_found": "未安装",
+    "brain.ready": "已配置 Key",
+    "brain.no_key": "尚未配置 Key",
+    "brain.no_key_needed": "无需 Key",
+    "brain.active_tag": "使用中",
+    "brain.install": "安装：{cmd}",
+    "brain.copy": "复制",
+    "brain.copied": "已复制到剪贴板",
+    "brain.copy_manual": "已选中 · 请按 Ctrl+C 复制",
+    "brain.restart": "切换方法：在终端运行上面的命令，或导出环境变量后重启 `wakeme ui`。也可以运行 `wakeme init` 按向导完成。",
+    "demo.button": "▶ 一键体验 Demo",
+    "demo.title": "即时离线演示：采集基线 → L1 拦截噪音 → 真实降价被标记为「高」级告警",
+    "demo.running": "Demo 运行中…",
+    "demo.done": "Demo 完成 · {urgency}级告警",
+    "demo.done_body": "已采集基线 → 7 处噪音被 L1 拦截（0 token，约节省 {saved}）→ 捕获 $99 → $49 降价与 v2.0.0 大版本。演示监控已暂停，可随时删除。",
+    "demo.failed": "Demo 运行失败",
     "auto.title": "每 10 秒刷新一次",
     "auto.label": "自动刷新",
     "auto.on": "自动刷新已开启",
@@ -651,7 +794,7 @@
 
     "composer.title": "部署新监控",
     "composer.hint": "中文或英文描述均可 · 可直接内嵌 URL",
-    "composer.prompt_label": "要让猎犬盯住什么？",
+    "composer.prompt_label": "要让 WakeMe 盯住什么？",
     "composer.prompt_placeholder": "每 6 小时盯一下 https://linear.app/pricing 是否降价，有变化就在 Slack 上通知我",
     "composer.url_label": "目标 URL（可选）",
     "composer.url_placeholder": "https://… · github://owner/repo · hn://top · reddit://sub",
@@ -659,12 +802,16 @@
     "composer.submit": "部署监控",
     "composer.deploying": "部署中…",
     "composer.baseline": "立即采集基线",
-    "composer.try": "试试：",
+    "templates.group": "快速入门模板",
+    "templates.label": "快速开始：",
+    "templates.url_hint": "已填入示例 URL —— 替换成你自己的目标后再部署。",
+    "templates.ready_hint": "模板已载入 —— 可按需修改，然后点击部署。",
     "interval.auto": "自动 · 按描述识别",
     "interval.5m": "每 5 分钟",
     "interval.15m": "每 15 分钟",
     "interval.30m": "每 30 分钟",
     "interval.1h": "每小时",
+    "interval.2h": "每 2 小时",
     "interval.6h": "每 6 小时",
     "interval.12h": "每 12 小时",
     "interval.1d": "每天",
@@ -676,7 +823,7 @@
     "fleet.title": "监控舰队",
     "fleet.sweep_all": "巡检全部活跃监控",
     "fleet.empty_title": "尚未部署任何监控",
-    "fleet.empty_text": "在上方描述要监控的内容，例如定价页、GitHub 仓库或 Hacker News 话题。",
+    "fleet.empty_text": "在上方描述要监控的内容、点一个快速入门模板，或者 2 秒看完整个漏斗如何运作：",
     "badge.sweeping": "巡检中",
     "badge.active": "运行中",
     "badge.paused": "已暂停",
@@ -722,7 +869,7 @@
     "feed.title": "实时情报简报",
     "feed.filter": "按最低紧急程度筛选",
     "feed.empty_title": "该级别暂无简报",
-    "feed.empty_text": "一片安静，说明 L1 闸门和研判器正在尽职工作。",
+    "feed.empty_text": "一片安静，说明 L1 闸门和研判器正在尽职工作。想看看真实的情报简报吗？",
     "filter.all": "全部",
     "filter.critical": "紧急",
     "filter.high": "高及以上",
@@ -747,7 +894,7 @@
     "runs.count": "· 最近 {n} 条",
     "runs.judged": "已研判",
     "runs.empty_title": "暂无巡检记录",
-    "runs.empty_text": "点击监控卡片上的「立即巡检」，或运行 `watchhound daemon`。",
+    "runs.empty_text": "点击监控卡片上的「立即巡检」，或运行 `wakeme daemon`。",
     "th.when": "时间",
     "th.watch": "监控",
     "th.target": "目标",
@@ -808,13 +955,13 @@
   // Dictionary lives in an inert JSON block; output is plain text only (textContent / setAttribute).
   const LANGS = ["en", "zh"];
   const LOCALES = { en: "en", zh: "zh-CN" };
-  const LANG_KEY = "watchhound_lang";
+  const LANG_KEY = "wakeme_lang";
   let DICT = { en: {}, zh: {} };
   try { DICT = JSON.parse(document.getElementById("i18n-dict").textContent); } catch { /* fall back to keys */ }
 
   function detectLang() {
     let saved = null;
-    try { saved = localStorage.getItem("watchhound_lang"); } catch { /* storage blocked */ }
+    try { saved = localStorage.getItem("wakeme_lang"); } catch { /* storage blocked */ }
     if (LANGS.includes(saved)) return saved;
     const nav = String(navigator.language || "").toLowerCase();
     return nav.startsWith("zh") ? "zh" : "en";
@@ -877,7 +1024,7 @@
     setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 300); }, ms);
   }
 
-  function emptyState(title, text) {
+  function emptyState(title, text, withDemo = false) {
     return h("div", { class: "empty" },
       (() => {
         const ns = "http://www.w3.org/2000/svg";
@@ -891,7 +1038,8 @@
         }
         return svg;
       })(),
-      h("b", { text: title }), h("span", { text: text }));
+      h("b", { text: title }), h("span", { text: text }),
+      withDemo ? demoButton() : null);
   }
 
   // ------------------------------------------------------------------ state
@@ -904,6 +1052,11 @@
     data: null,             // last successful payloads, re-rendered on language switch
     conn: "connecting",     // connecting | online | offline
     updatedAt: null,
+    templates: [],          // GET /api/templates
+    providers: null,        // GET /api/providers (availability only — never secrets)
+    demoBusy: false,
+    tpl: null,              // { slug, prompt } of the template last loaded into the composer
+    tplHint: "",            // "" | "url" | "ready"
   };
 
   // ------------------------------------------------------------------ renderers
@@ -921,7 +1074,6 @@
     const parts = ["critical", "high", "medium", "low"].filter((u) => by[u])
       .map((u) => t("kpi.alerts_part", { n: compact(by[u]), urgency: urgencyLabel(u) }));
     $("#k-alerts-h").textContent = parts.join(" · ") || t("kpi.alerts_empty");
-    $("#judge-mode").textContent = s.judge_mode === "llm" ? t("judge.llm", { model: s.llm_model || s.llm_provider || "" }) : t("judge.heuristic");
     $("#ver").textContent = s.version ? "v" + s.version : "";
   }
 
@@ -1011,7 +1163,7 @@
     $("#fleet-count").textContent = list.length ? `· ${list.length}` : "";
     const fleet = $("#fleet");
     fleet.replaceChildren(...(list.length ? list.map(watchCard)
-      : [emptyState(t("fleet.empty_title"), t("fleet.empty_text"))]));
+      : [emptyState(t("fleet.empty_title"), t("fleet.empty_text"), true)]));
   }
 
   function alertCard(a) {
@@ -1050,7 +1202,7 @@
     const open = new Set([...document.querySelectorAll("#feed details[open]")].map((d) => d.closest("article")?.dataset.id));
     const cards = list.map((a) => { const c = alertCard(a); c.dataset.id = a.id; if (open.has(a.id)) c.querySelector("details").open = true; return c; });
     $("#feed").replaceChildren(...(cards.length ? cards
-      : [emptyState(t("feed.empty_title"), t("feed.empty_text"))]));
+      : [emptyState(t("feed.empty_title"), t("feed.empty_text"), state.filter === "all")]));
   }
 
   function renderRuns(data) {
@@ -1083,9 +1235,165 @@
   function renderAll() {
     renderConn();
     renderUpdated();
+    renderBrainPill();
+    renderTemplates();
+    renderTplHint();
+    renderDemoButtons();
+    if ($("#brain-dialog").open) renderBrainDrawer();
     if (!state.data) return;
     renderStats(state.data.stats); renderWatches(state.data.watches);
     renderAlerts(state.data.alerts); renderRuns(state.data.runs);
+  }
+
+  // ------------------------------------------------------------------ one-click demo
+  // POST /api/demo runs baseline → noise (blocked at L1, 0 tokens) → $99 → $49 + v2.0.0 (HIGH alert)
+  // offline, inside this dashboard's database, so every panel lights up at once.
+  function demoButton() {
+    return h("button", { class: "btn demo js-demo", type: "button", title: t("demo.title"), disabled: state.demoBusy, onclick: runDemo },
+      h("span", { class: "demo-label", text: state.demoBusy ? t("demo.running") : t("demo.button") }));
+  }
+  function renderDemoButtons() {
+    for (const btn of document.querySelectorAll(".js-demo")) {
+      btn.disabled = state.demoBusy;
+      const label = btn.querySelector(".demo-label");
+      // Swap the key too, so a language switch mid-demo keeps the right label.
+      if (label.dataset.i18n) label.dataset.i18n = state.demoBusy ? "demo.running" : "demo.button";
+      label.textContent = state.demoBusy ? t("demo.running") : t("demo.button");
+    }
+  }
+  async function runDemo() {
+    if (state.demoBusy) return;
+    state.demoBusy = true;
+    renderDemoButtons();
+    try {
+      const res = await api("/api/demo", { method: "POST", body: {} });
+      state.lastSweep.set(res.watch_id, res);
+      toast(t("demo.done", { urgency: urgencyLabel(res.urgency || "none") }),
+        t("demo.done_body", { saved: compact(res.tokens_saved) }), res.alerted ? "alert" : "ok", 9000);
+    } catch (err) {
+      toast(t("demo.failed"), err.message, "err", 7000);
+    } finally {
+      state.demoBusy = false;
+      renderDemoButtons();
+      await refresh();
+    }
+  }
+
+  // ------------------------------------------------------------------ starter templates
+  const INTERVALS = new Set([...document.querySelectorAll("#c-interval option")].map((o) => o.value));
+  const tplPrompt = (tpl) => (lang === "zh" ? tpl.prompt_zh : tpl.prompt_en);
+  function renderTemplates() {
+    $("#tpl-chips").replaceChildren(...state.templates.map((tpl) => h("button", {
+      type: "button", class: "ex", "data-slug": tpl.slug,
+      "aria-pressed": String(!!(state.tpl && state.tpl.slug === tpl.slug)),
+      title: lang === "zh" ? tpl.description_zh : tpl.description_en,
+      onclick: () => useTemplate(tpl),
+    }, `${tpl.emoji} ${lang === "zh" ? tpl.title_zh : tpl.title_en}`)));
+  }
+  function renderTplHint() {
+    $("#tpl-hint").textContent = state.tplHint === "url" ? t("templates.url_hint")
+      : state.tplHint === "ready" ? t("templates.ready_hint") : "";
+  }
+  function useTemplate(tpl) {
+    const prompt = tplPrompt(tpl);
+    $("#c-prompt").value = prompt;
+    $("#c-url").value = tpl.url || "";
+    $("#c-interval").value = INTERVALS.has(tpl.interval) ? tpl.interval : "";
+    state.tpl = { slug: tpl.slug, prompt };
+    state.tplHint = tpl.url_required ? "url" : "ready";
+    renderTemplates();
+    renderTplHint();
+    if (tpl.url_required) { $("#c-url").focus(); $("#c-url").select(); } else { $("#c-submit").focus(); }
+  }
+  function retranslateTemplate() {
+    // Re-fill the prompt in the new language — unless the user already edited it.
+    if (!state.tpl || $("#c-prompt").value !== state.tpl.prompt) return;
+    const tpl = state.templates.find((x) => x.slug === state.tpl.slug);
+    if (!tpl) return;
+    state.tpl.prompt = tplPrompt(tpl);
+    $("#c-prompt").value = state.tpl.prompt;
+  }
+  function clearTemplate() { state.tpl = null; state.tplHint = ""; renderTemplates(); renderTplHint(); }
+  async function loadTemplates() {
+    try { state.templates = (await api("/api/templates")).templates || []; } catch { state.templates = []; }
+    renderTemplates();
+  }
+
+  // ------------------------------------------------------------------ brain pill + drawer
+  const brainName = (p) => (!p || !p.active ? "—" : p.active.mode === "heuristic" ? t("brain.heuristic") : p.active.display);
+  function renderBrainPill() {
+    const p = state.providers;
+    const pill = $("#brain-pill");
+    $("#brain-name").textContent = brainName(p);
+    pill.dataset.mode = p && p.active ? p.active.mode : "";
+    pill.classList.toggle("warn", !!(p && p.active && p.active.warning));
+  }
+  function modeLine(a) {
+    if (a.mode === "api") return t("brain.mode_api", { model: a.model || "—" });
+    if (a.mode === "cli") return t("brain.mode_cli");
+    return t("brain.mode_heuristic");
+  }
+  async function copyText(text, el) {
+    try {
+      if (!navigator.clipboard || !window.isSecureContext) throw new Error("clipboard unavailable");
+      await navigator.clipboard.writeText(text);
+      toast(t("brain.copied"), text, "ok", 2200);
+    } catch {
+      window.getSelection().selectAllChildren(el);
+      toast(t("brain.copy_manual"), text, "info", 3200);
+    }
+  }
+  function cmdRow(cmd) {
+    const code = h("code", { text: cmd });
+    return h("div", { class: "cmd" }, code,
+      h("button", { class: "btn ghost", type: "button", onclick: () => copyText(cmd, code) }, t("brain.copy")));
+  }
+  function apiStatus(row) {
+    if (row.active) return h("span", { class: "tagx on", text: t("brain.active_tag") });
+    if (row.status === "ready") return h("span", { class: "tagx ok", text: t("brain.ready") });
+    if (row.status === "no_key_needed") return h("span", { class: "tagx off", text: t("brain.no_key_needed") });
+    return h("span", { class: "tagx off", text: t("brain.no_key") });
+  }
+  function renderBrainDrawer() {
+    const body = $("#brain-body");
+    const p = state.providers;
+    if (!p || !p.active) { body.replaceChildren(h("p", { class: "muted", text: t("brain.loading") })); return; }
+    const a = p.active;
+    const active = h("div", { class: "brain-active" + (a.warning ? " warn" : "") },
+      h("div", { class: "ba-label", text: t("brain.active") }),
+      h("div", { class: "ba-name", text: brainName(p) }),
+      h("div", { class: "ba-mode", text: modeLine(a) }),
+      a.warning ? h("div", { class: "ba-warn", text: "⚠ " + a.warning }) : null);
+    // Detected CLIs first: those are one command away from working.
+    const clis = [...(p.cli || [])].sort((x, y) => Number(y.detected) - Number(x.detected));
+    const cliRows = clis.map((c) => h("div", { class: "prov" + (c.active ? " on" : "") },
+      h("div", { class: "prov-head" }, h("b", { text: c.display }), h("span", { class: "prov-sub", text: c.label + " · " + c.vendor }),
+        h("span", { class: "tagx " + (c.active ? "on" : c.detected ? "ok" : "off"),
+          text: c.active ? t("brain.active_tag") : c.detected ? t("brain.detected") : t("brain.not_found") })),
+      c.detected ? cmdRow(c.switch) : h("div", { class: "prov-hint", text: t("brain.install", { cmd: c.install_hint }) })));
+    const apiRows = (p.api || []).map((row) => h("div", { class: "prov" + (row.active ? " on" : "") },
+      h("div", { class: "prov-head" }, h("b", { text: row.display }),
+        h("span", { class: "prov-sub", text: row.label + " · " + row.default_model }), apiStatus(row)),
+      cmdRow(row.status === "not_configured" ? row.key_hint : row.switch)));
+    body.replaceChildren(active,
+      h("h3", { text: t("brain.cli_title") }), h("p", { class: "muted", text: t("brain.cli_hint") }), ...cliRows,
+      h("h3", { text: t("brain.api_title") }), h("p", { class: "muted", text: t("brain.api_hint") }), ...apiRows,
+      h("p", { class: "muted", text: t("brain.restart") }));
+  }
+  async function loadProviders() {
+    try { state.providers = await api("/api/providers"); } catch { /* keep the last answer */ }
+    renderBrainPill();
+    if ($("#brain-dialog").open) renderBrainDrawer();
+  }
+  function openDrawer() {
+    const dlg = $("#brain-dialog");
+    renderBrainDrawer();
+    if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute("open", "");
+    loadProviders();
+  }
+  function closeDrawer() {
+    const dlg = $("#brain-dialog");
+    if (typeof dlg.close === "function") dlg.close(); else dlg.removeAttribute("open");
   }
 
   // ------------------------------------------------------------------ language
@@ -1108,6 +1416,7 @@
     if (persist) { try { localStorage.setItem(LANG_KEY, lang); } catch { /* storage blocked */ } }
     setFormatters();
     applyStatic();
+    retranslateTemplate();
     renderAll();
   }
 
@@ -1215,6 +1524,7 @@
       toast(t("toast.deployed", { name: w.name }),
         t("toast.deployed_body", { urls: (w.urls || []).join(", "), interval: w.interval, baseline: base }), "ok", 6500);
       $("#c-prompt").value = ""; $("#c-url").value = "";
+      clearTemplate();
     } catch (err) {
       toast(t("toast.deploy_failed"), err.message, "err", 7000);
     } finally {
@@ -1224,9 +1534,10 @@
       await refresh();
     }
   });
-  for (const ex of document.querySelectorAll(".ex")) {
-    ex.addEventListener("click", () => { $("#c-prompt").value = ex.dataset.ex; $("#c-prompt").focus(); });
-  }
+  $("#brain-pill").addEventListener("click", openDrawer);
+  $("#brain-close").addEventListener("click", closeDrawer);
+  $("#brain-dialog").addEventListener("click", (ev) => { if (ev.target === ev.currentTarget) closeDrawer(); });
+  $("#demo-btn").addEventListener("click", runDemo);
   $("#pills").addEventListener("click", (ev) => {
     const pill = ev.target.closest(".pill");
     if (!pill) return;
@@ -1246,9 +1557,9 @@
     clearInterval(state.timer);
     state.timer = auto.checked ? setInterval(() => { if (!document.hidden) refresh(); }, 10000) : null;
   }
-  try { auto.checked = localStorage.getItem("watchhound.autoRefresh") !== "0"; } catch { /* storage blocked */ }
+  try { auto.checked = localStorage.getItem("wakeme.autoRefresh") !== "0"; } catch { /* storage blocked */ }
   auto.addEventListener("change", () => {
-    try { localStorage.setItem("watchhound.autoRefresh", auto.checked ? "1" : "0"); } catch { /* ignore */ }
+    try { localStorage.setItem("wakeme.autoRefresh", auto.checked ? "1" : "0"); } catch { /* ignore */ }
     schedule();
     toast(auto.checked ? t("auto.on") : t("auto.off"), auto.checked ? t("auto.on_body") : "", "info", 2200);
   });
@@ -1257,6 +1568,8 @@
   setLang(lang, false);   // paint static chrome in the detected language before the first fetch
   schedule();
   refresh(false);
+  loadTemplates();
+  loadProviders();
 })();
 </script>
 </body>

@@ -1,7 +1,7 @@
-"""Radar Command Center web UI — a pure-ASGI app served by uvicorn (``watchhound ui``).
+"""Radar Command Center web UI — a pure-ASGI app served by uvicorn (``wakeme ui``).
 
 Only :func:`create_app` is re-exported: the ``app`` name on this package must keep
-pointing at the :mod:`watchhound.web.app` submodule (the CLI imports it that way).
+pointing at the :mod:`wakeme.web.app` submodule (the CLI imports it that way).
 """
 
 from __future__ import annotations
