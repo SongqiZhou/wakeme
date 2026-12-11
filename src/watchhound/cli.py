@@ -1,0 +1,854 @@
+"""Watchhound command-line interface (Typer + Rich)."""
+
+from __future__ import annotations
+
+import asyncio
+import functools
+import json
+import sys
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Annotated, Any, Callable, Optional, TypeVar
+
+import typer
+import yaml
+from rich.columns import Columns
+from rich.console import Console, Group
+from rich.panel import Panel
+from rich.table import Table
+from rich.text import Text
+
+from . import __version__
+from .config import load_config, redact_config
+from .engine import WatchEngine, run_demo
+from .fetchers import FetchError, detect_source_type, normalize_target
+from .judge import extract_intent_terms
+from .models import AppConfig, CheckOutcome, SourceType, Urgency, WatchSpec
+from .notifiers import SUPPORTED_CHANNELS, render_intel_card, urgency_badge
+from .planner import plan_watch
+from .providers import detect_available_providers, is_cli_provider, normalize_provider_name
+from .storage import AmbiguousWatchIdError, Storage, WatchNotFoundError
+from .utils import format_interval, humanize_ago, parse_interval, truncate, utcnow
+
+console = Console()
+err_console = Console(stderr=True)
+
+app = typer.Typer(
+    name="watchhound",
+    help=(
+        "🐺 [bold]Watchhound[/bold] — tell it what to watch in plain English. It prowls the web 24/7 "
+        "and only wakes you up when something actually matters.\n\n"
+        "Two-stage funnel: [green]L1 structural diff gate[/green] (0 tokens) → "
+        "[magenta]L2 intelligence judge[/magenta] (LLM or offline heuristic)."
+    ),
+    no_args_is_help=True,
+    rich_markup_mode="rich",
+    add_completion=False,
+    context_settings={"help_option_names": ["-h", "--help"]},
+)
+
+F = TypeVar("F", bound=Callable[..., Any])
+
+SOURCE_LABEL = {
+    SourceType.WEB: "🌐 web",
+    SourceType.RSS: "📰 rss",
+    SourceType.GITHUB_RELEASES: "🐙 github",
+    SourceType.HACKERNEWS: "🟧 hn",
+    SourceType.REDDIT: "👽 reddit",
+    SourceType.LOCAL: "📄 local",
+}
+
+STATUS_STYLE = {
+    "baseline": ("📸 baseline", "cyan"),
+    "no_change": ("🛡  L1 blocked", "green"),
+    "suppressed": ("🔇 judged noise", "yellow"),
+    "alerted": ("🚨 ALERT", "bold red"),
+    "error": ("✖ error", "red"),
+    "skipped": ("⏸ skipped", "dim"),
+}
+
+
+# ----------------------------------------------------------------------- state
+@dataclass
+class State:
+    config_path: Optional[Path] = None
+    db: Optional[str] = None
+    provider: Optional[str] = None
+    _config: Optional[AppConfig] = None
+    _storage: Optional[Storage] = None
+    _closers: list[Callable[[], None]] = field(default_factory=list)
+
+    @property
+    def config(self) -> AppConfig:
+        if self._config is None:
+            overrides: dict[str, Any] = {}
+            if self.db:
+                overrides["db_path"] = self.db
+            if self.provider:
+                overrides["llm.provider"] = self.provider
+            self._config = load_config(self.config_path, overrides=overrides or None)
+        return self._config
+
+    def use_provider(self, provider: Optional[str]) -> None:
+        """Per-command ``--provider`` (wins over the global flag / config / env)."""
+        if provider:
+            self.provider = _provider_option(provider)
+            self._config = None
+
+    @property
+    def storage(self) -> Storage:
+        if self._storage is None:
+            self._storage = Storage(self.config.db_path)
+        return self._storage
+
+    def engine(self, out: Console | None = None) -> WatchEngine:
+        return WatchEngine(self.config, self.storage, console=out or console)
+
+    def close(self) -> None:
+        if self._storage is not None:
+            self._storage.close()
+            self._storage = None
+
+
+def _state(ctx: typer.Context) -> State:
+    if not isinstance(ctx.obj, State):
+        ctx.obj = State()
+        ctx.call_on_close(ctx.obj.close)
+    return ctx.obj
+
+
+def _fail(title: str, message: str, code: int = 1) -> None:
+    err_console.print(Panel(Text(message), title=f"[bold red]✖ {title}[/bold red]", border_style="red", expand=False))
+    raise typer.Exit(code)
+
+
+def friendly_errors(func: F) -> F:
+    """Turn expected failures into a clean red panel + exit code 1 (no tracebacks)."""
+
+    @functools.wraps(func)
+    def wrapper(*args: Any, **kwargs: Any) -> Any:
+        try:
+            return func(*args, **kwargs)
+        except (typer.Exit, typer.Abort, KeyboardInterrupt):
+            raise
+        except (WatchNotFoundError, AmbiguousWatchIdError) as exc:
+            _fail("Watch not found", str(exc.args[0] if exc.args else exc))
+        except FileNotFoundError as exc:
+            _fail("File not found", str(exc))
+        except (ValueError, FetchError) as exc:
+            _fail("Invalid input", str(exc))
+        except yaml.YAMLError as exc:
+            _fail("YAML error", str(exc))
+
+    return wrapper  # type: ignore[return-value]
+
+
+PROVIDER_HELP = (
+    "LLM brain for this invocation: auto | none | openai | anthropic | deepseek | qwen | kimi | glm | minimax | "
+    "doubao | siliconflow | ollama | claude-cli | codex-cli | gemini-cli | qwen-cli | kimi-cli | iflow-cli | "
+    "codebuddy-cli | custom-cli. See `watchhound providers`."
+)
+
+
+def _provider_option(value: Optional[str]) -> Optional[str]:
+    if value is None:
+        return None
+    try:
+        return normalize_provider_name(value)
+    except ValueError as exc:
+        raise typer.BadParameter(str(exc), param_hint="--provider") from None
+
+
+def _warn_brain(config: AppConfig) -> None:
+    """Explain loudly when an explicitly requested brain can't be used."""
+    if config.offline or config.llm.provider in ("auto", "none"):
+        return
+    report = detect_available_providers(config)
+    if report.active.warning:
+        err_console.print(f"[yellow]⚠ {report.active.warning}[/yellow]")
+
+
+def _version_callback(value: bool) -> None:
+    if value:
+        console.print(f"watchhound {__version__}")
+        raise typer.Exit()
+
+
+@app.callback()
+def main_callback(
+    ctx: typer.Context,
+    config: Annotated[
+        Optional[Path],
+        typer.Option("--config", "-C", help="Config YAML (default: $WATCHHOUND_CONFIG, ./watchhound.yaml, ~/.watchhound/config.yaml)."),
+    ] = None,
+    db: Annotated[Optional[str], typer.Option("--db", help="SQLite database path (overrides config / $WATCHHOUND_DB).")] = None,
+    provider: Annotated[
+        Optional[str], typer.Option("--provider", "-P", help=PROVIDER_HELP, callback=_provider_option),
+    ] = None,
+    version: Annotated[
+        bool, typer.Option("--version", "-V", callback=_version_callback, is_eager=True, help="Show version and exit.")
+    ] = False,
+) -> None:
+    state = _state(ctx)
+    state.config_path = config
+    state.db = db
+    state.provider = provider
+
+
+# ---------------------------------------------------------------------- helpers
+def _split_csv(values: Optional[list[str]] | Optional[str]) -> list[str]:
+    if not values:
+        return []
+    items = [values] if isinstance(values, str) else values
+    out: list[str] = []
+    for item in items:
+        out.extend(part.strip() for part in item.split(",") if part.strip())
+    return out
+
+
+def _validate_channels(channels: list[str]) -> list[str]:
+    aliases = {"lark": "feishu", "md": "markdown", "tg": "telegram"}
+    normalized = [aliases.get(c.lower(), c.lower()) for c in channels]
+    unknown = [c for c in normalized if c not in SUPPORTED_CHANNELS]
+    if unknown:
+        raise ValueError(f"Unknown channel(s): {', '.join(unknown)}. Supported: {', '.join(SUPPORTED_CHANNELS)}")
+    return normalized
+
+
+def _watch_panel(watch: WatchSpec, title: str = "✅ Watch created") -> Panel:
+    grid = Table.grid(padding=(0, 2))
+    grid.add_column(style="dim", no_wrap=True)
+    grid.add_column(overflow="fold")
+    grid.add_row("ID", Text(watch.id, style="bold cyan"))
+    grid.add_row("Name", Text(watch.name, style="bold"))
+    grid.add_row("Intent", Text(watch.prompt or "—", style="italic"))
+    grid.add_row("Targets", Text("\n".join(watch.urls)))
+    grid.add_row("Source", watch.source_type.value)
+    grid.add_row("Interval", f"every {format_interval(watch.interval_seconds)}")
+    grid.add_row("Channels", ", ".join(watch.channels))
+    grid.add_row("Min urgency", urgency_badge(watch.min_urgency))
+    if watch.tags:
+        grid.add_row("Tags", " ".join(f"#{t}" for t in watch.tags))
+    if watch.keywords:
+        grid.add_row("Keywords", ", ".join(watch.keywords[:10]))
+    return Panel(grid, title=title, title_align="left", border_style="green", expand=False)
+
+
+CHANNEL_ENV_HINT = {
+    "feishu": "FEISHU_WEBHOOK_URL",
+    "dingtalk": "DINGTALK_WEBHOOK_URL",
+    "slack": "SLACK_WEBHOOK_URL",
+    "discord": "DISCORD_WEBHOOK_URL",
+    "telegram": "TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID",
+    "webhook": "WATCHHOUND_WEBHOOK_URL",
+}
+
+
+def _warn_unconfigured(config: AppConfig, channels: list[str]) -> None:
+    ready = set(config.channels.configured_channels())
+    for ch in channels:
+        if ch not in ready and ch in CHANNEL_ENV_HINT:
+            err_console.print(
+                f"[yellow]⚠ channel '{ch}' is not configured yet — set {CHANNEL_ENV_HINT[ch]} "
+                "(alerts to it are skipped until then).[/yellow]"
+            )
+
+
+def _outcomes_table(outcomes: list[CheckOutcome]) -> Table:
+    table = Table(title="Sweep results", title_style="bold", header_style="bold", expand=True, pad_edge=False)
+    table.add_column("Watch", overflow="fold", ratio=2, min_width=10)
+    table.add_column("Target", overflow="ellipsis", no_wrap=True, ratio=2, min_width=10)
+    table.add_column("Status", no_wrap=True)
+    table.add_column("Δ", justify="right", no_wrap=True)
+    table.add_column("Urgency", no_wrap=True)
+    table.add_column("Tokens", justify="right", no_wrap=True)
+    table.add_column("Note", overflow="fold", ratio=3, min_width=12)
+    for o in outcomes:
+        label, style = STATUS_STYLE.get(o.status, (o.status, ""))
+        delta = f"{o.diff.change_ratio:.1%}" if o.diff and o.diff.changed else "—"
+        urgency = urgency_badge(o.report.urgency) if o.report else Text("—", style="dim")
+        if o.tokens_used:
+            tokens = Text(f"{o.tokens_used:,}", style="magenta")
+        elif o.tokens_saved:
+            tokens = Text(f"0 · ~{o.tokens_saved:,} saved", style="green")
+        else:
+            tokens = Text("0", style="dim")
+        note = o.error or (o.report.title if o.report else "")
+        table.add_row(
+            o.watch_name, o.url, Text(label, style=style), delta, urgency, tokens,
+            Text(truncate(note, 120), style="red" if o.error else ""),
+        )
+    return table
+
+
+def _run_async(coro: Any) -> Any:
+    try:
+        return asyncio.run(coro)
+    except KeyboardInterrupt:
+        err_console.print("[dim]Interrupted.[/dim]")
+        raise typer.Exit(130) from None
+
+
+# ---------------------------------------------------------------------- commands
+@app.command()
+@friendly_errors
+def add(
+    ctx: typer.Context,
+    prompt: Annotated[str, typer.Argument(help="What to watch, in plain English or Chinese (URLs inline are fine).")],
+    url: Annotated[Optional[list[str]], typer.Option("--url", "-u", help="Target URL (repeatable).")] = None,
+    interval: Annotated[Optional[str], typer.Option("--interval", "-i", help="Polling interval, e.g. 30m, 2h, 1d.")] = None,
+    channel: Annotated[Optional[list[str]], typer.Option("--channel", "-c", help="Channels, e.g. console,markdown,feishu.")] = None,
+    name: Annotated[Optional[str], typer.Option("--name", "-n", help="Override the generated name.")] = None,
+    tag: Annotated[Optional[list[str]], typer.Option("--tag", "-t", help="Extra tag (repeatable).")] = None,
+    min_urgency: Annotated[Optional[str], typer.Option("--min-urgency", help="low | medium | high | critical")] = None,
+    source_type: Annotated[Optional[SourceType], typer.Option("--source-type", "-s", help="Force a source type.")] = None,
+    offline: Annotated[bool, typer.Option("--offline", help="Plan with the heuristic planner only (no LLM).")] = False,
+    baseline: Annotated[bool, typer.Option("--baseline", help="Capture a baseline snapshot right away.")] = False,
+    as_json: Annotated[bool, typer.Option("--json", help="Print the created watch as JSON.")] = False,
+    provider: Annotated[Optional[str], typer.Option("--provider", "-P", help=PROVIDER_HELP)] = None,
+) -> None:
+    """Create a watch from a natural-language prompt."""
+    state = _state(ctx)
+    state.use_provider(provider)
+    if not offline:
+        _warn_brain(state.config)
+    channels = _validate_channels(_split_csv(channel)) if channel else None
+    if interval:
+        parse_interval(interval)  # validate early with a friendly message
+    watch = _run_async(plan_watch(
+        prompt, state.config, urls=_split_csv(url), interval=interval, channels=channels,
+        name=name, min_urgency=min_urgency, tags=_split_csv(tag), offline=offline,
+    ))
+    if source_type is not None:
+        watch.source_type = source_type
+    state.storage.save_watch(watch)
+    if as_json:
+        console.print_json(watch.model_dump_json())
+    else:
+        console.print(_watch_panel(watch))
+        _warn_unconfigured(state.config, watch.channels)
+    if baseline:
+        outcomes = _run_async(state.engine().run_watch(watch.id, force=True))
+        console.print(_outcomes_table(outcomes))
+    elif not as_json:
+        console.print(Text.assemble(
+            ("Next: ", "dim"), (f"watchhound run {watch.id}", "cyan"), (" to capture a baseline, or ", "dim"),
+            ("watchhound daemon", "cyan"), (" to start prowling.", "dim"),
+        ))
+
+
+@app.command("list")
+@friendly_errors
+def list_cmd(
+    ctx: typer.Context,
+    enabled_only: Annotated[bool, typer.Option("--enabled", help="Only show active watches.")] = False,
+    as_json: Annotated[bool, typer.Option("--json", help="Output JSON.")] = False,
+) -> None:
+    """Show all watches."""
+    state = _state(ctx)
+    watches = state.storage.list_watches(enabled_only=enabled_only)
+    counts = state.storage.alert_counts()
+    if as_json:
+        console.print_json(json.dumps([w.model_dump(mode="json") for w in watches], ensure_ascii=False))
+        return
+    if not watches:
+        console.print(Panel(
+            Text.assemble(
+                "No watches yet. Try:\n\n",
+                ("  watchhound add \"Watch https://github.com/astral-sh/uv releases daily\"\n", "cyan"),
+                ("  watchhound import examples/watches.example.yaml\n", "cyan"),
+                ("  watchhound demo", "cyan"), ("   (3-second offline tour)", "dim"),
+            ),
+            title="🐺 Watchhound", border_style="grey50", expand=False,
+        ))
+        return
+    wide = console.width >= 130
+    table = Table(title=f"🐺 {len(watches)} watch(es)", title_style="bold", header_style="bold",
+                  expand=True, pad_edge=False)
+    table.add_column("ID", style="cyan", no_wrap=True, min_width=8)
+    table.add_column("Name", style="bold", overflow="fold", ratio=3, min_width=12)
+    table.add_column("Source", no_wrap=True)
+    table.add_column("Target", overflow="ellipsis", no_wrap=True, ratio=4, min_width=12)
+    table.add_column("Every", justify="right", no_wrap=True)
+    if wide:
+        table.add_column("Channels", overflow="fold", ratio=2)
+    table.add_column("State", no_wrap=True)
+    table.add_column("Checked", no_wrap=True)
+    table.add_column("🚨", justify="right", no_wrap=True)
+    for w in watches:
+        status = Text("●", style="green") if w.enabled else Text("⏸", style="yellow")
+        targets = w.urls[0] + (f" (+{len(w.urls) - 1})" if len(w.urls) > 1 else "")
+        n_alerts = counts.get(w.id, 0)
+        row: list[Any] = [
+            w.id, w.name, SOURCE_LABEL.get(w.source_type, w.source_type.value), targets,
+            format_interval(w.interval_seconds),
+        ]
+        if wide:
+            row.append(", ".join(w.channels))
+        row += [status, humanize_ago(w.last_checked_at), Text(str(n_alerts), style="bold red" if n_alerts else "dim")]
+        table.add_row(*row)
+    console.print(table)
+
+
+@app.command()
+@friendly_errors
+def run(
+    ctx: typer.Context,
+    watch_id: Annotated[Optional[str], typer.Argument(help="Watch id (or unique prefix). Omit to sweep all.")] = None,
+    force: Annotated[bool, typer.Option("--force", "-f", help="Include paused watches / ignore schedule.")] = False,
+    dry_run: Annotated[bool, typer.Option("--dry-run", help="Don't persist anything or send external notifications.")] = False,
+    offline: Annotated[bool, typer.Option("--offline", help="Use the heuristic judge (no LLM calls).")] = False,
+    due: Annotated[bool, typer.Option("--due", help="Only run watches whose interval has elapsed.")] = False,
+    as_json: Annotated[bool, typer.Option("--json", help="Output JSON results.")] = False,
+    provider: Annotated[Optional[str], typer.Option("--provider", "-P", help=PROVIDER_HELP)] = None,
+) -> None:
+    """Run one sweep across one or all watches."""
+    state = _state(ctx)
+    state.use_provider(provider)
+    if not offline:
+        _warn_brain(state.config)
+    out = Console(stderr=True) if as_json else console
+    engine = state.engine(out)
+    if watch_id:
+        outcomes = _run_async(engine.run_watch(watch_id, force=force, dry_run=dry_run, offline=offline))
+    else:
+        if not state.storage.list_watches():
+            _fail("Nothing to run", "No watches yet. Add one with `watchhound add \"...\"` or try `watchhound demo`.")
+        outcomes = _run_async(engine.run_all(due_only=due, force=force, dry_run=dry_run, offline=offline))
+    if as_json:
+        console.print_json(json.dumps([o.model_dump(mode="json") for o in outcomes], ensure_ascii=False))
+        return
+    if not outcomes:
+        console.print("[dim]Nothing was due. Use --force to run everything now.[/dim]")
+        return
+    console.print(_outcomes_table(outcomes))
+    saved = sum(o.tokens_saved for o in outcomes)
+    used = sum(o.tokens_used for o in outcomes)
+    alerts = sum(1 for o in outcomes if o.status == "alerted")
+    console.print(Text.assemble(
+        (f"{len(outcomes)} check(s) · ", "dim"), (f"{alerts} alert(s)", "bold red" if alerts else "dim"),
+        (f" · tokens used {used:,} · L1 gate saved ~{saved:,}", "dim"),
+        (" · dry-run: nothing persisted" if dry_run else "", "yellow"),
+    ))
+    if any(o.status == "error" for o in outcomes):
+        raise typer.Exit(2)
+
+
+@app.command()
+@friendly_errors
+def daemon(
+    ctx: typer.Context,
+    tick: Annotated[float, typer.Option("--tick", min=1.0, help="Seconds between scheduler ticks.")] = 15.0,
+    offline: Annotated[bool, typer.Option("--offline", help="Use the heuristic judge only.")] = False,
+    provider: Annotated[Optional[str], typer.Option("--provider", "-P", help=PROVIDER_HELP)] = None,
+) -> None:
+    """Run the 24/7 scheduler loop (Ctrl+C / SIGTERM to stop gracefully)."""
+    state = _state(ctx)
+    state.use_provider(provider)
+    if not offline:
+        _warn_brain(state.config)
+    _run_async(state.engine().run_daemon(tick_seconds=tick, offline=offline))
+
+
+@app.command()
+@friendly_errors
+def alerts(
+    ctx: typer.Context,
+    limit: Annotated[int, typer.Option("--limit", "-l", min=1, max=500, help="How many alerts.")] = 20,
+    urgency: Annotated[Optional[str], typer.Option("--urgency", "-u", help="Minimum urgency: low|medium|high|critical.")] = None,
+    watch: Annotated[Optional[str], typer.Option("--watch", "-w", help="Filter by watch id.")] = None,
+    full: Annotated[bool, typer.Option("--full", help="Render full intel cards.")] = False,
+    as_json: Annotated[bool, typer.Option("--json", help="Output JSON.")] = False,
+) -> None:
+    """Inspect recent intel briefings."""
+    state = _state(ctx)
+    min_urgency = Urgency.parse(urgency) if urgency else None
+    watch_id = state.storage.resolve_watch(watch).id if watch else None
+    records = state.storage.list_alerts(limit, watch_id=watch_id, min_urgency=min_urgency)
+    if as_json:
+        console.print_json(json.dumps([a.model_dump(mode="json") for a in records], ensure_ascii=False))
+        return
+    if not records:
+        console.print("[dim]No alerts yet — silence means the L1 gate and judge are doing their job.[/dim]")
+        return
+    if full:
+        watches = {w.id: w for w in state.storage.list_watches()}
+        for record in reversed(records):
+            console.print(render_intel_card(record.to_report(), watches.get(record.watch_id), alert_id=record.id))
+        return
+    table = Table(title=f"🚨 {len(records)} recent alert(s)", title_style="bold", header_style="bold")
+    table.add_column("When", no_wrap=True, style="dim")
+    table.add_column("Urgency", no_wrap=True)
+    table.add_column("Title", overflow="fold", max_width=60)
+    table.add_column("Watch", overflow="fold", max_width=26)
+    table.add_column("Judge", no_wrap=True)
+    table.add_column("ID", style="cyan", no_wrap=True)
+    for record in records:
+        table.add_row(
+            humanize_ago(record.created_at), urgency_badge(record.urgency), record.title,
+            record.watch_name, record.mode, record.id,
+        )
+    console.print(table)
+    console.print("[dim]Tip: --full renders the complete intel cards.[/dim]")
+
+
+def _kpi(label: str, value: str, style: str, hint: str = "") -> Panel:
+    body = Group(Text(value, style=f"bold {style}"), Text(hint, style="dim")) if hint else Text(value, style=f"bold {style}")
+    return Panel(body, title=label, title_align="left", border_style=style, width=26, padding=(0, 1))
+
+
+@app.command()
+@friendly_errors
+def status(
+    ctx: typer.Context,
+    as_json: Annotated[bool, typer.Option("--json", help="Output JSON.")] = False,
+) -> None:
+    """Overview KPIs: watches, checks, L1 noise-blocked skips, alerts, tokens saved."""
+    state = _state(ctx)
+    cfg = state.config
+    stats = state.storage.get_stats()
+    provider = cfg.llm.resolved_provider()
+    if as_json:
+        console.print_json(json.dumps({"stats": stats, "config": redact_config(cfg)}, ensure_ascii=False, default=str))
+        return
+    kpis = [
+        _kpi("Active watches", f"{stats['active_watches']}", "cyan", f"of {stats['total_watches']} total"),
+        _kpi("Checks run", f"{stats['total_checks']:,}", "blue", f"{stats['errors']} errors"),
+        _kpi("L1 noise blocked", f"{stats['l1_skips']:,}", "green", f"{stats['noise_filter_rate']:.0%} of comparisons · 0 tokens"),
+        _kpi("L2 judgements", f"{stats['l2_invocations']:,}", "magenta", f"{stats['l2_suppressed']} judged noise"),
+        _kpi("Alerts triggered", f"{stats['alerts_triggered']:,}", "red",
+             " ".join(f"{k}:{v}" for k, v in sorted(stats["alerts_by_urgency"].items())) or "—"),
+        _kpi("Tokens saved (est.)", f"~{stats['estimated_tokens_saved']:,}", "green", f"{stats['tokens_used']:,} tokens used"),
+    ]
+    console.print(Panel(Columns(kpis, equal=True, expand=False), title="🐺 Watchhound status", title_align="left",
+                        border_style="bright_blue"))
+    info = Table.grid(padding=(0, 2))
+    info.add_column(style="dim")
+    info.add_column()
+    if provider == "none":
+        judge = Text("heuristic (offline) — set an API key or pick a local CLI; see `watchhound providers`",
+                     style="yellow")
+    elif is_cli_provider(provider):
+        judge = Text(f"local CLI · {provider} · 0 API keys", style="magenta")
+    else:
+        judge = Text(f"LLM · {provider} · {cfg.llm.active_model}", style="magenta")
+    info.add_row("Judge", judge)
+    info.add_row("Database", cfg.db_path)
+    info.add_row("Config file", cfg.config_path or "— (defaults + env)")
+    info.add_row("Channels ready", ", ".join(cfg.channels.configured_channels()))
+    info.add_row("Briefings dir", cfg.channels.markdown_dir)
+    info.add_row("Last run", humanize_ago(_parse_dt(stats.get("last_run_at"))))
+    console.print(info)
+
+
+def _parse_dt(value: Optional[str]) -> Any:
+    from .utils import from_iso
+
+    return from_iso(value)
+
+
+@app.command()
+@friendly_errors
+def demo(
+    ctx: typer.Context,
+    fast: Annotated[bool, typer.Option("--fast", help="No dramatic pauses.")] = False,
+    llm: Annotated[bool, typer.Option("--llm", help="Use your configured LLM for the L2 judge (default: offline heuristic).")] = False,
+) -> None:
+    """Self-contained 3-step live demo: baseline → noise (L1 blocks it) → real price drop + release (L2 alert)."""
+    state = _state(ctx)
+    config = state.config
+    if llm and not config.llm.enabled:
+        err_console.print("[yellow]No LLM configured — running the demo with the heuristic judge.[/yellow]")
+    # The demo builds its own sandboxed engine + database; your real watchlist is never touched.
+    result = _run_async(run_demo(console, config, pace=0 if fast else 0.6, offline=not llm))
+    if not result.get("l1_blocked") or result.get("steps", [None])[-1] != "alerted":
+        raise typer.Exit(1)
+
+
+@app.command()
+@friendly_errors
+def ui(
+    ctx: typer.Context,
+    host: Annotated[str, typer.Option("--host", help="Bind address.")] = "127.0.0.1",
+    port: Annotated[int, typer.Option("--port", "-p", help="Port.")] = 8765,
+) -> None:
+    """Launch the Radar Command Center web UI."""
+    state = _state(ctx)
+    try:
+        import uvicorn
+
+        from .web import app as web_app_module  # lazy: Phase 2 plugs in here
+    except ImportError as exc:
+        _fail(
+            "Web UI unavailable",
+            "The Radar Command Center (watchhound.web.app) is not installed in this build yet.\n"
+            f"Details: {exc}",
+        )
+        return
+    factory = getattr(web_app_module, "create_app", None)
+    asgi = factory(state.config) if callable(factory) else getattr(web_app_module, "app", None)
+    if asgi is None:
+        _fail("Web UI unavailable", "watchhound.web.app exposes neither create_app() nor app.")
+    console.print(Text.assemble(("🐺 Radar Command Center → ", "bold"), (f"http://{host}:{port}", "underline cyan")))
+    uvicorn.run(asgi, host=host, port=port, log_level="info")
+
+
+_REGION_STYLE = {"Global": "blue", "China": "red", "Local": "green"}
+_API_STATUS = {
+    "ready": ("✔ Ready", "bold green"),
+    "not_configured": ("✖ Not configured", "dim"),
+    "no_key_needed": ("◌ No key", "cyan"),
+}
+
+
+@app.command()
+@friendly_errors
+def providers(
+    ctx: typer.Context,
+    as_json: Annotated[bool, typer.Option("--json", help="Output JSON (no secret values, just availability).")] = False,
+) -> None:
+    """Diagnose LLM brains: the active one, every API preset, and every local AI CLI on your PATH."""
+    state = _state(ctx)
+    report = detect_available_providers(state.config)
+    if as_json:
+        console.print_json(json.dumps(report.to_dict(), ensure_ascii=False))
+        return
+    active = report.active
+
+    brain = Table.grid(padding=(0, 2))
+    brain.add_column(style="dim", no_wrap=True)
+    brain.add_column(overflow="fold")
+    if active.mode == "heuristic":
+        brain.add_row("Provider", Text("none → offline heuristic judge", style="bold yellow"))
+    else:
+        brain.add_row("Provider", Text(active.provider, style="bold magenta"))
+    mode_label = {
+        "api": "HTTP API",
+        "cli": "Local AI CLI (zero API key · uses your logged-in subscription)",
+        "heuristic": "Heuristic (offline, 0 tokens)",
+    }[active.mode]
+    brain.add_row("Mode", mode_label)
+    brain.add_row("Requested", f"{active.requested} (via --provider / WATCHHOUND_LLM_PROVIDER / llm.provider)")
+    if active.mode == "api":
+        brain.add_row("Model", Text(active.model or "—", style="cyan"))
+        brain.add_row("Base URL", active.base_url or "—")
+    elif active.mode == "cli":
+        found = Text("found in PATH", style="green") if active.binary_found else Text("NOT in PATH", style="bold red")
+        brain.add_row("Binary", Text.assemble((active.binary or "—", "cyan"), " · ", found))
+        brain.add_row("Command", " ".join(active.command))
+        brain.add_row("Timeout", f"{state.config.llm.cli_timeout_seconds:g}s")
+    brain.add_row("CLI auto-fallback", "on" if active.allow_cli_auto else "off (set WATCHHOUND_CLI_AUTO=1 to opt in)")
+    if active.warning:
+        brain.add_row("Warning", Text(active.warning, style="yellow"))
+    console.print(Panel(brain, title="🧠 Active brain", title_align="left",
+                        border_style="yellow" if active.warning or active.mode == "heuristic" else "magenta",
+                        expand=False))
+
+    api = Table(title="🌐 HTTP API presets (one env var each)", title_style="bold", header_style="bold",
+                title_justify="left")
+    api.add_column("Name", style="bold", no_wrap=True)
+    api.add_column("Region / Brand", overflow="fold")
+    api.add_column("Env var", overflow="fold")
+    api.add_column("Default model", overflow="fold")
+    api.add_column("Status", overflow="fold")
+    for row in report.api:
+        label, style = _API_STATUS[row.status]
+        name = Text(row.name + (" ◀" if row.active else ""), style="bold magenta" if row.active else "bold")
+        region = Text.assemble((row.region, _REGION_STYLE.get(row.region, "")), " · ", row.label)
+        env_var = Text("\n".join(row.env_vars)) if row.env_vars else Text("— (no key)", style="dim")
+        api.add_row(name, region, env_var, Text(row.default_model, style="cyan"), Text(label, style=style))
+    console.print(api)
+
+    cli_table = Table(title="💻 Local AI CLIs (zero API key — reuse your logged-in subscription)", title_style="bold",
+                      header_style="bold", title_justify="left")
+    cli_table.add_column("Name", style="bold", no_wrap=True)
+    cli_table.add_column("Tool", overflow="fold")
+    cli_table.add_column("Binary", no_wrap=True)
+    cli_table.add_column("In PATH", no_wrap=True)
+    cli_table.add_column("Try it", overflow="fold")
+    for row in report.cli:
+        name = Text(row.name + (" ◀" if row.active else ""), style="bold magenta" if row.active else "bold")
+        tool = Text.assemble(row.label, (f" · {row.vendor}", "dim"))
+        detected = Text("✔ Yes", style="bold green") if row.detected else Text("✖ No", style="dim")
+        if row.detected:
+            hint = Text(row.hint, style="cyan")
+        elif row.name == "custom-cli" and not row.command:
+            hint = Text(row.install_hint, style="dim")
+        else:
+            hint = Text(f"install: {row.install_hint}", style="dim")
+        cli_table.add_row(name, tool, Text(row.binary or "—", style="cyan"), detected, hint)
+    console.print(cli_table)
+    console.print(Text.assemble(
+        ("Switch brains in one flag: ", "dim"), ("watchhound --provider deepseek run", "cyan"), ("  ·  ", "dim"),
+        ("watchhound --provider claude-cli run", "cyan"), ("  ·  ", "dim"),
+        ("WATCHHOUND_LLM_PROVIDER=qwen-cli watchhound run", "cyan"),
+    ))
+
+
+@app.command()
+def mcp(ctx: typer.Context) -> None:
+    """Start the stdio MCP server (for Claude Code, Cursor, and other MCP clients)."""
+    from .mcp_server import MCPServer, serve_stdio
+
+    state = _state(ctx)
+    server = MCPServer(state.config, state.storage)
+    try:
+        asyncio.run(serve_stdio(server))
+    except KeyboardInterrupt:
+        pass
+
+
+def _entry_to_watch(entry: dict[str, Any], config: AppConfig, offline: bool) -> WatchSpec:
+    data = dict(entry)
+    if "interval" in data and "interval_seconds" not in data:
+        data["interval_seconds"] = parse_interval(data.pop("interval"))
+    else:
+        data.pop("interval", None)
+    if "intent" in data and "prompt" not in data:
+        data["prompt"] = data.pop("intent")
+    for key in ("url", "target"):
+        if key in data and "urls" not in data:
+            data["urls"] = [data.pop(key)]
+    if not data.get("urls") or not data.get("name"):
+        if not data.get("prompt"):
+            raise ValueError(f"Watch entry needs 'urls' + 'name' or a 'prompt': {entry}")
+        planned = asyncio.run(plan_watch(
+            data["prompt"], config, urls=data.get("urls"), name=data.get("name"), offline=offline,
+            interval=data.get("interval_seconds"), channels=data.get("channels"),
+            min_urgency=data.get("min_urgency"), tags=data.get("tags"),
+        ))
+        merged = planned.model_dump()
+        merged.update({k: v for k, v in data.items() if v not in (None, [], {})})
+        data = merged
+    data["urls"] = [normalize_target(u) for u in data.get("urls", [])]
+    if not data.get("keywords") and data.get("prompt"):
+        data["keywords"] = extract_intent_terms(data["prompt"])[:10]
+    if "source_type" not in data and data["urls"]:
+        data["source_type"] = detect_source_type(data["urls"][0])
+    data.setdefault("channels", list(config.default_channels))
+    data.setdefault("interval_seconds", config.default_interval_seconds)
+    return WatchSpec.model_validate(data)
+
+
+@app.command("import")
+@friendly_errors
+def import_cmd(
+    ctx: typer.Context,
+    file: Annotated[Path, typer.Argument(help="YAML watchlist (see examples/watches.example.yaml).", exists=True, dir_okay=False)],
+    offline: Annotated[bool, typer.Option("--offline", help="Heuristic planning only for prompt-only entries.")] = False,
+    dry_run: Annotated[bool, typer.Option("--dry-run", help="Validate and show, but don't save.")] = False,
+) -> None:
+    """Import a shareable YAML watchlist (idempotent: same id/name updates in place)."""
+    state = _state(ctx)
+    raw = yaml.safe_load(file.read_text(encoding="utf-8")) or {}
+    entries = raw.get("watches", []) if isinstance(raw, dict) else raw
+    if not isinstance(entries, list) or not entries:
+        raise ValueError(f"{file} contains no `watches:` list")
+    existing_by_name = {w.name.lower(): w for w in state.storage.list_watches()}
+    table = Table(title=f"Import from {file.name}", header_style="bold")
+    table.add_column("Action")
+    table.add_column("ID", style="cyan")
+    table.add_column("Name", style="bold")
+    table.add_column("Source")
+    table.add_column("Every", justify="right")
+    table.add_column("Targets", overflow="fold", max_width=50)
+    created = updated = 0
+    for idx, entry in enumerate(entries, start=1):
+        if not isinstance(entry, dict):
+            raise ValueError(f"Entry #{idx} must be a mapping")
+        watch = _entry_to_watch(entry, state.config, offline)
+        prior = state.storage.get_watch(watch.id) if "id" in entry else existing_by_name.get(watch.name.lower())
+        action = "created"
+        if prior is not None:
+            watch = watch.model_copy(update={
+                "id": prior.id, "created_at": prior.created_at,
+                "last_checked_at": prior.last_checked_at, "updated_at": utcnow(),
+            })
+            action = "updated"
+        if not dry_run:
+            state.storage.save_watch(watch)
+        created += action == "created"
+        updated += action == "updated"
+        table.add_row(
+            Text(action, style="green" if action == "created" else "yellow"), watch.id, watch.name,
+            watch.source_type.value, format_interval(watch.interval_seconds), "\n".join(watch.urls),
+        )
+    console.print(table)
+    suffix = " (dry-run, nothing saved)" if dry_run else ""
+    console.print(f"[bold]{created}[/bold] created · [bold]{updated}[/bold] updated{suffix}")
+
+
+@app.command()
+@friendly_errors
+def export(
+    ctx: typer.Context,
+    file: Annotated[str, typer.Argument(help="Output YAML path, or '-' for stdout.")] = "-",
+) -> None:
+    """Export all watches as a shareable YAML watchlist."""
+    state = _state(ctx)
+    watches = []
+    for w in state.storage.list_watches():
+        data = w.model_dump(mode="json", exclude={"created_at", "updated_at", "last_checked_at", "interval_seconds"})
+        ordered = {
+            "id": data.pop("id"),
+            "name": data.pop("name"),
+            "prompt": data.pop("prompt"),
+            "urls": data.pop("urls"),
+            "source_type": data.pop("source_type"),
+            "interval": format_interval(w.interval_seconds),
+            **data,
+        }
+        if not ordered.get("headers"):
+            ordered.pop("headers", None)
+        watches.append(ordered)
+    doc = {"version": 1, "exported_at": utcnow().isoformat(timespec="seconds"), "watches": watches}
+    text = yaml.safe_dump(doc, sort_keys=False, allow_unicode=True, width=100)
+    if file == "-":
+        sys.stdout.write(text)
+        return
+    path = Path(file).expanduser()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    console.print(f"📦 Exported [bold]{len(watches)}[/bold] watch(es) → [cyan]{path}[/cyan]")
+
+
+@app.command()
+@friendly_errors
+def remove(
+    ctx: typer.Context,
+    watch_id: Annotated[str, typer.Argument(help="Watch id (or unique prefix).")],
+    yes: Annotated[bool, typer.Option("--yes", "-y", help="Skip confirmation.")] = False,
+) -> None:
+    """Delete a watch (and its snapshots / run history; alerts are kept)."""
+    state = _state(ctx)
+    watch = state.storage.resolve_watch(watch_id)
+    if not yes and not typer.confirm(f"Delete watch '{watch.name}' ({watch.id})?", default=False):
+        raise typer.Abort()
+    state.storage.delete_watch(watch.id)
+    console.print(f"🗑  Removed [bold]{watch.name}[/bold] ([cyan]{watch.id}[/cyan])")
+
+
+@app.command()
+@friendly_errors
+def pause(ctx: typer.Context, watch_id: Annotated[str, typer.Argument(help="Watch id (or unique prefix).")]) -> None:
+    """Pause a watch (the daemon skips it)."""
+    state = _state(ctx)
+    watch = state.storage.update_watch(state.storage.resolve_watch(watch_id).id, enabled=False)
+    console.print(f"⏸  Paused [bold]{watch.name}[/bold] ([cyan]{watch.id}[/cyan])")
+
+
+@app.command()
+@friendly_errors
+def resume(ctx: typer.Context, watch_id: Annotated[str, typer.Argument(help="Watch id (or unique prefix).")]) -> None:
+    """Resume a paused watch."""
+    state = _state(ctx)
+    watch = state.storage.update_watch(state.storage.resolve_watch(watch_id).id, enabled=True)
+    console.print(f"▶  Resumed [bold]{watch.name}[/bold] ([cyan]{watch.id}[/cyan])")
+
+
+def main() -> None:
+    app()
+
+
+if __name__ == "__main__":
+    main()

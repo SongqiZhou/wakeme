@@ -1,0 +1,69 @@
+# Watchhound — example surveillance blueprints
+#
+#   watchhound import examples/watches.example.yaml
+#   watchhound run --force        # capture baselines
+#   watchhound daemon             # prowl 24/7
+#
+# Each watch needs either `urls` + `name`, or just a plain-language `prompt`
+# (Watchhound plans the rest). `interval` accepts 30m / 2h / 1d / 3600.
+# Channels: console, markdown, feishu, dingtalk, slack, telegram, discord, webhook
+# (webhook credentials come from env vars / config — never put secrets in a shared watchlist).
+
+version: 1
+watches:
+  # 1) Release radar: ship-day intel on a critical dependency.
+  - name: openai/codex releases
+    prompt: >-
+      Tell me when openai/codex ships a new release — especially major/minor versions,
+      breaking changes, deprecations or security fixes. Skip nightly/alpha noise.
+    urls:
+      - github://openai/codex
+    source_type: github_releases
+    interval: 30m
+    channels: [console, markdown, feishu]
+    min_urgency: medium
+    tags: [github, release, dependency]
+    keywords: [release, breaking change, deprecated, security, cve, major]
+
+  # 2) Trend radar: AI agent stories gaining traction on Hacker News.
+  - name: "HN radar: AI agents"
+    prompt: >-
+      Watch Hacker News for AI agent / LLM tooling stories with 100+ points —
+      new open-source agent frameworks, model launches, MCP servers, benchmark drama.
+    urls:
+      - hn://search?q=AI+agents&points=100
+      - hn://search?q=MCP+server&points=50
+    source_type: hackernews
+    interval: 2h
+    channels: [console, markdown, slack]
+    min_urgency: low
+    tags: [hackernews, ai, trends]
+    keywords: [agent, agents, llm, mcp, open source, launch, benchmark]
+
+  # 3) Competitive intelligence: a rival's pricing page.
+  - name: Linear pricing (competitor)
+    prompt: >-
+      盯紧竞品 Linear 的定价页：只要降价、涨价、新增套餐或免费额度变化就发飞书，
+      纯文案润色和页脚年份变化不要打扰我。
+    urls:
+      - https://linear.app/pricing
+    source_type: web
+    interval: 6h
+    channels: [console, markdown, feishu]
+    min_urgency: medium
+    tags: [web, pricing, competitor]
+    keywords: [降价, 涨价, 套餐, price, pricing, free, seat, discount]
+
+  # 4) Job hunting: new openings that match a profile.
+  - name: Anthropic jobs — infra & security
+    prompt: >-
+      Alert me when new Infrastructure, Security or Developer Relations roles appear
+      (remote or Singapore / London). Ignore closed postings and generic culture copy.
+    urls:
+      - https://www.anthropic.com/jobs
+    source_type: web
+    interval: 1d
+    channels: [console, markdown, telegram]
+    min_urgency: low
+    tags: [web, jobs]
+    keywords: [infrastructure, security, developer relations, remote, singapore, london, hiring]

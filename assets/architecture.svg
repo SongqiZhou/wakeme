@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="art-title art-desc">
+  <title id="art-title">Watchhound — Two-Stage Web Intelligence Funnel</title>
+  <desc id="art-desc">Inputs pass through a zero-token structural diff gate and an intent-aware intelligence judge. Meaningful signals go to delivery and control surfaces, and SQLite persists local state.</desc>
+  <defs>
+    <linearGradient id="background" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#070B14"/>
+      <stop offset="100%" stop-color="#0D1526"/>
+    </linearGradient>
+    <linearGradient id="stage-neutral" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#111D2F"/>
+      <stop offset="100%" stop-color="#0D1625"/>
+    </linearGradient>
+    <linearGradient id="stage-l1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F2527"/>
+      <stop offset="100%" stop-color="#0D1A26"/>
+    </linearGradient>
+    <linearGradient id="stage-l2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#211D36"/>
+      <stop offset="100%" stop-color="#101A2B"/>
+    </linearGradient>
+    <linearGradient id="persistence" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#14293C"/>
+      <stop offset="100%" stop-color="#111C2F"/>
+    </linearGradient>
+    <linearGradient id="flow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#67E8F9"/>
+    </linearGradient>
+    <radialGradient id="mint-halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#10B981" stop-opacity="0.21"/>
+      <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="violet-halo" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#8B5CF6" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="0" y="0" width="1280" height="640" rx="0" fill="url(#background)"/>
+  <path d="M20 0V640 M60 0V640 M100 0V640 M140 0V640 M180 0V640 M220 0V640 M260 0V640 M300 0V640 M340 0V640 M380 0V640 M420 0V640 M460 0V640 M500 0V640 M540 0V640 M580 0V640 M620 0V640 M660 0V640 M700 0V640 M740 0V640 M780 0V640 M820 0V640 M860 0V640 M900 0V640 M940 0V640 M980 0V640 M1020 0V640 M1060 0V640 M1100 0V640 M1140 0V640 M1180 0V640 M1220 0V640 M1260 0V640 M0 17H1280 M0 57H1280 M0 97H1280 M0 137H1280 M0 177H1280 M0 217H1280 M0 257H1280 M0 297H1280 M0 337H1280 M0 377H1280 M0 417H1280 M0 457H1280 M0 497H1280 M0 537H1280 M0 577H1280 M0 617H1280" fill="none" stroke="#142034" stroke-width="1"/>
+  <rect x="18.5" y="17.5" width="1243" height="605" rx="18" fill="none" stroke="#24354B"/>
+  <circle cx="359" cy="263" r="240" fill="url(#mint-halo)"/>
+  <circle cx="763" cy="246" r="240" fill="url(#violet-halo)"/>
+  <path d="M19 68V35a17 17 0 0 1 17-17h34M1210 622h34a17 17 0 0 0 17-17v-34" fill="none" stroke="#42667A" stroke-width="1.25"/>
+  <path d="M40 48h31" fill="none" stroke="#67E8F9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="40" y="89" fill="#EFF7FF" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="33" font-weight="bold" data-max-width="1198">Watchhound — Two-Stage Web Intelligence Funnel</text>
+  <text x="40" y="120" fill="#9AAFC6" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="16" data-max-width="1198">Why burn tokens on unchanged pages? Filter 95% of noise before the LLM ever wakes up.</text>
+  <rect x="40" y="156" width="204" height="290" rx="16" fill="url(#stage-neutral)" stroke="#33455D"/>
+  <rect x="264" y="156" width="253" height="290" rx="16" fill="url(#stage-l1)" stroke="#32675F"/>
+  <rect x="570" y="156" width="315" height="290" rx="16" fill="url(#stage-l2)" stroke="#544F79"/>
+  <rect x="905" y="156" width="335" height="290" rx="16" fill="url(#stage-neutral)" stroke="#33455D"/>
+  <path d="M65 156h34M289 156h34M595 156h34M930 156h34" fill="none" stroke="#55738E" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M289 156h34" fill="none" stroke="#6EE7B7" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M595 156h34" fill="none" stroke="#C4B5FD" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="64" y="189" fill="#EFF7FF" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" data-max-width="156">Multi-Source</text>
+  <text x="64" y="211" fill="#EFF7FF" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" data-max-width="156">Fetchers</text>
+  <g>
+    <rect x="56" y="233" width="172" height="31" rx="10" fill="#142237" stroke="#2A4158"/>
+    <g transform="translate(80 243)">
+      <path d="M1 2h10v8H1Zm0 3h10" fill="none" stroke="#67E8F9" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="99" y="253" fill="#DEEAF8" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12.5" data-max-width="105">Web Pages</text>
+  </g>
+  <g>
+    <rect x="56" y="272" width="172" height="31" rx="10" fill="#142237" stroke="#2A4158"/>
+    <g transform="translate(80 282)">
+      <path d="M1 2h6l4 4-5 5L1 6Zm3 2h.01" fill="none" stroke="#C4B5FD" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="99" y="292" fill="#DEEAF8" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" data-max-width="105">GitHub Releases</text>
+  </g>
+  <g>
+    <rect x="56" y="311" width="172" height="31" rx="10" fill="#142237" stroke="#2A4158"/>
+    <g transform="translate(80 321)">
+      <path d="M1 2l5 5 5-5M6 7v4" fill="none" stroke="#FBBF24" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="99" y="331" fill="#DEEAF8" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12.5" data-max-width="105">Hacker News</text>
+  </g>
+  <g>
+    <rect x="56" y="350" width="172" height="31" rx="10" fill="#142237" stroke="#2A4158"/>
+    <g transform="translate(80 360)">
+      <path d="M1 2a9 9 0 0 1 9 9M1 6a5 5 0 0 1 5 5m-5 0h.01" fill="none" stroke="#FBA7A5" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="99" y="370" fill="#DEEAF8" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12.5" data-max-width="105">Reddit / RSS</text>
+  </g>
+  <g>
+    <rect x="56" y="389" width="172" height="31" rx="10" fill="#142237" stroke="#2A4158"/>
+    <g transform="translate(80 399)">
+      <path d="M1 3h4l2 2h4v6H1Z" fill="none" stroke="#6EE7B7" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="99" y="409" fill="#DEEAF8" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12.5" data-max-width="105">Local Files</text>
+  </g>
+  <text x="288" y="189" fill="#EFF7FF" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" data-max-width="205">L1 Structural</text>
+  <text x="288" y="211" fill="#EFF7FF" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" data-max-width="205">Diff Gate</text>
+  <rect x="403" y="195" width="98" height="27" rx="13" fill="#133C33" stroke="#37776A"/>
+  <text x="427" y="212.5" fill="#6EE7B7" font-family="DejaVu Sans Mono, monospace" font-size="10" font-weight="bold" data-max-width="50">0 TOKENS</text>
+  <line x1="289" y1="240" x2="492" y2="240" stroke="#285052"/>
+  <line x1="289" y1="313" x2="492" y2="313" stroke="#285052"/>
+  <line x1="289" y1="349" x2="492" y2="349" stroke="#285052"/>
+  <path d="M292 255v73" fill="none" stroke="#316861" stroke-width="1.2"/>
+  <g>
+    <circle cx="292" cy="259" r="3" fill="#102E2E" stroke="#72D4B6"/>
+    <text x="308" y="263" fill="#DCECEB" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" data-max-width="185">Normalization</text>
+  </g>
+  <g>
+    <circle cx="292" cy="294" r="3" fill="#102E2E" stroke="#72D4B6"/>
+    <text x="308" y="298" fill="#DCECEB" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" data-max-width="185">Noise Stripping</text>
+  </g>
+  <g>
+    <circle cx="292" cy="330" r="3" fill="#102E2E" stroke="#72D4B6"/>
+    <text x="308" y="334" fill="#DCECEB" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" data-max-width="185">SHA-256 &amp; Semantic Diff</text>
+  </g>
+  <rect x="288" y="365" width="205" height="34" rx="9" fill="#10313A" stroke="#286574"/>
+  <text x="313" y="387" fill="#67E8F9" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" data-max-width="156">Real delta detected</text>
+  <line x1="493" y1="382" x2="516" y2="382" stroke="#4EB7C5"/>
+  <text x="594" y="189" fill="#EFF7FF" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="17" font-weight="bold" data-max-width="267">L2 LLM Intelligence Judge</text>
+  <line x1="594" y1="206" x2="861" y2="206" stroke="#403959"/>
+  <text x="594" y="230" fill="#C4B5FD" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" data-max-width="267">User Plain-English Intent</text>
+  <text x="594" y="252" fill="#D2D5EB" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" data-max-width="267">+ Diff  + History</text>
+  <rect x="594" y="267" width="267" height="79" rx="9" fill="#12182B" stroke="#474266"/>
+  <text x="618" y="289" fill="#C4B5FD" font-family="DejaVu Sans Mono, monospace" font-size="10" font-weight="bold" data-max-width="219">STRUCTURED JSON</text>
+  <text x="618" y="311" fill="#DFE5FA" font-family="DejaVu Sans Mono, monospace" font-size="13" data-max-width="219">urgency, summary</text>
+  <text x="618" y="331" fill="#DFE5FA" font-family="DejaVu Sans Mono, monospace" font-size="13" data-max-width="219">why_it_matters, action</text>
+  <text x="594" y="374" fill="#C0CEE2" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" data-max-width="267">OpenAI / Claude / DeepSeek / Ollama</text>
+  <text x="594" y="395" fill="#C0CEE2" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" data-max-width="267">+ Offline Heuristic</text>
+  <text x="929" y="189" fill="#EFF7FF" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="18" font-weight="bold" data-max-width="287">Delivery &amp; Control Plane</text>
+  <g>
+    <rect x="921" y="214" width="303" height="41" rx="10" fill="#142237" stroke="#2A4158"/>
+    <g transform="translate(945 228)">
+      <path d="M1 2h12v8H6l-4 3v-3H1Z" fill="none" stroke="#67E8F9" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="970" y="240" fill="#DCEAF8" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11.5" font-weight="bold" data-max-width="230">Feishu / Slack / Discord / Telegram</text>
+  </g>
+  <g>
+    <rect x="921" y="264" width="303" height="41" rx="10" fill="#142237" stroke="#2A4158"/>
+    <g transform="translate(945 278)">
+      <path d="M1 2h12v10H1Zm3 3 2 2-2 2m4 0h2" fill="none" stroke="#67E8F9" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="970" y="290" fill="#DCEAF8" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" data-max-width="230">Terminal Rich Cards &amp; Markdown</text>
+  </g>
+  <g>
+    <rect x="921" y="314" width="303" height="41" rx="10" fill="#142237" stroke="#2A4158"/>
+    <g transform="translate(945 328)">
+      <path d="M1 2h12v9H1Zm4 11h4m-2-2v2" fill="none" stroke="#67E8F9" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+    <text x="970" y="340" fill="#DCEAF8" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" data-max-width="230">Dark Radar Web UI</text>
+  </g>
+  <rect x="921" y="364" width="303" height="58" rx="10" fill="#142237" stroke="#2A4158"/>
+  <g transform="translate(945 382)">
+    <path d="M5 1v4m4-4v4M3 5h8v3a4 4 0 0 1-8 0Zm4 7v2" fill="none" stroke="#67E8F9" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="970" y="388" fill="#DCEAF8" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" data-max-width="230">Native MCP Server</text>
+  <text x="970" y="406" fill="#9AAFC6" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" data-max-width="230">(Claude Code / Cursor)</text>
+  <g>
+    <line x1="244" y1="307" x2="262" y2="307" stroke="#76A3B8" stroke-width="1.5"/>
+    <path d="M254 302l6 5-6 5" fill="none" stroke="#76A3B8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M517 382h16a9 9 0 0 0 9-9v-57a9 9 0 0 1 9-9h17" fill="none" stroke="url(#flow)" stroke-width="6" stroke-opacity="0.16" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M517 382h16a9 9 0 0 0 9-9v-57a9 9 0 0 1 9-9h17" fill="none" stroke="url(#flow)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M562 302l6 5-6 5" fill="none" stroke="#67E8F9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="885" y1="307" x2="903" y2="307" stroke="#67E8F9" stroke-width="1.5"/>
+    <path d="M895 302l6 5-6 5" fill="none" stroke="#67E8F9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g>
+    <path d="M390 446v18m0 17v15" fill="none" stroke="#587089" stroke-width="1.3" stroke-dasharray="3 4"/>
+    <path d="M386 492l4 4 4-4" fill="none" stroke="#728A9F" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="301" y="459" width="179" height="27" rx="10" fill="#0D1828"/>
+    <text x="390" y="477" fill="#A7BACE" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="11" data-max-width="131" text-anchor="middle">No real change · ~95%</text>
+    <rect x="288" y="502" width="205" height="35" rx="10" fill="#111E2E" stroke="#344A60"/>
+    <text x="390" y="524" fill="#B9CADD" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" font-weight="bold" data-max-width="157" text-anchor="middle">Silent Skip (0 Tokens)</text>
+  </g>
+  <g>
+    <path d="M727 446v18m0 17v15" fill="none" stroke="#587089" stroke-width="1.3" stroke-dasharray="3 4"/>
+    <path d="M723 492l4 4 4-4" fill="none" stroke="#728A9F" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="607" y="459" width="241" height="27" rx="10" fill="#0D1828"/>
+    <text x="727" y="477" fill="#A7BACE" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12" data-max-width="193" text-anchor="middle">Irrelevant / Fluff</text>
+    <rect x="594" y="502" width="267" height="35" rx="10" fill="#111E2E" stroke="#344A60"/>
+    <text x="727" y="524" fill="#B9CADD" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" font-weight="bold" data-max-width="219" text-anchor="middle">Suppressed</text>
+  </g>
+  <rect x="40" y="565" width="1200" height="38" rx="11" fill="url(#persistence)" stroke="#3A5169"/>
+  <g transform="translate(65 576)">
+    <path d="M1 3c0-3 13-3 13 0v9c0 3-13 3-13 0Zm0 0c0 3 13 3 13 0M1 7c0 3 13 3 13 0" fill="none" stroke="#67E8F9" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="92" y="589" fill="#E8F5FF" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="12.5" font-weight="bold" data-max-width="162">SQLite Local Memory</text>
+  <text x="256" y="589" fill="#B6C9DC" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="13" data-max-width="960">(Watches · Snapshots · Alerts · Token Savings Telemetry)</text>
+</svg>

@@ -1,0 +1,116 @@
+# Watchhound — example configuration
+#
+#   cp examples/config.example.yaml ~/.watchhound/config.yaml     # or ./watchhound.yaml
+#   watchhound providers        # see which brain is active + every preset / local CLI
+#
+# Precedence: CLI flags (--provider, --db) > environment variables > this file > defaults.
+# Prefer env vars for secrets (DEEPSEEK_API_KEY=…); never commit real keys.
+# `watchhound status --json` / `watchhound providers --json` always redact them.
+
+db_path: ~/.watchhound/watchhound.db
+default_interval_seconds: 3600
+default_channels: [console, markdown]
+
+# ---------------------------------------------------------------------------
+# LLM brain — pick ONE block below (uncomment it). With no key at all, Watchhound
+# still works: the offline heuristic judge kicks in (0 tokens).
+#
+# provider: auto (default) → first configured key wins:
+#   OpenAI → Anthropic → DeepSeek → Qwen → Kimi → GLM → MiniMax → Doubao → SiliconFlow
+#   → a custom *local* base_url. Local AI CLIs are never auto-spawned unless
+#   allow_cli_auto: true (or WATCHHOUND_CLI_AUTO=1).
+# One-flag switch: `watchhound --provider deepseek run`, `watchhound --provider claude-cli run`
+# Universal model override: WATCHHOUND_LLM_MODEL=…  ·  preset URL override: provider_base_url
+# ---------------------------------------------------------------------------
+llm:
+  provider: auto
+
+  # --- DeepSeek 深度求索 (env: DEEPSEEK_API_KEY → base URL + deepseek-chat auto-filled)
+  # provider: deepseek
+  # deepseek_api_key: sk-...
+  # model: deepseek-reasoner              # optional, default deepseek-chat
+
+  # --- Qwen 通义千问 via DashScope / 百炼 (env: DASHSCOPE_API_KEY)
+  # provider: qwen
+  # dashscope_api_key: sk-...
+  # model: qwen-max                       # optional, default qwen-plus
+
+  # --- Kimi 月之暗面 / Moonshot (env: MOONSHOT_API_KEY or KIMI_API_KEY)
+  # provider: kimi
+  # moonshot_api_key: sk-...
+  # provider_base_url: https://api.moonshot.ai/v1   # international endpoint
+
+  # --- GLM 智谱 / Zhipu (env: ZHIPU_API_KEY)
+  # provider: glm
+  # zhipu_api_key: ...
+  # model: glm-4-plus                     # optional, default glm-4-flash
+
+  # --- MiniMax / Doubao 豆包 (Volcengine Ark) / SiliconFlow 硅基流动
+  # provider: minimax      # minimax_api_key / MINIMAX_API_KEY
+  # provider: doubao       # ark_api_key / ARK_API_KEY  (model = your Ark model or endpoint id)
+  # provider: siliconflow  # siliconflow_api_key / SILICONFLOW_API_KEY
+
+  # --- Ollama (fully local, no key): `ollama pull qwen2.5:7b`
+  # provider: ollama
+  # model: qwen2.5:7b
+  # provider_base_url: http://gpu-box.lan:11434/v1  # optional, default http://localhost:11434/v1
+
+  # --- OpenAI or any custom OpenAI-compatible server (vLLM, LM Studio, OpenRouter, …)
+  # provider: openai
+  # api_key: sk-...                       # env: OPENAI_API_KEY
+  # base_url: https://openrouter.ai/api/v1
+  # model: gpt-4o-mini
+
+  # --- Anthropic Claude API (env: ANTHROPIC_API_KEY)
+  # provider: anthropic
+  # anthropic_model: claude-opus-5-5
+
+  # ===== Zero-API-key local AI CLIs — reuse the subscription you're already logged in to =====
+  # Run via subprocess (argv list, never a shell) in an empty scratch dir, with a hard timeout.
+
+  # --- Claude Code: `claude -p --output-format text` (prompt via stdin)
+  # provider: claude-cli
+
+  # --- OpenAI Codex CLI: `codex exec --skip-git-repo-check -` (prompt via stdin)
+  # provider: codex-cli
+
+  # --- Qwen Code 通义千问: `qwen -p "<prompt>"`
+  # provider: qwen-cli
+
+  # --- Kimi CLI 月之暗面: `kimi --print -p "<prompt>"`
+  # provider: kimi-cli
+
+  # --- Also: gemini-cli, iflow-cli (心流), codebuddy-cli (腾讯 CodeBuddy)
+
+  # --- Any other CLI: `{prompt}` is substituted as ONE argument; without it, the prompt goes to stdin.
+  # provider: custom-cli
+  # cli_command: ["my-cli", "--quiet", "-p", "{prompt}"]   # or a string: "my-cli --quiet"  (stdin)
+
+  cli_timeout_seconds: 90
+  allow_cli_auto: false        # true = provider:auto may fall back to a detected local CLI
+
+  # Shared tuning
+  temperature: 0.1
+  max_retries: 2
+  max_diff_chars: 12000
+
+# ---------------------------------------------------------------------------
+# Notification channels (env vars work too: FEISHU_WEBHOOK_URL, DINGTALK_WEBHOOK_URL, …)
+# ---------------------------------------------------------------------------
+channels:
+  markdown_dir: briefings
+
+  # --- Feishu / Lark 飞书 custom bot (optional signing secret)
+  # feishu_webhook_url: https://open.feishu.cn/open-apis/bot/v2/hook/xxxxxxxx
+  # feishu_secret: xxxxxxxx
+
+  # --- DingTalk 钉钉 custom bot (optional "加签" secret)
+  # dingtalk_webhook_url: https://oapi.dingtalk.com/robot/send?access_token=xxxxxxxx
+  # dingtalk_secret: SECxxxxxxxx
+
+  # --- Others
+  # slack_webhook_url: https://hooks.slack.com/services/T/B/X
+  # discord_webhook_url: https://discord.com/api/webhooks/...
+  # telegram_bot_token: "123456:ABC..."
+  # telegram_chat_id: "42"
+  # generic_webhook_url: https://example.com/watchhound-hook

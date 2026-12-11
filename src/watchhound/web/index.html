@@ -1,0 +1,1263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title data-i18n="meta.title">Watchhound · Radar Command Center</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23070B14' stroke='%2310B981' stroke-width='2'/%3E%3Cpath d='M16 16 L16 3 A13 13 0 0 1 27 10 Z' fill='%2310B981' opacity='.6'/%3E%3Ccircle cx='16' cy='16' r='2.5' fill='%2306B6D4'/%3E%3C/svg%3E">
+<style>
+  :root {
+    --bg: #070B14;
+    --surface: #0D1526;
+    --surface-2: #111B30;
+    --surface-3: #16223B;
+    --border: rgba(148, 163, 184, 0.13);
+    --border-strong: rgba(148, 163, 184, 0.24);
+    --text: #E2E8F0;
+    --muted: #94A3B8;
+    --dim: #64748B;
+    --emerald: #10B981;
+    --emerald-soft: rgba(16, 185, 129, 0.14);
+    --cyan: #06B6D4;
+    --cyan-soft: rgba(6, 182, 212, 0.13);
+    --amber: #F59E0B;
+    --amber-soft: rgba(245, 158, 11, 0.14);
+    --red: #EF4444;
+    --red-soft: rgba(239, 68, 68, 0.15);
+    --slate-soft: rgba(148, 163, 184, 0.12);
+    --radius: 14px;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    min-height: 100vh;
+    background-color: var(--bg);
+    background-image:
+      radial-gradient(1200px 600px at 85% -10%, rgba(6, 182, 212, 0.08), transparent 60%),
+      radial-gradient(900px 500px at -10% 10%, rgba(16, 185, 129, 0.07), transparent 60%),
+      radial-gradient(rgba(148, 163, 184, 0.085) 1px, transparent 1px);
+    background-size: auto, auto, 22px 22px;
+    background-attachment: fixed;
+    color: var(--text);
+    font: 14px/1.5 var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--cyan); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  button, input, select { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .wrap { max-width: 1480px; margin: 0 auto; padding: 20px 24px 48px; }
+
+  /* ---------------------------------------------------------------- header */
+  header.top {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    padding: 6px 0 18px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand svg { width: 46px; height: 46px; flex: none; filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.35)); }
+  .brand h1 { margin: 0; font-size: 19px; letter-spacing: 0.16em; font-weight: 750; }
+  .brand h1 span { color: var(--emerald); }
+  .brand p { margin: 1px 0 0; color: var(--muted); font-size: 12.5px; letter-spacing: 0.02em; }
+  .sweep { transform-origin: 32px 32px; animation: sweep 4s linear infinite; }
+  @keyframes sweep { to { transform: rotate(360deg); } }
+  .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-size: 12px; white-space: nowrap;
+  }
+  .chip b { color: var(--text); font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); flex: none; }
+  .dot.live { background: var(--emerald); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); animation: ping 2s infinite; }
+  .dot.down { background: var(--red); }
+  @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(16,185,129,.55); } 70% { box-shadow: 0 0 0 8px rgba(16,185,129,0); } 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); } }
+  .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; color: var(--muted); font-size: 12.5px; }
+  .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .switch .track { width: 34px; height: 19px; border-radius: 999px; background: var(--surface-3); border: 1px solid var(--border-strong); position: relative; transition: background .2s; }
+  .switch .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: var(--muted); transition: transform .2s, background .2s; }
+  .switch input:checked + .track { background: var(--emerald-soft); border-color: rgba(16,185,129,.5); }
+  .switch input:checked + .track::after { transform: translateX(15px); background: var(--emerald); }
+  .switch input:focus-visible + .track { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  /* language pill: EN | 中文 */
+  .lang {
+    display: inline-flex; align-items: center; padding: 2px; border-radius: 999px;
+    background: var(--surface); border: 1px solid var(--border-strong);
+  }
+  .lang button {
+    border: 0; background: transparent; color: var(--dim); cursor: pointer; border-radius: 999px;
+    padding: 3px 11px; font-size: 12px; font-weight: 700; letter-spacing: .05em; line-height: 1.4;
+    transition: background .18s, color .18s, box-shadow .18s;
+  }
+  .lang button:hover { color: var(--text); }
+  .lang button[aria-pressed="true"] { background: var(--emerald-soft); color: #6EE7B7; box-shadow: inset 0 0 0 1px rgba(16,185,129,.45); }
+  .lang .sep { width: 1px; height: 12px; background: var(--border-strong); margin: 0 1px; }
+
+  /* ---------------------------------------------------------------- buttons */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 13px;
+    border-radius: 9px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text);
+    font-size: 12.5px; font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s, transform .05s; white-space: nowrap;
+  }
+  .btn:hover { border-color: rgba(6, 182, 212, 0.55); background: var(--surface-3); }
+  .btn:active { transform: translateY(1px); }
+  .btn[disabled] { opacity: .55; cursor: progress; }
+  .btn.primary { background: linear-gradient(180deg, #12C48B, #0E9F70); border-color: rgba(16,185,129,.9); color: #03140E; }
+  .btn.primary:hover { background: linear-gradient(180deg, #19D497, #10B07C); }
+  .btn.cyan { border-color: rgba(6,182,212,.45); color: #A5F3FC; }
+  .btn.danger { color: #FCA5A5; }
+  .btn.danger:hover { border-color: rgba(239,68,68,.6); background: var(--red-soft); }
+  .btn.ghost { background: transparent; }
+  .spinner { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---------------------------------------------------------------- KPIs */
+  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .kpi {
+    position: relative; overflow: hidden; padding: 14px 16px 13px; border-radius: var(--radius);
+    background: linear-gradient(180deg, rgba(255,255,255,.018), transparent), var(--surface); border: 1px solid var(--border);
+  }
+  .kpi::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--accent, var(--cyan)); opacity: .9; }
+  .kpi .label { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12.5px; }
+  .kpi .label svg { width: 15px; height: 15px; color: var(--accent, var(--cyan)); flex: none; }
+  .kpi .value { margin-top: 6px; font-size: 28px; line-height: 1.1; font-weight: 650; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .kpi .hint { margin-top: 4px; color: var(--dim); font-size: 12px; min-height: 18px; }
+
+  /* ---------------------------------------------------------------- panels */
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+  .panel > .head {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+    padding: 13px 16px; border-bottom: 1px solid var(--border);
+  }
+  .panel > .head h2 { margin: 0; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: #CBD5E1; display: flex; align-items: center; gap: 9px; }
+  .panel > .head h2 .count { color: var(--dim); font-weight: 600; letter-spacing: .02em; }
+  .panel > .body { padding: 14px 16px 16px; }
+
+  /* composer */
+  .composer { margin-bottom: 18px; }
+  .composer form { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1.6fr) 175px auto; gap: 10px; align-items: end; }
+  .field label { display: block; font-size: 11.5px; color: var(--muted); margin: 0 0 5px 2px; letter-spacing: .04em; }
+  .field input, .field select {
+    width: 100%; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border-strong);
+    background: #0A1120; color: var(--text); outline: none; transition: border-color .15s, box-shadow .15s;
+  }
+  .field input::placeholder { color: var(--dim); }
+  .field input:focus, .field select:focus { border-color: rgba(16,185,129,.7); box-shadow: 0 0 0 3px rgba(16,185,129,.15); }
+  .composer .btn.primary { height: 40px; padding: 0 18px; font-size: 13px; }
+  .composer .extras { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; margin-top: 11px; color: var(--dim); font-size: 12px; }
+  .composer .extras .ex {
+    border: 1px dashed var(--border-strong); background: transparent; color: var(--muted); border-radius: 999px;
+    padding: 3px 10px; cursor: pointer; font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .composer .extras .ex:hover { color: var(--text); border-color: rgba(6,182,212,.55); }
+  .check { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); cursor: pointer; }
+  .check input { accent-color: var(--emerald); }
+
+  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; align-items: start; margin-bottom: 18px; }
+  .scroll { max-height: 860px; overflow: auto; }
+  .scroll::-webkit-scrollbar { width: 10px; } .scroll::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 10px; border: 2px solid var(--surface); }
+
+  /* fleet cards */
+  .fleet { display: grid; gap: 12px; }
+  .wcard { border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); padding: 13px 14px 12px; transition: border-color .2s; }
+  .wcard:hover { border-color: var(--border-strong); }
+  .wcard.paused { opacity: .78; }
+  .wcard .row1 { display: flex; align-items: flex-start; gap: 10px; }
+  .wcard .name { font-weight: 650; font-size: 14.5px; line-height: 1.3; word-break: break-word; flex: 1; min-width: 0; }
+  .wcard .wid { font-family: var(--mono); color: var(--dim); font-size: 11.5px; margin-left: 6px; font-weight: 500; }
+  .src { font: 600 10.5px/1 var(--mono); letter-spacing: .06em; padding: 5px 7px; border-radius: 6px; background: var(--cyan-soft); color: #67E8F9; border: 1px solid rgba(6,182,212,.25); flex: none; margin-top: 1px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 650; border: 1px solid transparent; white-space: nowrap; flex: none; }
+  .badge.active { background: var(--emerald-soft); color: #6EE7B7; border-color: rgba(16,185,129,.35); }
+  .badge.paused { background: var(--amber-soft); color: #FCD34D; border-color: rgba(245,158,11,.35); }
+  .badge.running { background: var(--cyan-soft); color: #67E8F9; border-color: rgba(6,182,212,.4); }
+  .targets { margin: 8px 0 0; padding: 0; list-style: none; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+  .targets li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 9px; font-size: 12px; color: var(--dim); }
+  .meta b { color: var(--muted); font-weight: 600; }
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+  .tag { font-size: 11px; color: var(--muted); background: var(--slate-soft); padding: 2px 7px; border-radius: 6px; }
+  .actions { display: flex; gap: 8px; margin-top: 11px; flex-wrap: wrap; }
+  .st { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 650; padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
+  .st.baseline { color: #67E8F9; background: var(--cyan-soft); }
+  .st.no_change { color: #6EE7B7; background: var(--emerald-soft); }
+  .st.suppressed { color: #CBD5E1; background: var(--slate-soft); }
+  .st.alerted { color: #FCA5A5; background: var(--red-soft); }
+  .st.error { color: #FCA5A5; background: var(--red-soft); }
+  .st.skipped { color: #FCD34D; background: var(--amber-soft); }
+
+  details.more { margin-top: 10px; border-top: 1px dashed var(--border); padding-top: 8px; }
+  details.more > summary { cursor: pointer; color: var(--muted); font-size: 12px; list-style: none; display: flex; align-items: center; gap: 6px; }
+  details.more > summary::-webkit-details-marker { display: none; }
+  details.more > summary::before { content: "▸"; color: var(--cyan); transition: transform .15s; display: inline-block; }
+  details.more[open] > summary::before { transform: rotate(90deg); }
+  .diff { margin: 8px 0 0; max-height: 320px; overflow: auto; background: #060A13; border: 1px solid var(--border); border-radius: 8px; padding: 8px 0; font: 12px/1.55 var(--mono); }
+  .diff div { padding: 0 10px; white-space: pre-wrap; word-break: break-word; }
+  .diff .add { color: #6EE7B7; background: rgba(16,185,129,.08); }
+  .diff .del { color: #FCA5A5; background: rgba(239,68,68,.08); }
+  .diff .hunk { color: #67E8F9; }
+  .diff .ctx { color: var(--dim); }
+  .signals { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .signal { font-size: 11.5px; padding: 2px 8px; border-radius: 6px; background: var(--surface-3); color: var(--text); border: 1px solid var(--border); }
+
+  /* feed */
+  .pills { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill { border: 1px solid var(--border-strong); background: transparent; color: var(--muted); border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .pill:hover { color: var(--text); }
+  .pill[aria-pressed="true"] { background: var(--surface-3); color: var(--text); border-color: rgba(6,182,212,.55); }
+  .feed { display: grid; gap: 12px; }
+  .alert { position: relative; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); padding: 13px 14px 12px 17px; overflow: hidden; }
+  .alert::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--u, var(--dim)); }
+  .alert[data-u="critical"] { --u: var(--red); border-color: rgba(239,68,68,.32); box-shadow: 0 0 0 1px rgba(239,68,68,.08), 0 8px 30px -12px rgba(239,68,68,.35); }
+  .alert[data-u="high"] { --u: var(--amber); }
+  .alert[data-u="medium"] { --u: #FBBF24; }
+  .alert[data-u="low"] { --u: var(--cyan); }
+  .alert .row1 { display: flex; gap: 10px; align-items: flex-start; }
+  .alert h3 { margin: 0; font-size: 14.5px; line-height: 1.35; font-weight: 650; flex: 1; min-width: 0; word-break: break-word; }
+  .alert .when { color: var(--dim); font-size: 12px; white-space: nowrap; }
+  .alert .sub { color: var(--dim); font-size: 12px; margin-top: 4px; }
+  .alert .sub b { color: var(--muted); font-weight: 600; }
+  .alert p.summary { margin: 8px 0 0; color: #CBD5E1; font-size: 13.2px; }
+  .alert .kv p.summary { margin: 0; }
+  .upill { display: inline-flex; align-items: center; gap: 5px; font: 700 10.5px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; padding: 5px 8px; border-radius: 6px; flex: none; margin-top: 1px; }
+  .upill.critical { background: var(--red); color: #fff; }
+  .upill.high { background: var(--amber); color: #1C1002; }
+  .upill.medium { background: var(--amber-soft); color: #FCD34D; border: 1px solid rgba(245,158,11,.45); }
+  .upill.low { background: var(--cyan-soft); color: #67E8F9; border: 1px solid rgba(6,182,212,.4); }
+  .upill.none { background: var(--slate-soft); color: var(--muted); }
+  .kv { margin-top: 9px; }
+  .kv h4 { margin: 0 0 2px; font-size: 11.5px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; font-weight: 650; }
+  .kv p { margin: 0; color: #CBD5E1; font-size: 13px; }
+  .quotes { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+  .quotes li { font: 12px/1.5 var(--mono); padding: 5px 9px; border-radius: 6px; background: #060A13; border-left: 2px solid var(--dim); color: var(--muted); word-break: break-word; }
+  .quotes li.add { border-left-color: var(--emerald); color: #A7F3D0; }
+  .quotes li.del { border-left-color: var(--red); color: #FECACA; }
+
+  /* telemetry */
+  table.tele { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.tele th { text-align: left; font-weight: 650; color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; position: sticky; top: 0; background: var(--surface); }
+  table.tele td { padding: 8px 10px; border-bottom: 1px solid rgba(148,163,184,.07); vertical-align: top; }
+  table.tele tr:hover td { background: rgba(148,163,184,.04); }
+  table.tele td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.tele th.num { text-align: right; }
+  table.tele td.mono { font-family: var(--mono); font-size: 12px; color: var(--muted); max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  table.tele td.err { color: #FCA5A5; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .saved { color: #6EE7B7; }
+  .tele-wrap { max-height: 420px; overflow: auto; }
+
+  .empty { text-align: center; padding: 34px 16px; color: var(--dim); }
+  .empty svg { width: 54px; height: 54px; opacity: .55; margin-bottom: 8px; }
+  .empty b { display: block; color: var(--muted); margin-bottom: 4px; font-size: 13.5px; }
+
+  /* toasts */
+  .toasts { position: fixed; right: 18px; bottom: 18px; display: grid; gap: 10px; z-index: 50; max-width: min(420px, calc(100vw - 36px)); }
+  .toast {
+    display: flex; gap: 10px; align-items: flex-start; padding: 11px 14px; border-radius: 11px; background: #0F1A2E;
+    border: 1px solid var(--border-strong); box-shadow: 0 14px 40px -10px rgba(0,0,0,.7); font-size: 13px;
+    animation: tin .22s ease-out; border-left: 3px solid var(--cyan);
+  }
+  .toast.ok { border-left-color: var(--emerald); } .toast.err { border-left-color: var(--red); } .toast.alert { border-left-color: var(--amber); }
+  .toast .t-title { font-weight: 650; } .toast .t-body { color: var(--muted); font-size: 12.5px; margin-top: 1px; word-break: break-word; }
+  .toast.out { opacity: 0; transform: translateY(6px); transition: all .25s; }
+  @keyframes tin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  footer.foot { color: var(--dim); font-size: 12px; text-align: center; margin-top: 26px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  @media (max-width: 1180px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .grid2 { grid-template-columns: 1fr; } .scroll { max-height: none; } }
+  @media (max-width: 820px) { .composer form { grid-template-columns: 1fr 1fr; } .composer .f-prompt { grid-column: 1 / -1; } .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 520px) { .wrap { padding: 14px 12px 40px; } .composer form { grid-template-columns: 1fr; } .kpis { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 64 64" role="img" aria-label="Watchhound radar" data-i18n-aria="brand.logo_aria">
+        <defs>
+          <radialGradient id="rg" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#10B981" stop-opacity=".16"/>
+            <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="sw" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#10B981" stop-opacity=".75"/>
+            <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <circle cx="32" cy="32" r="30" fill="#0A1222" stroke="#10B981" stroke-opacity=".75" stroke-width="1.6"/>
+        <circle cx="32" cy="32" r="30" fill="url(#rg)"/>
+        <circle cx="32" cy="32" r="20.5" fill="none" stroke="#10B981" stroke-opacity=".28" stroke-width="1"/>
+        <circle cx="32" cy="32" r="11" fill="none" stroke="#10B981" stroke-opacity=".22" stroke-width="1"/>
+        <path d="M32 2v60M2 32h60" stroke="#10B981" stroke-opacity=".14" stroke-width="1"/>
+        <g class="sweep"><path d="M32 32 L32 2 A30 30 0 0 1 58 17 Z" fill="url(#sw)"/></g>
+        <!-- hound head -->
+        <path d="M23.5 25.5 L26 18.5 L29.5 23.6 C31.2 23.1 33.6 23.1 35.6 23.7 L40.5 20.2 L40.2 27.4 C42.3 29.3 43.6 31.7 43.8 34.3 L48.6 36.8 C48.9 38.6 47.6 40 45.8 40.1 L41.3 40.2 C39.6 42.6 36.6 44.1 33.1 44.1 C26.9 44.1 22.6 39.8 22.6 34 C22.6 31.1 23 28.2 23.5 25.5 Z"
+              fill="#0D1526" stroke="#06B6D4" stroke-width="1.7" stroke-linejoin="round"/>
+        <circle cx="35.6" cy="31.4" r="1.7" fill="#10B981"/>
+        <circle cx="47.2" cy="37.6" r="1.2" fill="#06B6D4"/>
+        <circle cx="51" cy="13" r="1.8" fill="#F59E0B"/>
+      </svg>
+      <div>
+        <h1>WATCH<span>HOUND</span></h1>
+        <p data-i18n="brand.subtitle">Radar Command Center · only wakes you up when it matters</p>
+      </div>
+    </div>
+    <div class="controls">
+      <span class="chip" id="conn" title="API connection" data-i18n-title="conn.title"><span class="dot" id="conn-dot"></span><span id="conn-text">connecting…</span></span>
+      <span class="chip" title="L2 judge mode" data-i18n-title="judge.title"><span data-i18n="judge.label">Judge</span> <b id="judge-mode">—</b></span>
+      <label class="switch" title="Refresh every 10 seconds" data-i18n-title="auto.title">
+        <input type="checkbox" id="auto-refresh" checked>
+        <span class="track" aria-hidden="true"></span>
+        <span data-i18n="auto.label">Auto-refresh</span>
+      </label>
+      <button class="btn ghost" id="refresh-btn" type="button" aria-label="Refresh now" data-i18n-aria="refresh.aria">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        <span data-i18n="refresh.label">Refresh</span>
+      </button>
+      <div class="lang" id="lang-toggle" role="group" aria-label="Interface language" data-i18n-aria="lang.group">
+        <button type="button" data-lang="en" lang="en" aria-pressed="true" title="English">EN</button>
+        <span class="sep" aria-hidden="true"></span>
+        <button type="button" data-lang="zh" lang="zh-CN" aria-pressed="false" title="简体中文">中文</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="kpis" aria-label="Funnel telemetry" data-i18n-aria="kpi.section">
+    <div class="kpi" style="--accent: var(--emerald)">
+      <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12 18 6"/></svg><span data-i18n="kpi.active">Active watches</span></div>
+      <div class="value" id="k-active">—</div><div class="hint" id="k-active-h"></div>
+    </div>
+    <div class="kpi" style="--accent: var(--cyan)">
+      <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span data-i18n="kpi.runs">Total sweeps</span></div>
+      <div class="value" id="k-runs">—</div><div class="hint" id="k-runs-h"></div>
+    </div>
+    <div class="kpi" style="--accent: var(--emerald)">
+      <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span data-i18n="kpi.blocked">L1 noise blocked</span></div>
+      <div class="value" id="k-blocked">—</div><div class="hint" id="k-blocked-h"></div>
+    </div>
+    <div class="kpi" style="--accent: var(--cyan)">
+      <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v20M17 6.5C17 4.6 14.8 4 12 4S7 5 7 7.2c0 4.8 10 2.6 10 7.6C17 17 14.8 18 12 18s-5-.8-5-3"/></svg><span data-i18n="kpi.saved">Est. tokens saved</span></div>
+      <div class="value" id="k-saved">—</div><div class="hint" id="k-saved-h"></div>
+    </div>
+    <div class="kpi" style="--accent: var(--amber)">
+      <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span data-i18n="kpi.alerts">Alerts triggered</span></div>
+      <div class="value" id="k-alerts">—</div><div class="hint" id="k-alerts-h"></div>
+    </div>
+  </section>
+
+  <section class="panel composer" aria-label="Deploy new watch" data-i18n-aria="composer.title">
+    <div class="head"><h2>
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      <span data-i18n="composer.title">Deploy new watch</span></h2>
+      <span style="color: var(--dim); font-size: 12px" data-i18n="composer.hint">Plain English or 中文 · URLs inline are fine</span>
+    </div>
+    <div class="body">
+      <form id="composer" autocomplete="off">
+        <div class="field f-prompt">
+          <label for="c-prompt" data-i18n="composer.prompt_label">What should the hound watch?</label>
+          <input id="c-prompt" name="prompt" required maxlength="4000" data-i18n-placeholder="composer.prompt_placeholder"
+                 placeholder="Watch https://linear.app/pricing for price drops every 6h, ping me on Slack">
+        </div>
+        <div class="field">
+          <label for="c-url" data-i18n="composer.url_label">Target URL (optional)</label>
+          <input id="c-url" name="url" placeholder="https://… · github://owner/repo · hn://top · reddit://sub" data-i18n-placeholder="composer.url_placeholder" maxlength="2000">
+        </div>
+        <div class="field">
+          <label for="c-interval" data-i18n="composer.interval_label">Interval</label>
+          <select id="c-interval" name="interval">
+            <option value="" data-i18n="interval.auto">Auto · from prompt</option>
+            <option value="5m" data-i18n="interval.5m">Every 5 min</option>
+            <option value="15m" data-i18n="interval.15m">Every 15 min</option>
+            <option value="30m" data-i18n="interval.30m">Every 30 min</option>
+            <option value="1h" data-i18n="interval.1h">Hourly</option>
+            <option value="6h" data-i18n="interval.6h">Every 6 h</option>
+            <option value="12h" data-i18n="interval.12h">Every 12 h</option>
+            <option value="1d" data-i18n="interval.1d">Daily</option>
+          </select>
+        </div>
+        <button class="btn primary" type="submit" id="c-submit">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <span id="c-submit-label" data-i18n="composer.submit">Deploy watch</span>
+        </button>
+      </form>
+      <div class="extras">
+        <label class="check"><input type="checkbox" id="c-baseline" checked> <span data-i18n="composer.baseline">Capture baseline now</span></label>
+        <span data-i18n="composer.try">Try:</span>
+        <button type="button" class="ex" data-ex="Watch github://astral-sh/uv for new releases every 6h">github://astral-sh/uv releases</button>
+        <button type="button" class="ex" data-ex="Watch Hacker News for AI agent stories with 100+ points every 2h">HN · AI agents 100+ pts</button>
+        <button type="button" class="ex" data-ex="盯紧 https://github.com/openai/codex 发新版本就通知我，每30分钟一次">盯紧 openai/codex 新版本</button>
+        <button type="button" class="ex" data-ex="Watch reddit r/LocalLLaMA for new model releases every hour">r/LocalLLaMA releases</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="panel" aria-label="Watch fleet" data-i18n-aria="fleet.title">
+      <div class="head">
+        <h2>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#06B6D4" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="#06B6D4"/></svg>
+          <span data-i18n="fleet.title">Watch fleet</span> <span class="count" id="fleet-count"></span>
+        </h2>
+        <button class="btn cyan" type="button" id="sweep-all" data-i18n="fleet.sweep_all">Sweep all active</button>
+      </div>
+      <div class="body scroll"><div class="fleet" id="fleet" aria-live="polite"></div></div>
+    </section>
+
+    <section class="panel" aria-label="Live intel briefing feed" data-i18n-aria="feed.section">
+      <div class="head">
+        <h2>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" aria-hidden="true"><path d="M4 4h16v12H5.2L4 17.5z"/><path d="M8 8h8M8 12h5"/></svg>
+          <span data-i18n="feed.title">Live intel briefings</span> <span class="count" id="feed-count"></span>
+        </h2>
+        <div class="pills" role="group" aria-label="Filter by minimum urgency" data-i18n-aria="feed.filter" id="pills">
+          <button class="pill" type="button" data-u="all" aria-pressed="true" data-i18n="filter.all">All</button>
+          <button class="pill" type="button" data-u="critical" aria-pressed="false" data-i18n="filter.critical">Critical</button>
+          <button class="pill" type="button" data-u="high" aria-pressed="false" data-i18n="filter.high">High+</button>
+          <button class="pill" type="button" data-u="medium" aria-pressed="false" data-i18n="filter.medium">Medium+</button>
+          <button class="pill" type="button" data-u="low" aria-pressed="false" data-i18n="filter.low">Low+</button>
+        </div>
+      </div>
+      <div class="body scroll"><div class="feed" id="feed"></div></div>
+    </section>
+  </div>
+
+  <section class="panel" aria-label="Recent sweep telemetry" data-i18n-aria="runs.title">
+    <div class="head">
+      <h2>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>
+        <span data-i18n="runs.title">Recent sweep telemetry</span> <span class="count" id="runs-count"></span>
+      </h2>
+      <span style="color: var(--dim); font-size: 12px" id="last-updated"></span>
+    </div>
+    <div class="body tele-wrap">
+      <table class="tele">
+        <thead><tr>
+          <th scope="col" data-i18n="th.when">When</th><th scope="col" data-i18n="th.watch">Watch</th>
+          <th scope="col" data-i18n="th.target">Target</th><th scope="col" data-i18n="th.result">Result</th>
+          <th scope="col" class="num" data-i18n="th.delta">Δ</th><th scope="col" data-i18n="th.l2">L2</th>
+          <th scope="col" class="num" data-i18n="th.tokens_used">Tokens used</th>
+          <th scope="col" class="num" data-i18n="th.tokens_saved">Tokens saved</th>
+          <th scope="col" class="num" data-i18n="th.time">Time</th><th scope="col" data-i18n="th.error">Error</th>
+        </tr></thead>
+        <tbody id="runs"></tbody>
+      </table>
+      <div id="runs-empty"></div>
+    </div>
+  </section>
+
+  <footer class="foot">Watchhound <span id="ver"></span> · <span data-i18n="footer.tagline">local-first web intelligence · L1 structural diff gate → L2 intelligence judge</span></footer>
+</div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<!-- UI translation dictionary. Inert data (never executed); every value is inserted via textContent / setAttribute. -->
+<script type="application/json" id="i18n-dict">
+{
+  "en": {
+    "meta.title": "Watchhound · Radar Command Center",
+    "brand.subtitle": "Radar Command Center · only wakes you up when it matters",
+    "brand.logo_aria": "Watchhound radar",
+    "lang.group": "Interface language",
+    "conn.title": "API connection",
+    "conn.connecting": "connecting…",
+    "conn.online": "online",
+    "conn.offline": "offline",
+    "judge.title": "L2 judge mode",
+    "judge.label": "Judge",
+    "judge.heuristic": "heuristic",
+    "judge.llm": "LLM · {model}",
+    "auto.title": "Refresh every 10 seconds",
+    "auto.label": "Auto-refresh",
+    "auto.on": "Auto-refresh on",
+    "auto.on_body": "Updating every 10 seconds.",
+    "auto.off": "Auto-refresh paused",
+    "refresh.label": "Refresh",
+    "refresh.aria": "Refresh now",
+    "refresh.failed": "Refresh failed",
+    "refresh.updated": "Updated {time}",
+
+    "kpi.section": "Funnel telemetry",
+    "kpi.active": "Active watches",
+    "kpi.active_hint": "of {total} total",
+    "kpi.runs": "Total sweeps",
+    "kpi.runs_hint": "{l2} reached L2 · {errors} errors",
+    "kpi.blocked": "L1 noise blocked",
+    "kpi.blocked_hint": "{pct}% of comparisons · 0 tokens",
+    "kpi.saved": "Est. tokens saved",
+    "kpi.saved_hint": "{used} tokens actually used",
+    "kpi.alerts": "Alerts triggered",
+    "kpi.alerts_part": "{n} {urgency}",
+    "kpi.alerts_empty": "silence is golden",
+
+    "composer.title": "Deploy new watch",
+    "composer.hint": "Plain English or 中文 · URLs inline are fine",
+    "composer.prompt_label": "What should the hound watch?",
+    "composer.prompt_placeholder": "Watch https://linear.app/pricing for price drops every 6h, ping me on Slack",
+    "composer.url_label": "Target URL (optional)",
+    "composer.url_placeholder": "https://… · github://owner/repo · hn://top · reddit://sub",
+    "composer.interval_label": "Interval",
+    "composer.submit": "Deploy watch",
+    "composer.deploying": "Deploying…",
+    "composer.baseline": "Capture baseline now",
+    "composer.try": "Try:",
+    "interval.auto": "Auto · from prompt",
+    "interval.5m": "Every 5 min",
+    "interval.15m": "Every 15 min",
+    "interval.30m": "Every 30 min",
+    "interval.1h": "Hourly",
+    "interval.6h": "Every 6 h",
+    "interval.12h": "Every 12 h",
+    "interval.1d": "Daily",
+    "toast.deployed": "Watch deployed · {name}",
+    "toast.deployed_body": "{urls} · every {interval}{baseline}",
+    "toast.deployed_baseline": " · baseline: {list}",
+    "toast.deploy_failed": "Could not deploy watch",
+
+    "fleet.title": "Watch fleet",
+    "fleet.sweep_all": "Sweep all active",
+    "fleet.empty_title": "No watches deployed yet",
+    "fleet.empty_text": "Describe what to watch above — e.g. a pricing page, a GitHub repo, or a Hacker News topic.",
+    "badge.sweeping": "Sweeping",
+    "badge.active": "Active",
+    "badge.paused": "Paused",
+    "watch.every": "Every",
+    "watch.checked": "Checked",
+    "watch.alerts": "Alerts",
+    "watch.last": "Last",
+    "watch.no_sweeps": "No sweeps yet",
+    "watch.sweep_now": "Sweep now",
+    "watch.sweeping": "Sweeping…",
+    "watch.sweep_aria": "Sweep {name} now",
+    "watch.pause": "Pause",
+    "watch.resume": "Resume",
+    "watch.delete": "Delete",
+    "watch.confirm_delete": "Delete watch “{name}”?\nIts snapshots and run history are removed; alerts are kept.",
+    "sweep.details": "Last sweep details",
+    "sweep.changed": "{pct}% changed · +{added}/−{removed} lines",
+    "sweep.baseline": "Baseline fingerprint stored — nothing to compare yet.",
+    "sweep.identical": "Normalized fingerprint identical — L2 never called (~{saved} tokens saved).",
+    "sweep.judge": "Judge: ",
+    "signal.new_items": "🆕 {n} new item(s)",
+    "sum.baseline": "{n} baseline",
+    "sum.no_change": "{n} L1-blocked",
+    "sum.suppressed": "{n} judged noise",
+    "sum.alerted": "{n} ALERT",
+    "sum.error": "{n} error",
+    "sum.skipped": "{n} skipped",
+    "sum.tokens_saved": "~{n} tokens saved",
+    "sum.tokens_used": "{n} tokens used",
+    "sum.nothing": "nothing to check",
+    "toast.sweep_alerts": "🚨 {n} alert(s) · {name}",
+    "toast.sweep_done": "Sweep complete · {name}",
+    "toast.sweep_failed": "Sweep failed",
+    "toast.resumed": "Watch resumed",
+    "toast.paused": "Watch paused",
+    "toast.toggle_failed": "Toggle failed",
+    "toast.deleted": "Watch deleted",
+    "toast.delete_failed": "Delete failed",
+    "toast.nothing_title": "Nothing to sweep",
+    "toast.nothing_body": "No active watches.",
+
+    "feed.section": "Live intel briefing feed",
+    "feed.title": "Live intel briefings",
+    "feed.filter": "Filter by minimum urgency",
+    "feed.empty_title": "No briefings at this level",
+    "feed.empty_text": "Silence means the L1 gate and the judge are doing their job.",
+    "filter.all": "All",
+    "filter.critical": "Critical",
+    "filter.high": "High+",
+    "filter.medium": "Medium+",
+    "filter.low": "Low+",
+    "urgency.critical": "critical",
+    "urgency.high": "high",
+    "urgency.medium": "medium",
+    "urgency.low": "low",
+    "urgency.none": "none",
+    "alert.mode_llm": "LLM judge · {n} tokens",
+    "alert.mode_heuristic": "heuristic judge · 0 tokens",
+    "alert.summary": "Summary",
+    "alert.details": "Evidence & analysis",
+    "alert.why": "Why it matters",
+    "alert.action": "Recommended action",
+    "alert.evidence": "Evidence",
+    "alert.source": "Source",
+    "alert.deliveries": "Deliveries",
+
+    "runs.title": "Recent sweep telemetry",
+    "runs.count": "· last {n}",
+    "runs.judged": "judged",
+    "runs.empty_title": "No sweeps yet",
+    "runs.empty_text": "Hit “Sweep now” on a watch, or run `watchhound daemon`.",
+    "th.when": "When",
+    "th.watch": "Watch",
+    "th.target": "Target",
+    "th.result": "Result",
+    "th.delta": "Δ",
+    "th.l2": "L2",
+    "th.tokens_used": "Tokens used",
+    "th.tokens_saved": "Tokens saved",
+    "th.time": "Time",
+    "th.error": "Error",
+    "status.baseline": "Baseline",
+    "status.no_change": "L1 blocked",
+    "status.suppressed": "Judged noise",
+    "status.alerted": "Alerted",
+    "status.error": "Error",
+    "status.skipped": "Skipped",
+
+    "time.never": "never",
+    "time.now": "just now",
+    "time.s": "{n}s ago",
+    "time.m": "{n}m ago",
+    "time.h": "{n}h ago",
+    "time.d": "{n}d ago",
+    "footer.tagline": "local-first web intelligence · L1 structural diff gate → L2 intelligence judge"
+  },
+  "zh": {
+    "meta.title": "Watchhound · 雷达指挥中心",
+    "brand.subtitle": "雷达指挥中心 · 只在真正重要时叫醒你",
+    "brand.logo_aria": "Watchhound 雷达",
+    "lang.group": "界面语言",
+    "conn.title": "API 连接状态",
+    "conn.connecting": "连接中…",
+    "conn.online": "在线",
+    "conn.offline": "离线",
+    "judge.title": "L2 研判模式",
+    "judge.label": "研判",
+    "judge.heuristic": "启发式",
+    "judge.llm": "LLM · {model}",
+    "auto.title": "每 10 秒刷新一次",
+    "auto.label": "自动刷新",
+    "auto.on": "自动刷新已开启",
+    "auto.on_body": "每 10 秒更新一次。",
+    "auto.off": "自动刷新已暂停",
+    "refresh.label": "刷新",
+    "refresh.aria": "立即刷新",
+    "refresh.failed": "刷新失败",
+    "refresh.updated": "更新于 {time}",
+
+    "kpi.section": "漏斗遥测",
+    "kpi.active": "活跃监控",
+    "kpi.active_hint": "共 {total} 个",
+    "kpi.runs": "累计巡检",
+    "kpi.runs_hint": "{l2} 次进入 L2 · {errors} 次错误",
+    "kpi.blocked": "L1 拦截噪音",
+    "kpi.blocked_hint": "占全部比对的 {pct}% · 0 token",
+    "kpi.saved": "预计节省 Token",
+    "kpi.saved_hint": "实际消耗 {used} token",
+    "kpi.alerts": "已触发告警",
+    "kpi.alerts_part": "{urgency} {n}",
+    "kpi.alerts_empty": "沉默是金",
+
+    "composer.title": "部署新监控",
+    "composer.hint": "中文或英文描述均可 · 可直接内嵌 URL",
+    "composer.prompt_label": "要让猎犬盯住什么？",
+    "composer.prompt_placeholder": "每 6 小时盯一下 https://linear.app/pricing 是否降价，有变化就在 Slack 上通知我",
+    "composer.url_label": "目标 URL（可选）",
+    "composer.url_placeholder": "https://… · github://owner/repo · hn://top · reddit://sub",
+    "composer.interval_label": "检查频率",
+    "composer.submit": "部署监控",
+    "composer.deploying": "部署中…",
+    "composer.baseline": "立即采集基线",
+    "composer.try": "试试：",
+    "interval.auto": "自动 · 按描述识别",
+    "interval.5m": "每 5 分钟",
+    "interval.15m": "每 15 分钟",
+    "interval.30m": "每 30 分钟",
+    "interval.1h": "每小时",
+    "interval.6h": "每 6 小时",
+    "interval.12h": "每 12 小时",
+    "interval.1d": "每天",
+    "toast.deployed": "监控已部署 · {name}",
+    "toast.deployed_body": "{urls} · 每 {interval}{baseline}",
+    "toast.deployed_baseline": " · 基线：{list}",
+    "toast.deploy_failed": "监控部署失败",
+
+    "fleet.title": "监控舰队",
+    "fleet.sweep_all": "巡检全部活跃监控",
+    "fleet.empty_title": "尚未部署任何监控",
+    "fleet.empty_text": "在上方描述要监控的内容，例如定价页、GitHub 仓库或 Hacker News 话题。",
+    "badge.sweeping": "巡检中",
+    "badge.active": "运行中",
+    "badge.paused": "已暂停",
+    "watch.every": "频率",
+    "watch.checked": "上次检查",
+    "watch.alerts": "告警",
+    "watch.last": "最近",
+    "watch.no_sweeps": "尚未巡检",
+    "watch.sweep_now": "立即巡检",
+    "watch.sweeping": "巡检中…",
+    "watch.sweep_aria": "立即巡检 {name}",
+    "watch.pause": "暂停",
+    "watch.resume": "恢复",
+    "watch.delete": "删除",
+    "watch.confirm_delete": "确定删除监控「{name}」吗？\n其快照与巡检记录将被移除，告警会保留。",
+    "sweep.details": "最近一次巡检详情",
+    "sweep.changed": "变化 {pct}% · +{added}/−{removed} 行",
+    "sweep.baseline": "已存储基线指纹 — 暂无可比较的内容。",
+    "sweep.identical": "归一化指纹一致 — 未调用 L2（约节省 {saved} token）。",
+    "sweep.judge": "研判：",
+    "signal.new_items": "🆕 {n} 个新条目",
+    "sum.baseline": "{n} 个基线",
+    "sum.no_change": "{n} 个被 L1 拦截",
+    "sum.suppressed": "{n} 个判为噪音",
+    "sum.alerted": "{n} 条告警",
+    "sum.error": "{n} 个错误",
+    "sum.skipped": "{n} 个已跳过",
+    "sum.tokens_saved": "约节省 {n} token",
+    "sum.tokens_used": "消耗 {n} token",
+    "sum.nothing": "没有需要检查的内容",
+    "toast.sweep_alerts": "🚨 {n} 条告警 · {name}",
+    "toast.sweep_done": "巡检完成 · {name}",
+    "toast.sweep_failed": "巡检失败",
+    "toast.resumed": "监控已恢复",
+    "toast.paused": "监控已暂停",
+    "toast.toggle_failed": "切换失败",
+    "toast.deleted": "监控已删除",
+    "toast.delete_failed": "删除失败",
+    "toast.nothing_title": "没有可巡检的监控",
+    "toast.nothing_body": "当前没有活跃的监控。",
+
+    "feed.section": "实时情报简报流",
+    "feed.title": "实时情报简报",
+    "feed.filter": "按最低紧急程度筛选",
+    "feed.empty_title": "该级别暂无简报",
+    "feed.empty_text": "一片安静，说明 L1 闸门和研判器正在尽职工作。",
+    "filter.all": "全部",
+    "filter.critical": "紧急",
+    "filter.high": "高及以上",
+    "filter.medium": "中及以上",
+    "filter.low": "低及以上",
+    "urgency.critical": "紧急",
+    "urgency.high": "高",
+    "urgency.medium": "中",
+    "urgency.low": "低",
+    "urgency.none": "无",
+    "alert.mode_llm": "LLM 研判 · {n} token",
+    "alert.mode_heuristic": "启发式研判 · 0 token",
+    "alert.summary": "摘要",
+    "alert.details": "证据与分析",
+    "alert.why": "为何重要",
+    "alert.action": "建议行动",
+    "alert.evidence": "证据",
+    "alert.source": "来源",
+    "alert.deliveries": "推送渠道",
+
+    "runs.title": "近期巡检遥测",
+    "runs.count": "· 最近 {n} 条",
+    "runs.judged": "已研判",
+    "runs.empty_title": "暂无巡检记录",
+    "runs.empty_text": "点击监控卡片上的「立即巡检」，或运行 `watchhound daemon`。",
+    "th.when": "时间",
+    "th.watch": "监控",
+    "th.target": "目标",
+    "th.result": "结果",
+    "th.delta": "Δ",
+    "th.l2": "L2",
+    "th.tokens_used": "消耗 Token",
+    "th.tokens_saved": "节省 Token",
+    "th.time": "耗时",
+    "th.error": "错误",
+    "status.baseline": "基线",
+    "status.no_change": "L1 已拦截",
+    "status.suppressed": "判为噪音",
+    "status.alerted": "已告警",
+    "status.error": "错误",
+    "status.skipped": "已跳过",
+
+    "time.never": "从未",
+    "time.now": "刚刚",
+    "time.s": "{n} 秒前",
+    "time.m": "{n} 分钟前",
+    "time.h": "{n} 小时前",
+    "time.d": "{n} 天前",
+    "footer.tagline": "本地优先的网页情报 · L1 结构化差异闸门 → L2 智能研判"
+  }
+}
+</script>
+
+<script>
+"use strict";
+(() => {
+  // ------------------------------------------------------------------ helpers
+  // All fetched data is rendered via textContent / createTextNode — never innerHTML.
+  const $ = (sel) => document.querySelector(sel);
+  function h(tag, attrs, ...children) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs || {})) {
+      if (v === null || v === undefined || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k === "text") el.textContent = String(v);
+      else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : String(v));
+    }
+    for (const c of children.flat(Infinity)) {
+      if (c === null || c === undefined || c === false) continue;
+      el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    }
+    return el;
+  }
+  function safeHref(url) {
+    try {
+      const u = new URL(String(url), location.href);
+      return (u.protocol === "http:" || u.protocol === "https:") ? u.href : null;
+    } catch { return null; }
+  }
+
+  // ------------------------------------------------------------------ i18n
+  // Dictionary lives in an inert JSON block; output is plain text only (textContent / setAttribute).
+  const LANGS = ["en", "zh"];
+  const LOCALES = { en: "en", zh: "zh-CN" };
+  const LANG_KEY = "watchhound_lang";
+  let DICT = { en: {}, zh: {} };
+  try { DICT = JSON.parse(document.getElementById("i18n-dict").textContent); } catch { /* fall back to keys */ }
+
+  function detectLang() {
+    let saved = null;
+    try { saved = localStorage.getItem("watchhound_lang"); } catch { /* storage blocked */ }
+    if (LANGS.includes(saved)) return saved;
+    const nav = String(navigator.language || "").toLowerCase();
+    return nav.startsWith("zh") ? "zh" : "en";
+  }
+  let lang = detectLang();
+
+  const has = (key) => Object.prototype.hasOwnProperty.call(DICT[lang] || {}, key)
+    || Object.prototype.hasOwnProperty.call(DICT.en || {}, key);
+  function t(key, vars) {
+    const table = DICT[lang] || {};
+    const raw = Object.prototype.hasOwnProperty.call(table, key) ? table[key]
+      : Object.prototype.hasOwnProperty.call(DICT.en || {}, key) ? DICT.en[key] : key;
+    return String(raw).replace(/\{(\w+)\}/g, (m, k) => (vars && Object.prototype.hasOwnProperty.call(vars, k) ? String(vars[k]) : m));
+  }
+  const urgencyLabel = (u) => (has("urgency." + u) ? t("urgency." + u) : String(u ?? "—"));
+
+  let nf, nfull;
+  function setFormatters() {
+    nf = new Intl.NumberFormat(LOCALES[lang], { notation: "compact", maximumFractionDigits: 1 });
+    nfull = new Intl.NumberFormat(LOCALES[lang]);
+  }
+  setFormatters();
+  const compact = (n) => (Number(n) || 0) >= 10000 ? nf.format(Number(n) || 0) : nfull.format(Number(n) || 0);
+  function ago(iso) {
+    if (!iso) return t("time.never");
+    const ts = Date.parse(iso);
+    if (Number.isNaN(ts)) return "—";
+    const s = Math.round((Date.now() - ts) / 1000);
+    if (s < 5) return t("time.now");
+    if (s < 60) return t("time.s", { n: s });
+    if (s < 3600) return t("time.m", { n: Math.floor(s / 60) });
+    if (s < 86400) return t("time.h", { n: Math.floor(s / 3600) });
+    return t("time.d", { n: Math.floor(s / 86400) });
+  }
+  const clock = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "—" : d.toLocaleTimeString(LOCALES[lang], { hour: "2-digit", minute: "2-digit", second: "2-digit" }); };
+  const trunc = (s, n) => { s = String(s ?? ""); return s.length > n ? s.slice(0, n - 1) + "…" : s; };
+
+  const STATUSES = ["baseline", "no_change", "suppressed", "alerted", "error", "skipped"];
+  const statusLabel = (s) => (STATUSES.includes(s) ? t("status." + s) : String(s || "—"));
+  const SOURCE = { web: "WEB", rss: "RSS", github_releases: "GITHUB", hackernews: "HN", reddit: "REDDIT", local: "LOCAL" };
+  const statusChip = (s) => h("span", { class: "st " + (STATUSES.includes(s) ? s : "suppressed"), text: statusLabel(s) });
+
+  async function api(path, opts = {}) {
+    const init = { method: opts.method || "GET", headers: { Accept: "application/json" } };
+    if (opts.body !== undefined) {
+      init.headers["Content-Type"] = "application/json";
+      init.body = JSON.stringify(opts.body);
+    }
+    const res = await fetch(path, init);
+    let data = null;
+    try { data = await res.json(); } catch { /* non-JSON */ }
+    if (!res.ok) throw new Error((data && data.error) || ("HTTP " + res.status));
+    return data;
+  }
+
+  function toast(title, body, kind = "info", ms = 4800) {
+    const el = h("div", { class: "toast " + kind },
+      h("div", {}, h("div", { class: "t-title", text: title }), body ? h("div", { class: "t-body", text: body }) : null));
+    $("#toasts").append(el);
+    setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 300); }, ms);
+  }
+
+  function emptyState(title, text) {
+    return h("div", { class: "empty" },
+      (() => {
+        const ns = "http://www.w3.org/2000/svg";
+        const svg = document.createElementNS(ns, "svg");
+        svg.setAttribute("viewBox", "0 0 64 64"); svg.setAttribute("aria-hidden", "true");
+        for (const r of [28, 18, 8]) {
+          const c = document.createElementNS(ns, "circle");
+          c.setAttribute("cx", "32"); c.setAttribute("cy", "32"); c.setAttribute("r", String(r));
+          c.setAttribute("fill", "none"); c.setAttribute("stroke", "#10B981"); c.setAttribute("stroke-opacity", "0.5");
+          svg.append(c);
+        }
+        return svg;
+      })(),
+      h("b", { text: title }), h("span", { text: text }));
+  }
+
+  // ------------------------------------------------------------------ state
+  const state = {
+    filter: "all",
+    lastSweep: new Map(),   // watch id -> run response
+    busy: new Set(),        // watch ids currently sweeping
+    timer: null,
+    loading: false,
+    data: null,             // last successful payloads, re-rendered on language switch
+    conn: "connecting",     // connecting | online | offline
+    updatedAt: null,
+  };
+
+  // ------------------------------------------------------------------ renderers
+  function renderStats(s) {
+    $("#k-active").textContent = compact(s.active_watches);
+    $("#k-active-h").textContent = t("kpi.active_hint", { total: compact(s.total_watches) });
+    $("#k-runs").textContent = compact(s.total_runs);
+    $("#k-runs-h").textContent = t("kpi.runs_hint", { l2: compact(s.l2_invocations), errors: compact(s.errors) });
+    $("#k-blocked").textContent = compact(s.l1_noise_blocked);
+    $("#k-blocked-h").textContent = t("kpi.blocked_hint", { pct: (Number(s.noise_filtered_pct) || 0).toFixed(1) });
+    $("#k-saved").textContent = "~" + compact(s.estimated_tokens_saved);
+    $("#k-saved-h").textContent = t("kpi.saved_hint", { used: compact(s.tokens_used) });
+    $("#k-alerts").textContent = compact(s.alerts_count);
+    const by = s.alerts_by_urgency || {};
+    const parts = ["critical", "high", "medium", "low"].filter((u) => by[u])
+      .map((u) => t("kpi.alerts_part", { n: compact(by[u]), urgency: urgencyLabel(u) }));
+    $("#k-alerts-h").textContent = parts.join(" · ") || t("kpi.alerts_empty");
+    $("#judge-mode").textContent = s.judge_mode === "llm" ? t("judge.llm", { model: s.llm_model || s.llm_provider || "" }) : t("judge.heuristic");
+    $("#ver").textContent = s.version ? "v" + s.version : "";
+  }
+
+  function diffBlock(text) {
+    const box = h("div", { class: "diff" });
+    for (const line of String(text || "").split("\n")) {
+      let cls = "ctx";
+      if (line.startsWith("+++") || line.startsWith("---")) cls = "hunk";
+      else if (line.startsWith("@@")) cls = "hunk";
+      else if (line.startsWith("+")) cls = "add";
+      else if (line.startsWith("-")) cls = "del";
+      box.append(h("div", { class: cls, text: line || " " }));
+    }
+    return box;
+  }
+
+  function signalChips(sig) {
+    const out = [];
+    for (const c of (sig.price_changes || []).slice(0, 3)) {
+      const pct = typeof c.pct === "number" ? ` (${c.pct > 0 ? "+" : ""}${c.pct}%)` : "";
+      out.push(h("span", { class: "signal", text: `💲 ${c.old_raw} → ${c.new_raw}${pct}` }));
+    }
+    if (sig.version_bump) out.push(h("span", { class: "signal", text: `🏷 ${sig.latest_version_before || "—"} → ${sig.latest_version_after} (${sig.version_bump})` }));
+    if (sig.new_item_count) out.push(h("span", { class: "signal", text: t("signal.new_items", { n: sig.new_item_count }) }));
+    return out.length ? h("div", { class: "signals" }, out) : null;
+  }
+
+  function sweepDetails(res) {
+    if (!res || !Array.isArray(res.results) || !res.results.length) return null;
+    const blocks = [];
+    for (const r of res.results) {
+      const head = h("div", { class: "meta" }, statusChip(r.status), h("span", { class: "mono", text: trunc(r.url, 70) }));
+      blocks.push(head);
+      if (r.error) blocks.push(h("div", { class: "meta", style: "color:#FCA5A5", text: r.error }));
+      if (r.diff && r.diff.changed) {
+        blocks.push(h("div", { class: "meta", text: t("sweep.changed", {
+          pct: (r.diff.change_ratio * 100).toFixed(1), added: r.diff.lines_added, removed: r.diff.lines_removed }) }));
+        const chips = signalChips(r.diff.signals || {});
+        if (chips) blocks.push(chips);
+        if (r.diff.unified_diff) blocks.push(diffBlock(r.diff.unified_diff));
+      } else if (r.diff && r.diff.is_baseline) {
+        blocks.push(h("div", { class: "meta", text: t("sweep.baseline") }));
+      } else if (r.status === "no_change") {
+        blocks.push(h("div", { class: "meta", text: t("sweep.identical", { saved: compact(r.tokens_saved) }) }));
+      }
+      if (r.report) blocks.push(h("div", { class: "meta" }, h("b", { text: t("sweep.judge") }), r.report.title));
+    }
+    return h("details", { class: "more", open: true }, h("summary", { text: t("sweep.details") }), blocks);
+  }
+
+  function watchCard(w) {
+    const busy = state.busy.has(w.id);
+    const badge = busy
+      ? h("span", { class: "badge running" }, h("span", { class: "spinner" }), t("badge.sweeping"))
+      : w.enabled
+        ? h("span", { class: "badge active" }, h("span", { class: "dot live" }), t("badge.active"))
+        : h("span", { class: "badge paused" }, h("span", { class: "dot", style: "background:var(--amber)" }), t("badge.paused"));
+    const run = w.latest_run;
+    const meta = h("div", { class: "meta" },
+      h("span", {}, t("watch.every") + " ", h("b", { text: w.interval })),
+      h("span", {}, t("watch.checked") + " ", h("b", { text: ago(w.last_checked_at) })),
+      h("span", {}, t("watch.alerts") + " ", h("b", { text: String(w.alert_count || 0) })),
+      run ? h("span", {}, t("watch.last") + " ", statusChip(run.status)) : h("span", { text: t("watch.no_sweeps") }),
+    );
+    const tags = (w.tags || []).length ? h("div", { class: "tags" }, w.tags.map((tag) => h("span", { class: "tag", text: "#" + tag }))) : null;
+    const actions = h("div", { class: "actions" },
+      h("button", { class: "btn cyan", type: "button", disabled: busy, onclick: () => sweep(w), "aria-label": t("watch.sweep_aria", { name: w.name }) },
+        busy ? h("span", { class: "spinner" }) : null, busy ? t("watch.sweeping") : t("watch.sweep_now")),
+      h("button", { class: "btn", type: "button", disabled: busy, onclick: () => toggle(w) }, w.enabled ? t("watch.pause") : t("watch.resume")),
+      h("button", { class: "btn danger", type: "button", disabled: busy, onclick: () => remove(w) }, t("watch.delete")),
+    );
+    const latestAlert = w.latest_alert
+      ? h("div", { class: "meta" }, h("span", { class: "upill " + w.latest_alert.urgency, text: urgencyLabel(w.latest_alert.urgency) }),
+          h("span", { text: trunc(w.latest_alert.title, 90) }))
+      : null;
+    return h("article", { class: "wcard" + (w.enabled ? "" : " paused") },
+      h("div", { class: "row1" },
+        h("span", { class: "src", text: SOURCE[w.source_type] || String(w.source_type).toUpperCase() }),
+        h("div", { class: "name" }, w.name, h("span", { class: "wid", text: "#" + w.id })),
+        badge),
+      h("ul", { class: "targets" }, (w.urls || []).slice(0, 4).map((u) => h("li", { title: u, text: u }))),
+      meta, latestAlert, tags, actions, sweepDetails(state.lastSweep.get(w.id)));
+  }
+
+  function renderWatches(data) {
+    const list = data.watches || [];
+    $("#fleet-count").textContent = list.length ? `· ${list.length}` : "";
+    const fleet = $("#fleet");
+    fleet.replaceChildren(...(list.length ? list.map(watchCard)
+      : [emptyState(t("fleet.empty_title"), t("fleet.empty_text"))]));
+  }
+
+  function alertCard(a) {
+    const evidence = (a.evidence || []).map((e) => {
+      const s = String(e);
+      const cls = s.startsWith("+") ? "add" : (s.startsWith("−") || s.startsWith("-")) ? "del" : "";
+      return h("li", { class: cls, text: s });
+    });
+    const href = safeHref(a.source_url);
+    const source = a.source_url
+      ? h("div", { class: "kv" }, h("h4", { text: t("alert.source") }),
+          h("p", {}, href ? h("a", { href, target: "_blank", rel: "noopener noreferrer nofollow", text: trunc(a.source_url, 120) }) : h("span", { text: a.source_url })))
+      : null;
+    return h("article", { class: "alert", "data-u": a.urgency },
+      h("div", { class: "row1" },
+        h("span", { class: "upill " + a.urgency, text: urgencyLabel(a.urgency) }),
+        h("h3", { text: a.title }),
+        h("span", { class: "when", title: a.created_at, text: ago(a.created_at) })),
+      h("div", { class: "sub" }, h("b", { text: a.watch_name || a.watch_id }),
+        " · " + (a.mode === "llm" ? t("alert.mode_llm", { n: compact(a.tokens_used) }) : t("alert.mode_heuristic"))),
+      a.summary ? h("div", { class: "kv" }, h("h4", { text: t("alert.summary") }), h("p", { class: "summary", text: a.summary })) : null,
+      h("details", { class: "more" }, h("summary", { text: t("alert.details") }),
+        a.why_it_matters ? h("div", { class: "kv" }, h("h4", { text: t("alert.why") }), h("p", { text: a.why_it_matters })) : null,
+        a.recommended_action ? h("div", { class: "kv" }, h("h4", { text: t("alert.action") }), h("p", { text: a.recommended_action })) : null,
+        evidence.length ? h("div", { class: "kv" }, h("h4", { text: t("alert.evidence") }), h("ul", { class: "quotes" }, evidence)) : null,
+        source,
+        Object.keys(a.channels || {}).length ? h("div", { class: "kv" }, h("h4", { text: t("alert.deliveries") }),
+          h("p", { text: Object.entries(a.channels).map(([k, v]) => `${k}: ${trunc(v, 60)}`).join(" · ") })) : null,
+      ));
+  }
+
+  function renderAlerts(data) {
+    const list = data.alerts || [];
+    $("#feed-count").textContent = list.length ? `· ${list.length}` : "";
+    // Preserve which briefings were expanded.
+    const open = new Set([...document.querySelectorAll("#feed details[open]")].map((d) => d.closest("article")?.dataset.id));
+    const cards = list.map((a) => { const c = alertCard(a); c.dataset.id = a.id; if (open.has(a.id)) c.querySelector("details").open = true; return c; });
+    $("#feed").replaceChildren(...(cards.length ? cards
+      : [emptyState(t("feed.empty_title"), t("feed.empty_text"))]));
+  }
+
+  function renderRuns(data) {
+    const list = data.runs || [];
+    $("#runs-count").textContent = list.length ? t("runs.count", { n: list.length }) : "";
+    $("#runs").replaceChildren(...list.map((r) => h("tr", {},
+      h("td", { title: r.started_at }, h("div", { text: clock(r.started_at) }), h("div", { style: "color:var(--dim);font-size:11.5px", text: ago(r.started_at) })),
+      h("td", { text: r.watch_name || r.watch_id }),
+      h("td", { class: "mono", title: r.url, text: r.url }),
+      h("td", {}, statusChip(r.status)),
+      h("td", { class: "num", text: r.l1_changed ? (r.change_ratio * 100).toFixed(1) + "%" : "—" }),
+      h("td", { text: r.l2_invoked ? t("runs.judged") : "—" }),
+      h("td", { class: "num", text: r.tokens_used ? compact(r.tokens_used) : "0" }),
+      h("td", { class: "num" + (r.tokens_saved ? " saved" : ""), text: r.tokens_saved ? "~" + compact(r.tokens_saved) : "—" }),
+      h("td", { class: "num", text: (r.duration_ms || 0) + " ms" }),
+      h("td", { class: "err", title: r.error || "", text: r.error || "" }),
+    )));
+    $("#runs-empty").replaceChildren(...(list.length ? [] : [emptyState(t("runs.empty_title"), t("runs.empty_text"))]));
+  }
+
+  function renderConn() {
+    $("#conn-dot").className = "dot " + (state.conn === "online" ? "live" : state.conn === "offline" ? "down" : "");
+    $("#conn-text").textContent = t("conn." + state.conn);
+  }
+  function setConn(status) { state.conn = status; renderConn(); }
+  function renderUpdated() {
+    $("#last-updated").textContent = state.updatedAt
+      ? t("refresh.updated", { time: state.updatedAt.toLocaleTimeString(LOCALES[lang]) }) : "";
+  }
+  function renderAll() {
+    renderConn();
+    renderUpdated();
+    if (!state.data) return;
+    renderStats(state.data.stats); renderWatches(state.data.watches);
+    renderAlerts(state.data.alerts); renderRuns(state.data.runs);
+  }
+
+  // ------------------------------------------------------------------ language
+  // Static chrome is tagged with data-i18n (text), data-i18n-placeholder / -title / -aria (attributes).
+  const I18N_ATTRS = [["i18nPlaceholder", "placeholder"], ["i18nTitle", "title"], ["i18nAria", "aria-label"]];
+  function applyStatic() {
+    document.documentElement.lang = LOCALES[lang];
+    for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
+    for (const [prop, attr] of I18N_ATTRS) {
+      const sel = "[data-" + prop.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase()) + "]";
+      for (const el of document.querySelectorAll(sel)) el.setAttribute(attr, t(el.dataset[prop]));
+    }
+    for (const btn of document.querySelectorAll("#lang-toggle [data-lang]")) {
+      btn.setAttribute("aria-pressed", String(btn.dataset.lang === lang));
+    }
+  }
+  function setLang(next, persist = true) {
+    if (!LANGS.includes(next)) return;
+    lang = next;
+    if (persist) { try { localStorage.setItem(LANG_KEY, lang); } catch { /* storage blocked */ } }
+    setFormatters();
+    applyStatic();
+    renderAll();
+  }
+
+  // ------------------------------------------------------------------ data
+  async function refresh(silent = true) {
+    if (state.loading) return;
+    state.loading = true;
+    try {
+      const q = state.filter === "all" ? "" : `&urgency=${encodeURIComponent(state.filter)}`;
+      const [stats, watches, alerts, runs] = await Promise.all([
+        api("/api/stats"), api("/api/watches"), api(`/api/alerts?limit=50${q}`), api("/api/runs?limit=30"),
+      ]);
+      state.data = { stats, watches, alerts, runs };
+      state.conn = "online";
+      state.updatedAt = new Date();
+      renderAll();
+    } catch (err) {
+      setConn("offline");
+      if (!silent) toast(t("refresh.failed"), err.message, "err");
+    } finally {
+      state.loading = false;
+    }
+  }
+
+  function describeSweep(res) {
+    const s = res.summary || {};
+    const parts = [];
+    for (const k of ["baseline", "no_change", "suppressed", "alerted", "error", "skipped"]) {
+      if (s[k]) parts.push(t("sum." + k, { n: s[k] }));
+    }
+    if (res.tokens_saved) parts.push(t("sum.tokens_saved", { n: compact(res.tokens_saved) }));
+    if (res.tokens_used) parts.push(t("sum.tokens_used", { n: compact(res.tokens_used) }));
+    return parts.join(" · ") || t("sum.nothing");
+  }
+
+  async function sweep(w) {
+    if (state.busy.has(w.id)) return;
+    state.busy.add(w.id);
+    await refresh();
+    try {
+      const res = await api(`/api/watches/${encodeURIComponent(w.id)}/run`, { method: "POST", body: { force: true } });
+      state.lastSweep.set(w.id, res);
+      const kind = res.alerts ? "alert" : (res.summary && res.summary.error) ? "err" : "ok";
+      const firstErr = (res.results || []).find((r) => r.error);
+      toast(res.alerts ? t("toast.sweep_alerts", { n: res.alerts, name: w.name }) : t("toast.sweep_done", { name: w.name }),
+        describeSweep(res) + (firstErr ? ` — ${trunc(firstErr.error, 120)}` : ""), kind, 6500);
+    } catch (err) {
+      toast(t("toast.sweep_failed"), err.message, "err");
+    } finally {
+      state.busy.delete(w.id);
+      await refresh();
+    }
+  }
+
+  async function toggle(w) {
+    try {
+      const res = await api(`/api/watches/${encodeURIComponent(w.id)}/toggle`, { method: "POST", body: { enabled: !w.enabled } });
+      toast(res.watch.enabled ? t("toast.resumed") : t("toast.paused"), res.watch.name, "ok");
+    } catch (err) { toast(t("toast.toggle_failed"), err.message, "err"); }
+    await refresh();
+  }
+
+  async function remove(w) {
+    if (!window.confirm(t("watch.confirm_delete", { name: w.name }))) return;
+    try {
+      await api(`/api/watches/${encodeURIComponent(w.id)}`, { method: "DELETE" });
+      state.lastSweep.delete(w.id);
+      toast(t("toast.deleted"), w.name, "ok");
+    } catch (err) { toast(t("toast.delete_failed"), err.message, "err"); }
+    await refresh();
+  }
+
+  async function sweepAll() {
+    const data = await api("/api/watches").catch(() => ({ watches: [] }));
+    const active = (data.watches || []).filter((w) => w.enabled);
+    if (!active.length) { toast(t("toast.nothing_title"), t("toast.nothing_body"), "info"); return; }
+    const btn = $("#sweep-all"); btn.disabled = true;
+    try { for (const w of active) await sweep(w); } finally { btn.disabled = false; }
+  }
+
+  // ------------------------------------------------------------------ wiring
+  $("#composer").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const prompt = $("#c-prompt").value.trim();
+    if (!prompt) { $("#c-prompt").focus(); return; }
+    const url = $("#c-url").value.trim();
+    const body = {
+      prompt,
+      urls: url ? [url] : [],
+      interval: $("#c-interval").value || null,
+      offline: false,
+      run_baseline: $("#c-baseline").checked,
+    };
+    const btn = $("#c-submit");
+    const label = $("#c-submit-label");
+    btn.disabled = true;
+    // Swapping the key (not just the text) keeps the label correct if the language changes mid-request.
+    label.dataset.i18n = "composer.deploying";
+    label.textContent = t("composer.deploying");
+    try {
+      const res = await api("/api/watches", { method: "POST", body });
+      const w = res.watch;
+      if (res.baseline) state.lastSweep.set(w.id, { results: res.baseline, summary: {} });
+      const base = res.baseline ? t("toast.deployed_baseline", { list: res.baseline.map((o) => statusLabel(o.status)).join(", ") }) : "";
+      toast(t("toast.deployed", { name: w.name }),
+        t("toast.deployed_body", { urls: (w.urls || []).join(", "), interval: w.interval, baseline: base }), "ok", 6500);
+      $("#c-prompt").value = ""; $("#c-url").value = "";
+    } catch (err) {
+      toast(t("toast.deploy_failed"), err.message, "err", 7000);
+    } finally {
+      btn.disabled = false;
+      label.dataset.i18n = "composer.submit";
+      label.textContent = t("composer.submit");
+      await refresh();
+    }
+  });
+  for (const ex of document.querySelectorAll(".ex")) {
+    ex.addEventListener("click", () => { $("#c-prompt").value = ex.dataset.ex; $("#c-prompt").focus(); });
+  }
+  $("#pills").addEventListener("click", (ev) => {
+    const pill = ev.target.closest(".pill");
+    if (!pill) return;
+    state.filter = pill.dataset.u;
+    for (const p of document.querySelectorAll(".pill")) p.setAttribute("aria-pressed", String(p === pill));
+    refresh(false);
+  });
+  $("#lang-toggle").addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-lang]");
+    if (btn && btn.dataset.lang !== lang) setLang(btn.dataset.lang);
+  });
+  $("#refresh-btn").addEventListener("click", () => refresh(false));
+  $("#sweep-all").addEventListener("click", sweepAll);
+
+  const auto = $("#auto-refresh");
+  function schedule() {
+    clearInterval(state.timer);
+    state.timer = auto.checked ? setInterval(() => { if (!document.hidden) refresh(); }, 10000) : null;
+  }
+  try { auto.checked = localStorage.getItem("watchhound.autoRefresh") !== "0"; } catch { /* storage blocked */ }
+  auto.addEventListener("change", () => {
+    try { localStorage.setItem("watchhound.autoRefresh", auto.checked ? "1" : "0"); } catch { /* ignore */ }
+    schedule();
+    toast(auto.checked ? t("auto.on") : t("auto.off"), auto.checked ? t("auto.on_body") : "", "info", 2200);
+  });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && auto.checked) refresh(); });
+
+  setLang(lang, false);   // paint static chrome in the detected language before the first fetch
+  schedule();
+  refresh(false);
+})();
+</script>
+</body>
+</html>
