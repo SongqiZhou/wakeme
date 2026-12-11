@@ -775,15 +775,50 @@ def demo(
         raise typer.Exit(1)
 
 
+def _running_wakeme(url: str) -> bool:
+    """Is a WakeMe dashboard already answering at ``url``? (Never goes through a proxy.)"""
+    import urllib.request
+
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(f"{url}/api/health", timeout=1.0) as resp:
+            data = json.load(resp)
+        return isinstance(data, dict) and data.get("status") == "ok" and "version" in data
+    except (OSError, ValueError):
+        return False
+
+
+def _open_when_ready(url: str, timeout: float = 20.0) -> None:
+    """Open the default browser as soon as the server answers (runs in a daemon thread)."""
+    import time
+    import webbrowser
+
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if _running_wakeme(url):
+            webbrowser.open(url)
+            return
+        time.sleep(0.25)
+
+
 @app.command()
 @friendly_errors
 def ui(
     ctx: typer.Context,
     host: Annotated[str, typer.Option("--host", help="Bind address.")] = "127.0.0.1",
     port: Annotated[int, typer.Option("--port", "-p", help="Port.")] = 8765,
+    open_browser: Annotated[bool, typer.Option("--open", help="Open the dashboard in your browser.")] = False,
 ) -> None:
-    """Launch the Radar Command Center web UI."""
+    """Launch the Radar Command Center web UI (⚙ Settings inside: brain, CLI logins, channels)."""
     state = _state(ctx)
+    browse_host = {"0.0.0.0": "127.0.0.1", "::": "[::1]"}.get(host, f"[{host}]" if ":" in host else host)
+    browse_url = f"http://{browse_host}:{port}"
+    if open_browser and _running_wakeme(browse_url):
+        import webbrowser
+
+        console.print(f"🔔 WakeMe is already running → {browse_url}")
+        webbrowser.open(browse_url)
+        return
     try:
         import uvicorn
 
@@ -801,6 +836,10 @@ def ui(
         _fail("Web UI unavailable", "wakeme.web.app exposes neither create_app() nor app.")
     console.print(Text.assemble(("🔔 Radar Command Center → ", "bold"), (f"http://{host}:{port}", "underline cyan"),
                                 ("   (new here? click ▶ Try Live Demo)", "dim")))
+    if open_browser:
+        import threading
+
+        threading.Thread(target=_open_when_ready, args=(browse_url,), daemon=True).start()
     uvicorn.run(asgi, host=host, port=port, log_level="info")
 
 

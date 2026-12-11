@@ -61,6 +61,16 @@ cd wakeme
 pip install -e .
 ```
 
+### No terminal? Double-click instead
+
+Open the [`launchers/`](launchers) folder and double-click the file for your system. The first run installs WakeMe (Python 3.10+ required), then your browser opens the dashboard; **⚙ Settings** does the rest.
+
+| System | Double-click |
+| :--- | :--- |
+| macOS | `launchers/start_wakeme.command` (first time: right-click → Open) |
+| Windows | `launchers/start_wakeme.bat` |
+| Linux | `launchers/start_wakeme.sh` (allow it to run as a program) |
+
 ### 1. Say hello, then let the wizard set you up
 
 ```bash
@@ -139,6 +149,10 @@ wakeme import examples/watches.example.yaml
 - **▶ Try Live Demo** runs the offline 3-step demo *inside your dashboard*. KPIs, the Watch Fleet and the Live Intel Briefing feed light up immediately: baseline → noise blocked at L1 for 0 tokens → `$99 → $49` + `v2.0.0` flagged **HIGH**. Re-running replaces the previous demo; the demo watch is paused afterwards.
 - **Quick-start template chips** under *Deploy new watch* fill in the prompt and URL in the active language.
 - **🧠 Brain pill** shows the active brain (`Heuristic`, `Claude CLI`, `DeepSeek`, …). Click it to see every detected local CLI and API preset with a copyable switch command. It reports availability only, never secrets.
+- **⚙ Settings** configures everything without a terminal; changes are saved to `~/.wakeme/config.yaml` (mode `600`, previous version kept as `.bak`) and apply immediately, no restart:
+  - **💻 Local AI CLIs** — see which of the 8 CLIs are installed and logged in. Claude Code, Codex and Kimi log in right from the page (official sign-in link + device code); Gemini, Qwen Code, iFlow and CodeBuddy show step-by-step instructions.
+  - **🌐 LLM API Keys** — paste a key for any of the 10 presets, pick a model, **Test Brain**, **Save & Activate**.
+  - **🔔 Wake-Up Channels** — Feishu, DingTalk, Telegram, Slack, Discord, webhook, Markdown, each with **Send Test**. New watches use every channel you set up; existing watches keep theirs.
 - **EN | 中文** toggle (remembered per browser). All API data is rendered as text, never HTML.
 
 ---
@@ -232,6 +246,8 @@ Agents that prefer the shell can read [`SKILL.md`](SKILL.md) and call `wakeme te
 - **Secret redaction**: API keys, webhook tokens, and custom request headers are masked in config output and never exposed by the Web API.
 - **Private config**: `wakeme init` creates `~/.wakeme/config.yaml` with mode `600` from the very first byte.
 - **Localhost CSRF protection**: Write endpoints on the Web UI reject cross-origin browser requests (`403 Forbidden`).
+- **Local-only settings**: The Settings and CLI-login endpoints answer only this computer and refuse public host names (DNS-rebinding protection), because they decide which program WakeMe runs. Behind your own authenticated proxy, set `WAKEME_UI_TRUST_REMOTE=1`.
+- **Write-only secrets in the UI**: Saved keys, tokens and webhooks are only ever shown masked. Logins run a fixed list of official commands, and their output is token-redacted.
 - **Hard fetch guardrails**: Enforced request timeouts and a strict 2 MB streaming response size cap prevent runaway fetches.
 
 ---
@@ -242,7 +258,7 @@ Agents that prefer the shell can read [`SKILL.md`](SKILL.md) and call `wakeme te
 PYTHONPATH=src pytest -v
 ```
 
-All **305 unit & integration tests** run completely offline in ~6 seconds with a hard network kill-switch enabled.
+All **371 unit & integration tests** run completely offline in ~20 seconds with a hard network kill-switch enabled.
 
 ---
 

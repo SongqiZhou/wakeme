@@ -68,6 +68,15 @@ class WatchEngine:
         self._fetch_func = fetch_func
         self._stop_event: asyncio.Event | None = None
 
+    def reconfigured(self, config: AppConfig) -> "WatchEngine":
+        """A new engine using ``config`` with this one's storage, console and HTTP plumbing.
+
+        Used for hot-reload: sweeps already in flight finish on the old engine, undisturbed.
+        """
+        return WatchEngine(
+            config, self.storage, console=self.console, http_client=self.http_client, fetch_func=self._fetch_func,
+        )
+
     # ------------------------------------------------------------------ fetch
     @staticmethod
     def source_for(watch: WatchSpec, url: str) -> SourceType:

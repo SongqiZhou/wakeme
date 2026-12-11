@@ -17,6 +17,7 @@ import asyncio
 import json
 import os
 import re
+import shutil
 import tempfile
 from dataclasses import dataclass
 from typing import Any
@@ -288,6 +289,10 @@ class LLMClient:
         template = self.cli_command_for(provider)
         prompt = build_cli_prompt(system, user)
         argv, stdin_bytes = build_cli_argv(template, prompt)
+        if os.name == "nt" and stdin_bytes is not None:
+            # npm installs `claude.cmd` / `codex.cmd`, which CreateProcess only finds by full name. Never do
+            # this with the prompt in argv: cmd.exe would re-parse that untrusted text.
+            argv[0] = shutil.which(argv[0]) or argv[0]
         timeout = float(self.config.cli_timeout_seconds)
         env = {**os.environ, "NO_COLOR": "1", "TERM": "dumb"}
         # Run inside an empty scratch dir: the prompt carries untrusted web content, so an agentic CLI

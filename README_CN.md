@@ -61,6 +61,16 @@ cd wakeme
 pip install -e .
 ```
 
+### 不想用终端？双击即可
+
+打开 [`launchers/`](launchers) 文件夹，双击对应系统的文件。首次运行会自动安装 WakeMe（需要 Python 3.10+），随后浏览器自动打开控制台，其余的在 **⚙ 设置** 里点选完成。
+
+| 系统 | 双击 |
+| :--- | :--- |
+| macOS | `launchers/start_wakeme.command`（首次请右键 → 打开） |
+| Windows | `launchers/start_wakeme.bat` |
+| Linux | `launchers/start_wakeme.sh`（需允许作为程序执行） |
+
 ### 1. 先打个招呼，再让向导帮你配好
 
 ```bash
@@ -139,6 +149,10 @@ wakeme import examples/watches.example.yaml
 - **▶ 一键体验 Demo**：直接在你的控制台里跑完离线三步演示，KPI、监控舰队和实时情报流立刻亮起：采集基线 → L1 以 0 Token 拦截噪音 → `$99 → $49` 降价 + `v2.0.0` 被标记为 **HIGH**。重复点击只会替换上一次的演示数据，演示监控跑完后自动暂停。
 - **快速开始模板标签**：位于「部署新监控」下方，点一下就按当前界面语言填好描述和 URL。
 - **🧠 大脑状态胶囊**：显示当前大脑（`Heuristic` / `Claude CLI` / `DeepSeek`……），点开即可看到本机检测到的所有 CLI 与 API 预设，并附可一键复制的切换命令；只展示可用状态，绝不返回任何密钥。
+- **⚙ 设置中心**：全程无需终端。改动保存到 `~/.wakeme/config.yaml`（权限 `600`，旧版本保留为 `.bak`）并立即生效，无需重启：
+  - **💻 本地免 Key CLI**：一眼看清 8 个 CLI 是否已安装、已登录。Claude Code、Codex、Kimi 可直接在页面内登录（官方登录链接 + 设备码）；Gemini、Qwen Code、iFlow、CodeBuddy 提供分步指引。
+  - **🌐 大模型 API 配置**：10 家预设任选，粘贴 Key、选模型、**测试连通**、**保存并生效**。
+  - **🔔 叫醒渠道**：飞书、钉钉、Telegram、Slack、Discord、通用 Webhook、Markdown，均可一键**发送测试**。新建的监控会自动使用已配置的渠道，已有监控保持原样。
 - **EN | 中文** 一键切换（按浏览器记忆）；所有接口数据都以纯文本渲染，不拼接 HTML。
 
 ---
@@ -211,6 +225,8 @@ export DISCORD_WEBHOOK_URL="https://discord.com/api/webhooks/..."
 - **凭证自动脱敏**：API Key、Webhook 密钥与自定义请求头在配置输出与 Web API 中均自动遮蔽，绝不泄露。
 - **配置文件私有**：`wakeme init` 生成的 `~/.wakeme/config.yaml` 从写入第一个字节起就是 `600` 权限。
 - **本地跨源写拦截**：Web 控制台拒绝所有非本机同源的写入请求（返回 `403`），防止浏览外部网页时被恶意跨站操控本地任务。
+- **设置仅限本机**：设置与 CLI 登录接口决定了 WakeMe 会运行哪个程序，因此只响应本机访问，并拒绝公网域名（防 DNS 重绑定）。若部署在你自己的鉴权代理之后，可设置 `WAKEME_UI_TRUST_REMOTE=1`。
+- **密钥只写不读**：已保存的 Key、Token 与 Webhook 在界面中始终打码；登录只会执行固定的官方命令，其输出会自动抹除令牌。
 - **抓取安全护栏**：内置超时控制与 2 MB 流式响应体硬上限，避免异常大文件拖垮进程。
 
 ---
@@ -221,7 +237,7 @@ export DISCORD_WEBHOOK_URL="https://discord.com/api/webhooks/..."
 PYTHONPATH=src pytest -v
 ```
 
-全部 **305 项单元与集成测试**均在完全离线环境下 ~6 秒跑完（内置断网保护夹具，确保测试零外网依赖）。
+全部 **371 项单元与集成测试**均在完全离线环境下约 20 秒跑完（内置断网保护夹具，确保测试零外网依赖）。
 
 ---
 

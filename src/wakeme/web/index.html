@@ -311,6 +311,64 @@
   .cmd code { flex: 1; min-width: 0; font: 12px/1.5 var(--mono); color: #A5F3FC; background: #060A13; border: 1px solid var(--border); border-radius: 7px; padding: 5px 9px; overflow-x: auto; white-space: nowrap; }
   .cmd .btn { padding: 4px 10px; font-size: 11.5px; }
 
+  /* settings center (wide drawer with three tabs) */
+  [hidden] { display: none !important; }
+  .setup-banner {
+    display: flex; align-items: center; gap: 10px; margin: -6px 0 16px; padding: 7px 8px 7px 14px; border-radius: 11px;
+    border: 1px solid rgba(139,92,246,.4); background: rgba(139,92,246,.09); font-size: 13px;
+  }
+  .setup-banner button { border: 0; background: transparent; cursor: pointer; padding: 4px 8px; border-radius: 7px; }
+  .setup-banner .go { flex: 1; text-align: left; color: #DDD6FE; font-weight: 600; }
+  .setup-banner .go:hover { text-decoration: underline; }
+  .setup-banner .x { color: var(--dim); }
+  .setup-banner .x:hover { color: var(--text); }
+  dialog.drawer.settings { width: min(940px, 100vw); }
+  .settings .drawer-head { z-index: 2; }
+  .s-tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
+  .s-tabs button {
+    border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); cursor: pointer;
+    padding: 9px 12px; font-size: 13px; font-weight: 650;
+  }
+  .s-tabs button:hover { color: var(--text); }
+  .s-tabs button[aria-selected="true"] { color: #6EE7B7; border-bottom-color: var(--emerald); }
+  .s-panel { display: grid; gap: 12px; }
+  .s-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+  .s-card { border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); padding: 12px 13px; min-width: 0; }
+  .s-card.on { border-color: rgba(139,92,246,.6); }
+  .s-card.wide { grid-column: 1 / -1; }
+  .s-card h4 { margin: 0; font-size: 14px; font-weight: 650; }
+  .s-card .vendor { color: var(--dim); font-size: 12px; }
+  .s-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
+  button.tagx { border: 0; cursor: pointer; }
+  button.tagx:hover { color: var(--text); }
+  .tagx.warn { background: var(--amber-soft); color: #FCD34D; }
+  .s-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 11px; }
+  .s-note { margin: 7px 0 0; color: var(--dim); font-size: 12px; }
+  .s-result { margin-top: 9px; font-size: 12.5px; word-break: break-word; }
+  .s-result.ok { color: #6EE7B7; } .s-result.err { color: #FCA5A5; } .s-result.busy { color: var(--muted); }
+  .s-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; }
+  .s-preset {
+    text-align: left; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); cursor: pointer;
+    padding: 9px 11px; display: grid; gap: 6px; justify-items: start; align-content: space-between;
+  }
+  .s-preset:hover { border-color: rgba(6,182,212,.55); }
+  .s-preset[aria-pressed="true"] { border-color: var(--emerald); box-shadow: inset 0 0 0 1px rgba(16,185,129,.5); }
+  .s-preset b { font-size: 13px; font-weight: 650; }
+  .s-form { display: grid; gap: 10px; margin-top: 9px; }
+  .s-form .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .s-form .check { font-size: 12.5px; }
+  .s-login { margin-top: 11px; padding: 12px; border-radius: 10px; border: 1px solid rgba(6,182,212,.35); background: rgba(6,182,212,.06); display: grid; gap: 10px; }
+  .s-login ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 13px; }
+  .s-login .state { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+  .s-login .state .spinner { flex: none; color: var(--cyan); }
+  .s-login .step { color: var(--muted); font-size: 12.5px; }
+  .s-login .url { font: 11.5px/1.5 var(--mono); word-break: break-all; }
+  .s-code { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .s-code code { font: 700 26px/1.2 var(--mono); letter-spacing: .12em; color: #ECFDF5; background: #060A13; border: 1px solid var(--border-strong); border-radius: 9px; padding: 8px 14px; user-select: all; }
+  .s-log { margin: 6px 0 0; max-height: 160px; overflow: auto; background: #060A13; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font: 11.5px/1.5 var(--mono); color: var(--muted); white-space: pre-wrap; word-break: break-word; }
+  .s-sticky { position: sticky; bottom: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 0; background: var(--surface); border-top: 1px solid var(--border); }
+  @media (max-width: 720px) { .s-grid, .s-form .two { grid-template-columns: 1fr; } }
+
   /* toasts */
   .toasts { position: fixed; right: 18px; bottom: 18px; display: grid; gap: 10px; z-index: 50; max-width: min(420px, calc(100vw - 36px)); }
   .toast {
@@ -383,6 +441,7 @@
       <button class="chip brain" id="brain-pill" type="button" aria-haspopup="dialog" aria-controls="brain-dialog" title="Active brain — click for options" data-i18n-title="brain.title">
         <span class="glyph" aria-hidden="true">🧠</span><span data-i18n="brain.label">Brain</span> <b id="brain-name">—</b><span class="caret" aria-hidden="true">▾</span>
       </button>
+      <button class="btn" id="settings-btn" type="button" aria-haspopup="dialog" aria-controls="settings-dialog" title="Choose a brain, log in to AI CLIs and set up wake-up channels" data-i18n-title="settings.button_title" data-i18n="settings.button">⚙ Settings</button>
       <label class="switch" title="Refresh every 10 seconds" data-i18n-title="auto.title">
         <input type="checkbox" id="auto-refresh" checked>
         <span class="track" aria-hidden="true"></span>
@@ -399,6 +458,11 @@
       </div>
     </div>
   </header>
+
+  <div class="setup-banner" id="setup-banner" hidden>
+    <button class="go" type="button" id="setup-go" data-i18n="settings.banner">🧠 Configure an AI Brain or Zero-Key CLI in 30s →</button>
+    <button class="x" type="button" id="setup-dismiss" aria-label="Dismiss" title="Dismiss" data-i18n-aria="settings.banner_dismiss" data-i18n-title="settings.banner_dismiss">✕</button>
+  </div>
 
   <section class="kpis" aria-label="Funnel telemetry" data-i18n-aria="kpi.section">
     <div class="kpi" style="--accent: var(--emerald)">
@@ -533,6 +597,21 @@
   </div>
   <div class="drawer-body" id="brain-body"></div>
 </dialog>
+<dialog class="drawer settings" id="settings-dialog" aria-labelledby="settings-dialog-title">
+  <div class="drawer-head">
+    <h2 id="settings-dialog-title" data-i18n="settings.title">⚙ Settings Center</h2>
+    <button class="btn ghost" type="button" id="settings-close" data-i18n="brain.close">Close</button>
+  </div>
+  <div class="drawer-body">
+    <div id="settings-active"></div>
+    <div class="s-tabs" id="settings-tabs" role="tablist" aria-label="Settings sections" data-i18n-aria="settings.tabs">
+      <button type="button" role="tab" id="tab-cli" data-tab="cli" aria-controls="settings-panel" aria-selected="true" data-i18n="settings.tab_cli">💻 Local AI CLIs (Zero API Key)</button>
+      <button type="button" role="tab" id="tab-api" data-tab="api" aria-controls="settings-panel" aria-selected="false" data-i18n="settings.tab_api">🌐 LLM API Keys</button>
+      <button type="button" role="tab" id="tab-channels" data-tab="channels" aria-controls="settings-panel" aria-selected="false" data-i18n="settings.tab_channels">🔔 Wake-Up Channels</button>
+    </div>
+    <div class="s-panel" id="settings-panel" role="tabpanel" aria-labelledby="tab-cli"></div>
+  </div>
+</dialog>
 <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
 
 <!-- UI translation dictionary. Inert data (never executed); every value is inserted via textContent / setAttribute. -->
@@ -571,7 +650,104 @@
     "brain.copy": "Copy",
     "brain.copied": "Copied to clipboard",
     "brain.copy_manual": "Selected — press Ctrl+C to copy",
-    "brain.restart": "To switch: run a command above in your terminal, or export the variable and restart `wakeme ui`. `wakeme init` walks you through it.",
+    "brain.restart": "Easiest: ⚙ Settings, no terminal needed. Or run a command above, or export the variable and restart `wakeme ui`.",
+    "settings.button": "⚙ Settings",
+    "settings.button_title": "Choose a brain, log in to AI CLIs and set up wake-up channels",
+    "settings.banner": "🧠 Configure an AI Brain or Zero-Key CLI in 30s →",
+    "settings.banner_dismiss": "Dismiss",
+    "settings.title": "⚙ Settings Center",
+    "settings.tabs": "Settings sections",
+    "settings.tab_cli": "💻 Local AI CLIs (Zero API Key)",
+    "settings.tab_api": "🌐 LLM API Keys",
+    "settings.tab_channels": "🔔 Wake-Up Channels",
+    "settings.loading": "Loading settings…",
+    "settings.load_failed": "Could not load settings",
+    "settings.saved": "Saved and active — no restart needed",
+    "settings.save_failed": "Could not save",
+    "settings.saved_to": "Saved in {path} — readable only by you",
+    "settings.env_note": "These environment variables override saved settings after a restart: {names}",
+    "settings.use_offline": "Use offline heuristic",
+    "settings.use": "Use This Brain",
+    "settings.in_use": "In use",
+    "settings.test": "Test",
+    "settings.testing": "Testing… this can take up to 45 seconds",
+    "settings.test_ok": "✔ {name} answered in {ms} ms",
+    "settings.test_fail": "✖ Test failed: {detail}",
+    "settings.cli_hint": "Reuse a subscription you already have. Log in once, then pick it as WakeMe's brain.",
+    "settings.recheck": "Check status",
+    "settings.checking": "Checking…",
+    "settings.installed": "Installed",
+    "settings.not_installed": "Not installed",
+    "settings.install_hint": "Install it once, then click “Check status”:",
+    "settings.login": "Log In",
+    "settings.login_again": "Log in again",
+    "settings.custom_hint": "Any program that answers on standard output. {token} is replaced by the question; without it, the question is sent to standard input.",
+    "settings.custom_label": "Command template",
+    "settings.custom_set": "A command is saved — leave blank to keep it",
+    "settings.custom_save": "Save & Use",
+    "settings.api_hint": "Pick a provider, paste your key, done. Keys are saved on this computer and sent only to that provider.",
+    "settings.key_label": "API key",
+    "settings.key_placeholder": "Paste your API key",
+    "settings.key_keep": "{masked} — leave blank to keep",
+    "settings.key_clear": "Remove the saved key",
+    "settings.key_get": "Get a key ↗",
+    "settings.no_key": "No API key needed. Make sure Ollama is running on this computer.",
+    "settings.ollama_get": "Download Ollama ↗",
+    "settings.model_label": "Model (optional)",
+    "settings.model_placeholder": "Default: {model}",
+    "settings.advanced": "Advanced: custom server URL",
+    "settings.base_label": "Base URL (proxy, region or self-hosted)",
+    "settings.base_current": "Current server: {host}",
+    "settings.base_reset": "Go back to the default URL",
+    "settings.save_activate": "Save & Activate",
+    "settings.test_brain": "Test Brain",
+    "settings.chan_hint": "Where should WakeMe wake you up? New watches use every channel you set up here.",
+    "settings.chan_save": "Save Channels",
+    "settings.chan_save_hint": "Blank fields keep their saved value.",
+    "settings.chan_test": "Send Test",
+    "settings.chan_testing": "Sending…",
+    "settings.chan_test_hint": "Saves this channel first, then sends a test",
+    "settings.chan_ok": "✔ Test sent — check your messages",
+    "settings.chan_ok_file": "✔ Test entry written ({detail})",
+    "settings.chan_on": "Configured",
+    "settings.chan_off": "Not set up",
+    "settings.chan_remove": "Remove this channel",
+    "settings.nothing": "Nothing to save yet",
+    "settings.saved_value": "Saved — leave blank to keep",
+    "auth.logged_in": "Logged in ✔",
+    "auth.logged_out": "Not logged in",
+    "auth.unknown": "Check status",
+    "chan.feishu": "Feishu / Lark",
+    "chan.dingtalk": "DingTalk",
+    "chan.telegram": "Telegram bot",
+    "chan.slack": "Slack workspace",
+    "chan.discord": "Discord server",
+    "chan.webhook": "Generic webhook",
+    "chan.markdown": "Daily Markdown files",
+    "field.url": "Webhook URL",
+    "field.secret": "Signing secret (optional)",
+    "field.token": "Bot token",
+    "field.chat": "Chat ID",
+    "field.dir": "Folder",
+    "login.running": "Waiting for you to finish signing in…",
+    "login.succeeded": "Login complete",
+    "login.failed": "Login did not complete",
+    "login.cancelled": "Login cancelled",
+    "login.timeout": "Login timed out — please try again",
+    "login.guided": "This CLI signs in from its own screen. It takes about a minute:",
+    "signin.starting": "Asking the CLI for a sign-in link…",
+    "signin.open": "Open the official sign-in page ↗",
+    "signin.code": "Enter this code on that page:",
+    "signin.paste": "If the page shows you a code, paste it here:",
+    "signin.paste_send": "Submit code",
+    "signin.paste_sent": "Code sent — finishing login…",
+    "signin.paste_failed": "Could not submit the code",
+    "signin.cancel": "Cancel login",
+    "signin.log": "Show CLI output",
+    "signin.hide": "Hide",
+    "signin.start_failed": "Could not start the login",
+    "signin.next": "Now click “Use This Brain”.",
+    "signin.prefer_key": "Use an API key instead",
     "demo.button": "▶ Try Live Demo",
     "demo.title": "Instant offline demo: baseline → noise blocked at L1 → real price cut flagged as HIGH",
     "demo.running": "Running demo…",
@@ -762,7 +938,104 @@
     "brain.copy": "复制",
     "brain.copied": "已复制到剪贴板",
     "brain.copy_manual": "已选中 · 请按 Ctrl+C 复制",
-    "brain.restart": "切换方法：在终端运行上面的命令，或导出环境变量后重启 `wakeme ui`。也可以运行 `wakeme init` 按向导完成。",
+    "brain.restart": "最简单的方式：点击「⚙ 设置」，无需终端。也可以运行上面的命令，或导出环境变量后重启 `wakeme ui`。",
+    "settings.button": "⚙ 设置",
+    "settings.button_title": "选择大脑、登录 AI CLI、配置叫醒渠道",
+    "settings.banner": "🧠 30 秒配置 AI 大脑或免 Key CLI →",
+    "settings.banner_dismiss": "不再提示",
+    "settings.title": "⚙ 设置中心",
+    "settings.tabs": "设置分区",
+    "settings.tab_cli": "💻 本地免 Key CLI",
+    "settings.tab_api": "🌐 大模型 API 配置",
+    "settings.tab_channels": "🔔 叫醒渠道",
+    "settings.loading": "正在加载设置…",
+    "settings.load_failed": "设置加载失败",
+    "settings.saved": "已保存并立即生效，无需重启",
+    "settings.save_failed": "保存失败",
+    "settings.saved_to": "保存于 {path}，仅你本人可读",
+    "settings.env_note": "以下环境变量会在重启后覆盖已保存的设置：{names}",
+    "settings.use_offline": "改用离线启发式",
+    "settings.use": "设为大脑",
+    "settings.in_use": "使用中",
+    "settings.test": "测试",
+    "settings.testing": "测试中……最长约 45 秒",
+    "settings.test_ok": "✔ {name} 已响应，耗时 {ms} 毫秒",
+    "settings.test_fail": "✖ 测试失败：{detail}",
+    "settings.cli_hint": "直接复用你已有的订阅：登录一次，然后设为 WakeMe 的大脑。",
+    "settings.recheck": "检查状态",
+    "settings.checking": "检查中…",
+    "settings.installed": "已安装",
+    "settings.not_installed": "尚未安装",
+    "settings.install_hint": "先安装一次，然后点击「检查状态」：",
+    "settings.login": "去登录",
+    "settings.login_again": "重新登录",
+    "settings.custom_hint": "任何能把回答输出到标准输出的程序均可。{token} 会被替换为问题；若不包含它，问题将通过标准输入传入。",
+    "settings.custom_label": "命令模板",
+    "settings.custom_set": "已保存命令，留空则保持不变",
+    "settings.custom_save": "保存并使用",
+    "settings.api_hint": "选择服务商，粘贴 Key 即可。Key 仅保存在本机，且只会发送给该服务商。",
+    "settings.key_label": "API Key 密钥",
+    "settings.key_placeholder": "在此粘贴 API Key",
+    "settings.key_keep": "{masked}（留空则保持不变）",
+    "settings.key_clear": "清除已保存的 Key",
+    "settings.key_get": "获取 Key ↗",
+    "settings.no_key": "无需 API Key。请确认本机已启动 Ollama。",
+    "settings.ollama_get": "下载 Ollama ↗",
+    "settings.model_label": "模型（可选）",
+    "settings.model_placeholder": "默认：{model}",
+    "settings.advanced": "高级：自定义服务地址",
+    "settings.base_label": "Base URL（代理、区域站点或自建服务）",
+    "settings.base_current": "当前服务地址：{host}",
+    "settings.base_reset": "恢复默认地址",
+    "settings.save_activate": "保存并生效",
+    "settings.test_brain": "测试连通",
+    "settings.chan_hint": "WakeMe 该在哪里叫醒你？新建的监控会自动使用这里配置好的所有渠道。",
+    "settings.chan_save": "保存渠道",
+    "settings.chan_save_hint": "留空的字段会保留已保存的值。",
+    "settings.chan_test": "发送测试",
+    "settings.chan_testing": "发送中…",
+    "settings.chan_test_hint": "先保存该渠道，再发送测试消息",
+    "settings.chan_ok": "✔ 测试已发送，请查看消息",
+    "settings.chan_ok_file": "✔ 已写入测试条目（{detail}）",
+    "settings.chan_on": "已配置",
+    "settings.chan_off": "未配置",
+    "settings.chan_remove": "移除该渠道",
+    "settings.nothing": "没有需要保存的内容",
+    "settings.saved_value": "已保存，留空则保持不变",
+    "auth.logged_in": "已登录 ✔",
+    "auth.logged_out": "未登录",
+    "auth.unknown": "检查状态",
+    "chan.feishu": "飞书",
+    "chan.dingtalk": "钉钉",
+    "chan.telegram": "Telegram 机器人",
+    "chan.slack": "Slack 工作区",
+    "chan.discord": "Discord 服务器",
+    "chan.webhook": "通用 Webhook",
+    "chan.markdown": "每日 Markdown 文件",
+    "field.url": "Webhook 地址",
+    "field.secret": "加签密钥（可选）",
+    "field.token": "机器人 Token",
+    "field.chat": "会话 ID（Chat ID）",
+    "field.dir": "保存目录",
+    "login.running": "正在等待你完成登录…",
+    "login.succeeded": "登录成功",
+    "login.failed": "登录未完成",
+    "login.cancelled": "登录已取消",
+    "login.timeout": "登录超时，请重试",
+    "login.guided": "该 CLI 需在其自身界面中登录，大约一分钟：",
+    "signin.starting": "正在向 CLI 获取登录链接…",
+    "signin.open": "打开官方登录页面 ↗",
+    "signin.code": "在该页面输入以下代码：",
+    "signin.paste": "如果页面显示了一段代码，请粘贴到这里：",
+    "signin.paste_send": "提交代码",
+    "signin.paste_sent": "代码已提交，正在完成登录…",
+    "signin.paste_failed": "代码提交失败",
+    "signin.cancel": "取消登录",
+    "signin.log": "查看 CLI 输出",
+    "signin.hide": "收起",
+    "signin.start_failed": "无法启动登录",
+    "signin.next": "现在点击「设为大脑」即可。",
+    "signin.prefer_key": "改用 API Key",
     "demo.button": "▶ 一键体验 Demo",
     "demo.title": "即时离线演示：采集基线 → L1 拦截噪音 → 真实降价被标记为「高」级告警",
     "demo.running": "Demo 运行中…",
@@ -1020,7 +1293,11 @@
   function toast(title, body, kind = "info", ms = 4800) {
     const el = h("div", { class: "toast " + kind },
       h("div", {}, h("div", { class: "t-title", text: title }), body ? h("div", { class: "t-body", text: body }) : null));
-    $("#toasts").append(el);
+    // A modal <dialog> covers everything outside it, so show toasts inside the open one.
+    const box = $("#toasts");
+    const host = document.querySelector("dialog[open]") || document.body;
+    if (box.parentNode !== host) host.append(box);
+    box.append(el);
     setTimeout(() => { el.classList.add("out"); setTimeout(() => el.remove(), 300); }, ms);
   }
 
@@ -1236,6 +1513,7 @@
     renderConn();
     renderUpdated();
     renderBrainPill();
+    renderBanner();
     renderTemplates();
     renderTplHint();
     renderDemoButtons();
@@ -1378,11 +1656,13 @@
     body.replaceChildren(active,
       h("h3", { text: t("brain.cli_title") }), h("p", { class: "muted", text: t("brain.cli_hint") }), ...cliRows,
       h("h3", { text: t("brain.api_title") }), h("p", { class: "muted", text: t("brain.api_hint") }), ...apiRows,
-      h("p", { class: "muted", text: t("brain.restart") }));
+      h("p", { class: "muted", text: t("brain.restart") }),
+      h("div", {}, h("button", { class: "btn primary", type: "button", onclick: () => openSettings("cli") }, t("settings.button"))));
   }
   async function loadProviders() {
     try { state.providers = await api("/api/providers"); } catch { /* keep the last answer */ }
     renderBrainPill();
+    renderBanner();
     if ($("#brain-dialog").open) renderBrainDrawer();
   }
   function openDrawer() {
@@ -1394,6 +1674,416 @@
   function closeDrawer() {
     const dlg = $("#brain-dialog");
     if (typeof dlg.close === "function") dlg.close(); else dlg.removeAttribute("open");
+  }
+
+  // ------------------------------------------------------------------ settings center
+  // GET /api/settings returns masked values only. Text typed here lives in `S.drafts` (memory, never
+  // storage) so a re-render cannot eat it, and is dropped once saved or when the dialog closes.
+  const S = {
+    data: null, error: "", tab: "cli", preset: null, checking: false,
+    drafts: {},            // input id -> typed text / checkbox state
+    busy: new Set(),       // keys of actions in flight
+    results: new Map(),    // key -> { kind: "ok" | "err" | "busy", text }
+    logins: {},            // provider -> last login payload
+  };
+  const TABS = ["cli", "api", "channels"];
+  const CLI_TO_PRESET = { "claude-cli": "anthropic", "codex-cli": "openai", "qwen-cli": "qwen", "kimi-cli": "kimi" };
+  const CHANNELS = [
+    { name: "feishu", fields: [["feishu_webhook_url", "url", "https://open.feishu.cn/open-apis/bot/v2/hook/…"], ["feishu_secret", "secret"]] },
+    { name: "dingtalk", fields: [["dingtalk_webhook_url", "url", "https://oapi.dingtalk.com/robot/send?access_token=…"], ["dingtalk_secret", "secret", "SEC…"]] },
+    { name: "telegram", fields: [["telegram_bot_token", "token", "123456:ABC…"], ["telegram_chat_id", "chat", "987654321"]] },
+    { name: "slack", fields: [["slack_webhook_url", "url", "https://hooks.slack.com/services/…"]] },
+    { name: "discord", fields: [["discord_webhook_url", "url", "https://discord.com/api/webhooks/…"]] },
+    { name: "webhook", fields: [["generic_webhook_url", "url", "https://example.com/hook"]] },
+    { name: "markdown", fields: [["markdown_dir", "dir"]] },
+  ];
+  const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const draft = (id) => (typeof S.drafts[id] === "string" ? S.drafts[id].trim() : "");
+  const dropDrafts = (...ids) => { for (const id of ids) delete S.drafts[id]; };
+
+  function sInput(id, label, { type = "text", placeholder = "", initial = "" } = {}) {
+    const input = h("input", { id, type, placeholder, maxlength: 4096, spellcheck: "false",
+      autocomplete: type === "password" ? "new-password" : "off", oninput: (ev) => { S.drafts[id] = ev.target.value; } });
+    input.value = id in S.drafts ? S.drafts[id] : initial;
+    return h("div", { class: "field" }, h("label", { for: id, text: label }), input);
+  }
+  function sCheck(id, label) {
+    const input = h("input", { id, type: "checkbox", onchange: (ev) => { S.drafts[id] = ev.target.checked; } });
+    input.checked = S.drafts[id] === true;
+    return h("label", { class: "check" }, input, label);
+  }
+  function sBtn(id, label, onclick, cls = "", disabled = false) {
+    return h("button", { id, class: ("btn " + cls).trim(), type: "button", disabled: disabled || S.busy.has(id), onclick }, label);
+  }
+  function sResult(key) {
+    const r = S.results.get(key);
+    return r ? h("div", { class: "s-result " + r.kind, role: "status", text: r.text }) : null;
+  }
+  function extLink(url, label, cls) {
+    const href = safeHref(url);
+    return href ? h("a", { href, target: "_blank", rel: "noopener noreferrer", class: cls, text: label }) : null;
+  }
+
+  function renderSettings() {
+    if (!$("#settings-dialog").open) return;
+    const focused = document.activeElement && document.activeElement.id;
+    const opened = [...document.querySelectorAll("#settings-panel details[open]")].map((d) => d.id);
+    for (const tab of TABS) {
+      const btn = $("#tab-" + tab);
+      btn.setAttribute("aria-selected", String(S.tab === tab));
+      btn.tabIndex = S.tab === tab ? 0 : -1;
+    }
+    const panel = $("#settings-panel");
+    panel.setAttribute("aria-labelledby", "tab-" + S.tab);
+    if (!S.data) {
+      $("#settings-active").replaceChildren();
+      panel.replaceChildren(h("p", { class: "muted", text: S.error ? t("settings.load_failed") + " — " + S.error : t("settings.loading") }));
+      return;
+    }
+    renderSettingsActive();
+    panel.replaceChildren(...(S.tab === "cli" ? cliTab() : S.tab === "api" ? apiTab() : channelsTab()));
+    for (const id of opened) { const el = document.getElementById(id); if (el) el.open = true; }
+    const again = focused && document.getElementById(focused);
+    if (again && again !== document.activeElement) again.focus({ preventScroll: true });
+  }
+
+  function renderSettingsActive() {
+    const a = S.data.active;
+    $("#settings-active").replaceChildren(h("div", { class: "brain-active" + (a.warning ? " warn" : "") },
+      h("div", { class: "ba-label", text: t("brain.active") }),
+      h("div", { class: "ba-name", text: a.mode === "heuristic" ? t("brain.heuristic") : a.display }),
+      h("div", { class: "ba-mode", text: modeLine(a) }),
+      a.warning ? h("div", { class: "ba-warn", text: "⚠ " + a.warning }) : null,
+      h("p", { class: "s-note", text: t("settings.saved_to", { path: a.config_path }) }),
+      S.data.env_overrides.length ? h("p", { class: "s-note", text: t("settings.env_note", { names: S.data.env_overrides.join(", ") }) }) : null,
+      a.mode === "heuristic" ? null
+        : h("div", { class: "s-actions" }, sBtn("use-none", t("settings.use_offline"), () => useBrain("none"), "ghost"))));
+  }
+
+  // ---- tab 1: local CLIs
+  function authBadge(c) {
+    if (c.auth_status === "logged_in") return h("span", { class: "tagx ok", text: t("auth.logged_in") });
+    if (c.auth_status === "logged_out") return h("span", { class: "tagx warn", text: t("auth.logged_out") });
+    return h("button", { id: "auth-" + c.name, class: "tagx off", type: "button", onclick: () => loadSettings(true), text: t("auth.unknown") });
+  }
+  function cliTab() {
+    return [
+      h("div", { class: "s-actions", style: "margin:0;align-items:center" },
+        h("p", { class: "muted", style: "flex:1;min-width:220px", text: t("settings.cli_hint") }),
+        sBtn("recheck", S.checking ? t("settings.checking") : t("settings.recheck"), () => loadSettings(true), "ghost", S.checking)),
+      h("div", { class: "s-grid" }, S.data.cli_backends.map((c) => (c.login_mode === "custom" ? customCard(c) : cliCard(c)))),
+    ];
+  }
+  function cliCard(c) {
+    const login = S.logins[c.name];
+    const key = "brain:" + c.name;
+    return h("article", { class: "s-card" + (c.active ? " on" : "") + (login ? " wide" : "") },
+      h("h4", { text: c.label }), h("div", { class: "vendor", text: c.vendor }),
+      h("div", { class: "s-badges" },
+        c.active ? h("span", { class: "tagx on", text: t("brain.active_tag") }) : null,
+        h("span", { class: "tagx " + (c.installed ? "ok" : "off"), text: c.installed ? t("settings.installed") : t("settings.not_installed") }),
+        c.installed ? authBadge(c) : null),
+      c.installed ? null : [h("p", { class: "s-note", text: t("settings.install_hint") }), cmdRow(c.install_cmd)],
+      h("div", { class: "s-actions" },
+        sBtn("login-" + c.name, c.auth_status === "logged_in" ? t("settings.login_again") : t("settings.login"), () => startLogin(c.name),
+          c.installed && c.auth_status !== "logged_in" ? "cyan" : "ghost",
+          (!c.installed && c.login_mode === "web_oauth") || !!(login && login.status === "running")),
+        sBtn("use-" + c.name, c.active ? t("settings.in_use") : t("settings.use"), () => useBrain(c.name), "primary", c.active || !c.installed),
+        sBtn("test-" + c.name, t("settings.test"), () => testBrain(c.name, {}, "test-" + c.name), "", !c.installed)),
+      sResult(key), login ? loginPanel(c, login) : null);
+  }
+  function customCard(c) {
+    const saved = S.data.active.cli_command_configured;
+    return h("article", { class: "s-card wide" + (c.active ? " on" : "") },
+      h("h4", { text: "Custom CLI 自定义" }),
+      h("div", { class: "s-badges" }, c.active ? h("span", { class: "tagx on", text: t("brain.active_tag") }) : null,
+        saved ? h("span", { class: "tagx " + (c.installed ? "ok" : "warn"), text: c.installed ? t("settings.installed") : t("settings.not_installed") }) : null),
+      h("p", { class: "s-note", text: t("settings.custom_hint", { token: "{prompt}" }) }),
+      h("form", { class: "s-form", onsubmit: (ev) => { ev.preventDefault(); saveCustom(); } },
+        sInput("custom-cmd", t("settings.custom_label"), { placeholder: saved ? t("settings.custom_set") : "my-cli -p {prompt}" }),
+        h("div", { class: "s-actions", style: "margin:0" },
+          sBtn("save-custom", t("settings.custom_save"), saveCustom, "primary"),
+          sBtn("test-custom-cli", t("settings.test"), () => testBrain("custom-cli", {}, "test-custom-cli"), "", !saved))),
+      sResult("brain:custom-cli"));
+  }
+  function loginPanel(c, s) {
+    const running = s.status === "running";
+    const hide = sBtn("hide-" + c.name, t("signin.hide"), () => { delete S.logins[c.name]; renderSettings(); }, "ghost");
+    const preset = CLI_TO_PRESET[c.name];
+    const toKeys = sBtn("keys-" + c.name, t("signin.prefer_key"), () => { if (preset) S.preset = preset; setTab("api"); }, "ghost");
+    if (s.status === "guided") {
+      return h("div", { class: "s-login" }, h("div", { class: "state", text: t("login.guided") }),
+        h("ol", {}, ((lang === "zh" ? c.tui_steps_zh : c.tui_steps_en) || []).map((step) => h("li", { text: step }))),
+        cmdRow(c.copy_command),
+        h("div", { class: "s-actions", style: "margin:0" }, sBtn("recheck-" + c.name, t("settings.recheck"), () => loadSettings(true), "cyan", S.checking), toKeys, hide));
+    }
+    const url = running && String(s.auth_url || "").startsWith("https://") ? s.auth_url : null;
+    const code = s.device_code ? h("code", { text: s.device_code }) : null;
+    return h("div", { class: "s-login" },
+      h("div", { class: "state", role: "status" }, running ? h("span", { class: "spinner" }) : null,
+        h("span", { text: running && !url ? t("signin.starting") : t("login." + s.status) })),
+      url ? h("div", {}, extLink(url, t("signin.open"), "btn primary"), h("div", { class: "s-note url" }, extLink(url, url, ""))) : null,
+      running && code ? h("div", {}, h("div", { class: "step", text: t("signin.code") }),
+        h("div", { class: "s-code" }, code, h("button", { id: "copy-" + c.name, class: "btn", type: "button", onclick: () => copyText(s.device_code, code) }, t("brain.copy")))) : null,
+      s.needs_code ? h("form", { class: "s-form", style: "margin:0", onsubmit: (ev) => { ev.preventDefault(); submitCode(c.name); } },
+        sInput("code-" + c.name, t("signin.paste")),
+        h("div", {}, sBtn("send-" + c.name, t("signin.paste_send"), () => submitCode(c.name), "cyan"))) : null,
+      s.status === "succeeded" && !c.active ? h("div", { class: "step", text: t("signin.next") }) : null,
+      s.output_lines.length ? h("details", { class: "more", id: "log-" + c.name, style: "margin:0" }, h("summary", { text: t("signin.log") }),
+        h("div", { class: "s-log", text: s.output_lines.join("\n") })) : null,
+      h("div", { class: "s-actions", style: "margin:0" },
+        running ? sBtn("cancel-" + c.name, t("signin.cancel"), () => cancelLogin(c.name), "danger") : hide));
+  }
+
+  async function startLogin(provider) {
+    await busy("login-" + provider, async () => {
+      try {
+        const s = await api(`/api/cli/${encodeURIComponent(provider)}/login`, { method: "POST", body: {} });
+        S.logins[provider] = s;
+        if (s.status === "running") pollLogin(provider, s.session_id);
+      } catch (err) { toast(t("signin.start_failed"), err.message, "err", 7000); }
+    });
+  }
+  async function pollLogin(provider, id) {
+    const shape = (s) => JSON.stringify({ ...s, expires_in: null });
+    let misses = 0;
+    for (;;) {
+      await sleep(1200);
+      const before = S.logins[provider];
+      if (!before || before.session_id !== id || before.status !== "running") return;
+      let s;
+      try { s = await api(`/api/cli/login/${encodeURIComponent(id)}`); misses = 0; } catch (err) {
+        if (++misses < 4) continue;
+        s = { ...before, status: "failed", needs_code: false };
+      }
+      if (S.logins[provider] !== before) continue;   // cancelled or replaced while we were asking
+      S.logins[provider] = s;
+      // Only repaint on a real change, so a half-selected code or an open log is left alone.
+      if (shape(s) !== shape(before)) renderSettings();
+      if (s.status === "running") continue;
+      dropDrafts("code-" + provider);
+      toast(t("login." + s.status), s.status === "succeeded" ? t("signin.next") : "", s.status === "succeeded" ? "ok" : "err", 6000);
+      await loadSettings();
+      return;
+    }
+  }
+  async function submitCode(provider) {
+    const id = "code-" + provider;
+    const s = S.logins[provider];
+    if (!s || !draft(id)) return;
+    await busy("send-" + provider, async () => {
+      try {
+        await api(`/api/cli/login/${encodeURIComponent(s.session_id)}/code`, { method: "POST", body: { code: draft(id) } });
+        dropDrafts(id);
+        toast(t("signin.paste_sent"), "", "info", 3000);
+      } catch (err) { toast(t("signin.paste_failed"), err.message, "err"); }
+    });
+  }
+  async function cancelLogin(provider) {
+    const s = S.logins[provider];
+    if (!s) return;
+    await busy("cancel-" + provider, async () => {
+      try { S.logins[provider] = await api(`/api/cli/login/${encodeURIComponent(s.session_id)}/cancel`, { method: "POST", body: {} }); }
+      catch { delete S.logins[provider]; }
+      dropDrafts("code-" + provider);
+    });
+  }
+
+  // ---- tab 2: API keys
+  function apiTab() {
+    const presets = S.data.llm_presets;
+    const sel = presets.find((p) => p.name === S.preset) || presets.find((p) => p.active) || presets.find((p) => p.name === "deepseek") || presets[0];
+    S.preset = sel.name;
+    return [
+      h("p", { class: "muted", text: t("settings.api_hint") }),
+      h("div", { class: "s-presets" }, presets.map((p) => h("button", {
+        id: "preset-" + p.name, type: "button", class: "s-preset", "aria-pressed": String(p.name === sel.name),
+        onclick: () => { S.preset = p.name; renderSettings(); },
+      }, h("b", { text: p.label }), h("span", {
+        class: "tagx " + (p.active ? "on" : p.requires_key && p.configured ? "ok" : "off"),
+        text: p.active ? t("brain.active_tag") : !p.requires_key ? t("brain.no_key_needed") : p.configured ? t("brain.ready") : t("brain.no_key"),
+      })))),
+      presetForm(sel),
+    ];
+  }
+  function presetForm(p) {
+    const id = (name) => `api-${p.name}-${name}`;
+    const a = S.data.active;
+    const customModel = p.active && a.model !== p.default_model ? a.model || "" : "";
+    return h("form", { class: "s-card", onsubmit: (ev) => { ev.preventDefault(); savePreset(p); } },
+      h("h4", { text: p.label }),
+      h("div", { class: "s-form" },
+        p.requires_key ? [
+          sInput(id("key"), t("settings.key_label"), { type: "password",
+            placeholder: p.masked_key ? t("settings.key_keep", { masked: p.masked_key }) : t("settings.key_placeholder") }),
+          h("div", { class: "s-actions", style: "margin:0;align-items:center" }, extLink(p.docs_url, t("settings.key_get"), ""),
+            p.masked_key ? sCheck(id("clear"), t("settings.key_clear")) : null),
+        ] : h("p", { class: "s-note", style: "margin:0" }, t("settings.no_key") + " ", extLink(p.docs_url, t("settings.ollama_get"), "")),
+        sInput(id("model"), t("settings.model_label"), { placeholder: t("settings.model_placeholder", { model: p.default_model }), initial: customModel }),
+        h("details", { class: "more", id: id("adv"), style: "margin:0" }, h("summary", { text: t("settings.advanced") }),
+          h("div", { class: "s-form" },
+            p.active && a.base_url_host ? h("p", { class: "s-note", style: "margin:0", text: t("settings.base_current", { host: a.base_url_host }) }) : null,
+            sInput(id("base"), t("settings.base_label"), { placeholder: "https://…" }), sCheck(id("reset"), t("settings.base_reset")))),
+        h("div", { class: "s-actions", style: "margin:0" },
+          sBtn("save-" + p.name, t("settings.save_activate"), () => savePreset(p), "primary"),
+          sBtn("test-" + p.name, t("settings.test_brain"), () => testBrain(p.name, {
+            api_key: draft(id("key")), model: document.getElementById(id("model")).value.trim(), provider_base_url: draft(id("base")),
+          }, "test-" + p.name))),
+        sResult("brain:" + p.name)));
+  }
+  async function savePreset(p) {
+    const id = (name) => `api-${p.name}-${name}`;
+    const key = draft(id("key"));
+    const body = {};
+    if (S.drafts[id("clear")] === true && !key) {
+      body.clear_secrets = [p.key_field];            // removing a key is not the same as choosing this brain
+    } else {
+      body.provider = p.name;
+      if (key) body.api_key = key;
+      body.model = document.getElementById(id("model")).value.trim();
+      if (S.drafts[id("reset")] === true) body.provider_base_url = "";
+      else if (draft(id("base"))) body.provider_base_url = draft(id("base"));
+    }
+    if (await saveSettings(body, "save-" + p.name)) {
+      dropDrafts(id("key"), id("clear"), id("model"), id("base"), id("reset"));
+      S.results.delete("brain:" + p.name);
+      renderSettings();
+    }
+  }
+
+  // ---- tab 3: channels
+  function channelsTab() {
+    return [
+      h("p", { class: "muted", text: t("settings.chan_hint") }),
+      h("div", { class: "s-grid" }, CHANNELS.map(channelCard)),
+      h("div", { class: "s-sticky" }, sBtn("save-channels", t("settings.chan_save"), saveChannels, "primary"),
+        h("span", { class: "muted", text: t("settings.chan_save_hint") })),
+    ];
+  }
+  function channelCard(ch) {
+    const info = S.data.channels[ch.name];
+    const savedHint = { secret: info.secret_set, chat: info.chat_id_set };
+    return h("form", { class: "s-card" + (ch.name === "markdown" ? " wide" : ""), onsubmit: (ev) => { ev.preventDefault(); saveChannels(); } },
+      h("h4", { text: t("chan." + ch.name) }),
+      h("div", { class: "s-badges" }, h("span", { class: "tagx " + (info.configured ? "ok" : "off"), text: info.configured ? t("settings.chan_on") : t("settings.chan_off") })),
+      h("div", { class: "s-form" },
+        ch.fields.map(([name, kind, example], i) => sInput(name, t("field." + kind), {
+          type: kind === "chat" || kind === "dir" ? "text" : "password",
+          placeholder: i === 0 && info.masked ? (kind === "dir" ? info.masked : t("settings.key_keep", { masked: info.masked }))
+            : savedHint[kind] ? t("settings.saved_value") : example || "",
+        })),
+        ch.name !== "markdown" && (info.masked || info.secret_set || info.chat_id_set) ? sCheck("clear-" + ch.name, t("settings.chan_remove")) : null,
+        h("div", { class: "s-actions", style: "margin:0" }, h("span", { title: t("settings.chan_test_hint") },
+          sBtn("chan-test-" + ch.name, t("settings.chan_test"), () => testChannel(ch),
+            "cyan", false)))),
+      sResult("chan:" + ch.name));
+  }
+  function channelPatch(channels) {
+    const body = {};
+    const clear = [];
+    for (const ch of channels) {
+      if (S.drafts["clear-" + ch.name] === true) clear.push(...ch.fields.map(([name]) => name));
+      for (const [name] of ch.fields) if (draft(name)) body[name] = draft(name);
+    }
+    if (clear.length) body.clear_secrets = clear;
+    return body;
+  }
+  async function saveChannelSet(channels, busyKey) {
+    const ok = await saveSettings(channelPatch(channels), busyKey);
+    if (ok) {
+      for (const ch of channels) dropDrafts("clear-" + ch.name, ...ch.fields.map(([name]) => name));
+      renderSettings();
+    }
+    return ok;
+  }
+  async function saveChannels() {
+    if (!Object.keys(channelPatch(CHANNELS)).length) { toast(t("settings.nothing"), "", "info", 2500); return; }
+    await saveChannelSet(CHANNELS, "save-channels");
+  }
+  async function testChannel(ch) {
+    const btn = "chan-test-" + ch.name;
+    const key = "chan:" + ch.name;
+    if (Object.keys(channelPatch([ch])).length && !(await saveChannelSet([ch], btn))) return;
+    S.results.set(key, { kind: "busy", text: t("settings.chan_testing") });
+    await busy(btn, async () => {
+      try {
+        const r = await api("/api/settings/test-channel", { method: "POST", body: { channel: ch.name } });
+        S.results.set(key, r.ok
+          ? { kind: "ok", text: ch.name === "markdown" ? t("settings.chan_ok_file", { detail: r.detail.replace(/^ok: /, "") }) : t("settings.chan_ok") }
+          : { kind: "err", text: t("settings.test_fail", { detail: r.detail }) });
+      } catch (err) { S.results.set(key, { kind: "err", text: t("settings.test_fail", { detail: err.message }) }); }
+    });
+  }
+
+  // ---- shared actions
+  async function busy(key, work) {
+    if (S.busy.has(key)) return undefined;
+    S.busy.add(key);
+    renderSettings();
+    try { return await work(); } finally { S.busy.delete(key); renderSettings(); }
+  }
+  const saveSettings = (body, key) => busy(key, async () => {
+    try {
+      S.data = await api("/api/settings", { method: "PUT", body });
+      toast(t("settings.saved"), "", "ok", 3000);
+      loadProviders();
+      refresh();
+      return true;
+    } catch (err) {
+      toast(t("settings.save_failed"), err.message, "err", 8000);
+      return false;
+    }
+  });
+  const useBrain = (provider) => saveSettings({ provider }, "use-" + provider);
+  async function saveCustom() {
+    const command = draft("custom-cmd");
+    if (await saveSettings(command ? { provider: "custom-cli", cli_command: command } : { provider: "custom-cli" }, "save-custom")) {
+      dropDrafts("custom-cmd");
+      renderSettings();
+    }
+  }
+  async function testBrain(provider, unsaved, btn) {
+    const key = "brain:" + provider;
+    S.results.set(key, { kind: "busy", text: t("settings.testing") });
+    const body = { provider };
+    for (const [k, v] of Object.entries(unsaved)) if (v) body[k] = v;
+    await busy(btn, async () => {
+      try {
+        const r = await api("/api/settings/test-brain", { method: "POST", body });
+        S.results.set(key, r.ok ? { kind: "ok", text: t("settings.test_ok", { name: r.model || r.provider, ms: nfull.format(r.latency_ms) }) }
+          : { kind: "err", text: t("settings.test_fail", { detail: r.message }) });
+      } catch (err) { S.results.set(key, { kind: "err", text: t("settings.test_fail", { detail: err.message }) }); }
+    });
+  }
+  async function loadSettings(live = false) {
+    if (live) { if (S.checking) return; S.checking = true; renderSettings(); }
+    try { S.data = await api("/api/settings" + (live ? "?live=1" : "")); S.error = ""; }
+    catch (err) { S.error = err.message; if (S.data) toast(t("settings.load_failed"), err.message, "err"); }
+    if (live) S.checking = false;
+    renderSettings();
+  }
+  function setTab(tab) { S.tab = tab; renderSettings(); $("#settings-dialog").scrollTop = 0; }
+  function openSettings(tab) {
+    const dlg = $("#settings-dialog");
+    if (TABS.includes(tab)) S.tab = tab;
+    closeDrawer();
+    if (typeof dlg.showModal === "function") { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute("open", "");
+    renderSettings();
+    // Files first (instant), then ask the installed CLIs themselves (a second or two).
+    loadSettings().then(() => { if (!S.error) loadSettings(true); });
+  }
+  function closeSettings() {
+    const dlg = $("#settings-dialog");
+    if (typeof dlg.close === "function") dlg.close(); else dlg.removeAttribute("open");
+  }
+
+  // First-run nudge: only while no AI brain is configured, and only until dismissed.
+  const BANNER_KEY = "wakeme.setupBannerDismissed";
+  function renderBanner() {
+    let dismissed = false;
+    try { dismissed = localStorage.getItem(BANNER_KEY) === "1"; } catch { /* storage blocked */ }
+    const a = state.providers && state.providers.active;
+    $("#setup-banner").hidden = dismissed || !a || a.mode !== "heuristic";
   }
 
   // ------------------------------------------------------------------ language
@@ -1418,6 +2108,7 @@
     applyStatic();
     retranslateTemplate();
     renderAll();
+    renderSettings();
   }
 
   // ------------------------------------------------------------------ data
@@ -1537,6 +2228,26 @@
   $("#brain-pill").addEventListener("click", openDrawer);
   $("#brain-close").addEventListener("click", closeDrawer);
   $("#brain-dialog").addEventListener("click", (ev) => { if (ev.target === ev.currentTarget) closeDrawer(); });
+  $("#settings-btn").addEventListener("click", () => openSettings());
+  $("#setup-go").addEventListener("click", () => openSettings("cli"));
+  $("#setup-dismiss").addEventListener("click", () => {
+    try { localStorage.setItem(BANNER_KEY, "1"); } catch { /* storage blocked */ }
+    $("#setup-banner").hidden = true;
+  });
+  $("#settings-close").addEventListener("click", closeSettings);
+  $("#settings-dialog").addEventListener("click", (ev) => { if (ev.target === ev.currentTarget) closeSettings(); });
+  $("#settings-tabs").addEventListener("click", (ev) => {
+    const tab = ev.target.closest("[data-tab]");
+    if (tab) setTab(tab.dataset.tab);
+  });
+  $("#settings-tabs").addEventListener("keydown", (ev) => {
+    const step = ev.key === "ArrowRight" ? 1 : ev.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    setTab(TABS[(TABS.indexOf(S.tab) + step + TABS.length) % TABS.length]);
+    $("#tab-" + S.tab).focus();
+  });
+  $("#settings-dialog").addEventListener("close", () => { S.drafts = {}; S.results.clear(); });
+  for (const dlg of document.querySelectorAll("dialog")) dlg.addEventListener("close", () => document.body.append($("#toasts")));
   $("#demo-btn").addEventListener("click", runDemo);
   $("#pills").addEventListener("click", (ev) => {
     const pill = ev.target.closest(".pill");

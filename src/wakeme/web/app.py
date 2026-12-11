@@ -16,6 +16,14 @@ Serves the single-file dashboard (``index.html``) plus a small JSON REST API on 
     GET    /api/templates                 curated starter templates (EN + 中文)
     GET    /api/providers                 active brain + local CLIs / API presets (availability only)
     POST   /api/demo                      one-click offline 3-step demo, persisted into this dashboard
+    GET    /api/settings                  brain / CLI / channel settings, secrets masked (?live=1 asks the CLIs)
+    PUT    /api/settings                  save to config.yaml (0600) and hot-reload
+    POST   /api/settings/test-brain       one tiny live request to a brain
+    POST   /api/settings/test-channel     one test wake-up notification
+    POST   /api/cli/{provider}/login      start a whitelisted CLI login (or return guided steps)
+    GET    /api/cli/login/{id}            poll it: auth_url, device_code, status
+    POST   /api/cli/login/{id}/code       hand the CLI the code its sign-in page displayed
+    POST   /api/cli/login/{id}/cancel     stop it
 
 Run it with ``wakeme ui`` (uvicorn) or any ASGI server: ``uvicorn wakeme.web.app:app``.
 
@@ -24,14 +32,23 @@ drive-by CSRF from other sites against the localhost server), watch ``headers`` 
 hold auth tokens) and config secrets are never serialized, and unexpected errors return a
 generic 500 without tracebacks. ``/api/providers`` reports availability booleans only — no
 keys, no base URLs, no CLI argv — so nothing secret can leak from it.
+
+The settings and CLI-login routes can change which local program WakeMe runs, so they are
+guarded more tightly (:meth:`WakeMeWebApp._check_local_admin`): the client must be on this
+machine, and the ``Host`` must not be a public DNS name, which defeats DNS rebinding (a rebound
+page *is* same-origin, so the ``Origin`` check alone cannot stop it). Set
+``WAKEME_UI_TRUST_REMOTE=1`` to lift both when the UI sits behind your own authenticated proxy.
 """
 
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import json
 import logging
+import os
 import re
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Mapping
@@ -40,12 +57,38 @@ from urllib.parse import parse_qs, urlsplit
 from rich.console import Console
 
 from .. import __version__
-from ..config import load_config
+from ..cli_auth import (
+    CLI_AUTH_SPECS,
+    AuthStatus,
+    CLILoginManager,
+    CLINotInstalledError,
+    LoginNotSupportedError,
+    inspect_cli_auth,
+    redact_tokens,
+)
+from ..config import (
+    SECRET_KEYS,
+    SettingsError,
+    active_env_overrides,
+    apply_settings_patch,
+    load_config,
+    mask_secret,
+    save_settings_to_yaml,
+    settings_path,
+)
 from ..engine import DASHBOARD_DEMO_WATCH_ID, WatchEngine, run_dashboard_demo
-from ..models import AppConfig, CheckOutcome, RunLog, Urgency, WatchSpec
+from ..llm import LLMClient, LLMError
+from ..models import AppConfig, CheckOutcome, IntelReport, RunLog, Urgency, WatchSpec
 from ..notifiers import SUPPORTED_CHANNELS
 from ..planner import plan_watch
-from ..providers import API_PRESETS, brain_display_name, detect_available_providers
+from ..providers import (
+    API_PRESETS,
+    CLI_BACKENDS,
+    brain_display_name,
+    detect_available_providers,
+    normalize_provider_name,
+    split_cli_command,
+)
 from ..storage import AmbiguousWatchIdError, Storage, WatchNotFoundError
 from ..templates import list_templates
 from ..utils import format_interval, parse_interval, to_iso, truncate
@@ -73,6 +116,11 @@ _INDEX_CSP = (
     "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 )
+#: How long a CLI's own answer to "am I logged in?" outranks the credential-file check.
+LIVE_AUTH_TTL_SECONDS = 120.0
+TEST_BRAIN_TIMEOUT_SECONDS = 45.0
+#: Channels the settings page can configure and test, in display order.
+SETTINGS_CHANNELS = ("feishu", "dingtalk", "telegram", "slack", "discord", "webhook", "markdown")
 _CHANNEL_ALIASES = {"lark": "feishu", "md": "markdown", "tg": "telegram", "terminal": "console"}
 
 
@@ -95,6 +143,7 @@ class Request:
     headers: dict[str, str]
     body: bytes
     params: dict[str, str]
+    client_host: str | None = None
 
     def arg(self, name: str) -> str | None:
         values = self.query.get(name)
@@ -273,6 +322,54 @@ def providers_json(config: AppConfig) -> dict[str, Any]:
     }
 
 
+def _host_only(url: str | None) -> str | None:
+    """``host[:port]`` of a URL — never its userinfo, path or query."""
+    try:
+        parts = urlsplit(url or "")
+        return f"{parts.hostname}:{parts.port}" if parts.hostname and parts.port else parts.hostname
+    except ValueError:
+        return None
+
+
+def _absolute(path: str) -> Path:
+    """Full path for display: "briefings/" means nothing to someone who double-clicked a launcher."""
+    return Path(path).expanduser().absolute()
+
+
+def _channels_json(config: AppConfig) -> dict[str, Any]:
+    c = config.channels
+    ready = set(config.channels.configured_channels())
+    return {
+        "feishu": {"configured": "feishu" in ready, "masked": mask_secret(c.feishu_webhook_url),
+                   "secret_set": bool(c.feishu_secret)},
+        "dingtalk": {"configured": "dingtalk" in ready, "masked": mask_secret(c.dingtalk_webhook_url),
+                     "secret_set": bool(c.dingtalk_secret)},
+        "telegram": {"configured": "telegram" in ready, "masked": mask_secret(c.telegram_bot_token),
+                     "chat_id_set": bool(c.telegram_chat_id)},
+        "slack": {"configured": "slack" in ready, "masked": mask_secret(c.slack_webhook_url)},
+        "discord": {"configured": "discord" in ready, "masked": mask_secret(c.discord_webhook_url)},
+        "webhook": {"configured": "webhook" in ready, "masked": mask_secret(c.generic_webhook_url)},
+        "markdown": {"configured": True, "masked": str(_absolute(c.markdown_dir))},  # a path, not a secret
+    }
+
+
+def scrub_secrets(config: AppConfig, text: str, limit: int = 400) -> str:
+    """Remove every configured secret (and anything token-shaped) from third-party error text."""
+    values: list[str] = []
+    for section in (config.llm, config.channels):
+        for name in SECRET_KEYS & set(type(section).model_fields):
+            value = getattr(section, name)
+            if value:
+                values.append(str(value))
+    for part in split_cli_command(config.llm.cli_command)[1:] if config.llm.cli_command else []:
+        # Custom commands may embed credentials ("--key=…"); plain flags stay readable.
+        values.append(part.partition("=")[2] if part.startswith("-") else part)
+    for value in sorted(values, key=len, reverse=True):
+        if len(value) >= 6 and value != "{prompt}":
+            text = text.replace(value, "[redacted]")
+    return truncate(redact_tokens(text), limit)
+
+
 # ----------------------------------------------------------------------------- the app
 class WakeMeWebApp:
     """The ASGI callable. Build it with :func:`create_app`."""
@@ -292,6 +389,9 @@ class WakeMeWebApp:
         self.max_body_bytes = max_body_bytes
         self._index_cache: bytes | None = None
         self._demo_lock = asyncio.Lock()
+        self.cli_logins = CLILoginManager(on_success=self._login_succeeded)
+        #: provider -> (monotonic time, status) from the CLI's own status command
+        self._live_auth: dict[str, tuple[float, AuthStatus]] = {}
         self.routes: list[tuple[str, re.Pattern[str], Handler]] = []
         for method, pattern, handler in (
             ("GET", r"/", self.index),
@@ -309,6 +409,14 @@ class WakeMeWebApp:
             ("GET", r"/api/templates", self.templates),
             ("GET", r"/api/providers", self.providers),
             ("POST", r"/api/demo", self.demo),
+            ("GET", r"/api/settings", self._local_admin(self.get_settings)),
+            ("PUT", r"/api/settings", self._local_admin(self.put_settings)),
+            ("POST", r"/api/settings/test-brain", self._local_admin(self.test_brain)),
+            ("POST", r"/api/settings/test-channel", self._local_admin(self.test_channel)),
+            ("POST", r"/api/cli/(?P<provider>[^/]+)/login", self._local_admin(self.cli_login)),
+            ("GET", r"/api/cli/login/(?P<session_id>[^/]+)", self._local_admin(self.cli_login_status)),
+            ("POST", r"/api/cli/login/(?P<session_id>[^/]+)/code", self._local_admin(self.cli_login_code)),
+            ("POST", r"/api/cli/login/(?P<session_id>[^/]+)/cancel", self._local_admin(self.cli_login_cancel)),
         ):
             self.routes.append((method, re.compile(f"^{pattern}/?$" if pattern != "/" else "^/$"), handler))
 
@@ -338,6 +446,7 @@ class WakeMeWebApp:
             if message["type"] == "lifespan.startup":
                 await send({"type": "lifespan.startup.complete"})
             elif message["type"] == "lifespan.shutdown":
+                await self.cli_logins.shutdown()
                 self.close()
                 await send({"type": "lifespan.shutdown.complete"})
                 return
@@ -376,6 +485,7 @@ class WakeMeWebApp:
             headers=headers,
             body=bytes(body),
             params={},
+            client_host=(scope.get("client") or (None,))[0],
         )
 
     async def _dispatch(self, request: Request) -> Response:
@@ -415,6 +525,39 @@ class WakeMeWebApp:
             ctype = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
             if ctype != "application/json":
                 raise HTTPError(415, "Content-Type must be application/json")
+
+    def _local_admin(self, handler: Handler) -> Handler:
+        """Wrap a settings / CLI-login handler with :meth:`_check_local_admin`."""
+
+        async def guarded(request: Request) -> Response:
+            self._check_local_admin(request)
+            return await handler(request)
+
+        return guarded
+
+    @staticmethod
+    def _check_local_admin(request: Request) -> None:
+        if os.environ.get("WAKEME_UI_TRUST_REMOTE", "").strip().lower() in ("1", "true", "yes", "on"):
+            return
+        if request.client_host:
+            try:
+                ip = ipaddress.ip_address(request.client_host.split("%", 1)[0])
+                local = (getattr(ip, "ipv4_mapped", None) or ip).is_loopback
+            except ValueError:  # a UNIX-socket peer or a test client, not a remote address
+                local = True
+            if not local:
+                raise HTTPError(403, "Settings can only be changed from the computer WakeMe runs on "
+                                     "(set WAKEME_UI_TRUST_REMOTE=1 to allow remote access)")
+        try:
+            host = urlsplit("//" + request.headers.get("host", "")).hostname or ""
+        except ValueError:
+            host = "invalid."
+        try:
+            ipaddress.ip_address(host)
+        except ValueError:
+            # DNS rebinding needs a public (dotted) name. "localhost", bare LAN names and IPs are fine.
+            if "." in host and not host.endswith((".localhost", ".local")):
+                raise HTTPError(403, "Open WakeMe via http://127.0.0.1 or http://localhost to use settings") from None
 
     @staticmethod
     async def _send(send: Send, response: Response, *, head: bool = False) -> None:
@@ -639,6 +782,193 @@ class WakeMeWebApp:
             "results": [_outcome_json(o) for o in outcomes],
             "watch": self._watch_summary(watch, self.storage.alert_counts()),
         })
+
+
+    # ------------------------------------------------------------------ settings center
+    def _login_succeeded(self, provider: str) -> None:
+        self._live_auth[provider] = (time.monotonic(), "logged_in")
+
+    async def _settings_json(self, *, live: bool = False) -> dict[str, Any]:
+        """Everything the Settings Center shows — an explicit allow-list, secrets masked or omitted."""
+        config = self.config
+        llm = config.llm
+        report = detect_available_providers(config)
+        active = report.active
+        states = await asyncio.gather(*(
+            inspect_cli_auth(name, check_live=live, cli_command=llm.cli_command) for name in CLI_AUTH_SPECS
+        ))
+        now = time.monotonic()
+        clis = []
+        for state in states:
+            spec, backend = CLI_AUTH_SPECS[state.provider], CLI_BACKENDS[state.provider]
+            auth_status = state.auth_status
+            if live and state.installed and spec.status_cmd:
+                self._live_auth[state.provider] = (now, auth_status)
+            elif state.installed and state.provider in self._live_auth:
+                seen, verdict = self._live_auth[state.provider]
+                if now - seen < LIVE_AUTH_TTL_SECONDS:
+                    auth_status = verdict
+            clis.append({
+                "name": state.provider,
+                "label": backend.label,
+                "vendor": backend.vendor,
+                "binary": spec.binary,
+                "installed": state.installed,
+                "auth_status": auth_status,
+                "login_mode": spec.login_mode,
+                "install_cmd": spec.install_cmd,
+                "tui_steps_en": list(spec.tui_steps_en),
+                "tui_steps_zh": list(spec.tui_steps_zh),
+                "copy_command": spec.copy_command,
+                "active": active.provider == state.provider,
+            })
+        return {
+            "active": {
+                "provider": active.provider,
+                "display": brain_display_name(active.provider),
+                "mode": active.mode,
+                "requested": active.requested,
+                "model": active.model if active.mode == "api" else None,
+                "base_url_host": _host_only(active.base_url) if active.mode == "api" else None,
+                "allow_cli_auto": active.allow_cli_auto,
+                "cli_command_configured": bool(llm.cli_command),
+                "config_path": str(settings_path(config)),
+                "warning": active.warning,
+            },
+            "llm_presets": [
+                {
+                    "name": row.name,
+                    "label": row.label,
+                    "region": row.region,
+                    "env_vars": row.env_vars,
+                    "default_model": row.default_model,
+                    "requires_key": row.requires_key,
+                    "key_field": API_PRESETS[row.name].config_field,
+                    "docs_url": API_PRESETS[row.name].docs_url,
+                    "configured": row.configured,
+                    "masked_key": mask_secret(llm.api_key_for(row.name)),
+                    "active": row.active,
+                }
+                for row in report.api
+            ],
+            "cli_backends": clis,
+            "channels": _channels_json(config),
+            "default_channels": list(config.default_channels),
+            # Names only: these win over the saved file after a restart.
+            "env_overrides": active_env_overrides(),
+        }
+
+    async def get_settings(self, request: Request) -> Response:
+        return json_response(await self._settings_json(live=_parse_bool(request.arg("live"), "live")))
+
+    async def put_settings(self, request: Request) -> Response:
+        patch = request.json()
+        if not patch:
+            raise HTTPError(400, "Nothing to save")
+        try:
+            # No await between reading and replacing self.config, so concurrent saves cannot interleave.
+            saved = save_settings_to_yaml(settings_path(self.config), patch, self.config)
+        except SettingsError as exc:
+            raise HTTPError(400, str(exc)) from None
+        except OSError as exc:
+            raise HTTPError(500, f"Could not write the config file: {exc.strerror or type(exc).__name__}") from None
+        self.config = saved.config
+        self.engine = self.engine.reconfigured(saved.config)
+        return json_response({"saved": True, **await self._settings_json()})
+
+    async def test_brain(self, request: Request) -> Response:
+        """One tiny request. Body: ``provider`` plus optional *unsaved* ``api_key`` / ``model`` / ``provider_base_url``."""
+        body = request.json()
+        unknown = set(body) - {"provider", "api_key", "model", "provider_base_url"}
+        if unknown:
+            raise HTTPError(400, f"Unknown field(s): {', '.join(sorted(map(str, unknown)))}")
+        provider = body.get("provider")
+        if provider is not None and not isinstance(provider, str):
+            raise HTTPError(400, "'provider' must be a string")
+        try:
+            name = normalize_provider_name(provider) if provider else self.config.llm.resolved_provider()
+        except ValueError:
+            raise HTTPError(400, "Unknown provider") from None
+        result: dict[str, Any] = {"ok": True, "provider": name, "model": None, "latency_ms": 0}
+        if name == "none":
+            return json_response({**result, "message": "Offline heuristic judge is ready (no AI call needed)."})
+        try:
+            config = apply_settings_patch(self.config, {k: v for k, v in body.items() if v} | {"provider": name})
+        except SettingsError as exc:
+            return json_response({**result, "ok": False, "message": str(exc)})
+        llm = config.llm.model_copy(update={
+            "max_retries": 0,
+            "timeout_seconds": min(config.llm.timeout_seconds, TEST_BRAIN_TIMEOUT_SECONDS),
+            "cli_timeout_seconds": min(config.llm.cli_timeout_seconds, TEST_BRAIN_TIMEOUT_SECONDS),
+        })
+        result.update(provider=llm.resolved_provider(), model=llm.active_model)
+        started = time.perf_counter()
+        try:
+            await LLMClient(llm, client=self.engine.http_client).complete_json(
+                "You are a connectivity check. Reply with one JSON object and nothing else.",
+                'Reply with exactly this JSON object: {"ok": true}',
+            )
+            message = f"{brain_display_name(result['provider'])} answered."
+        except LLMError as exc:
+            result["ok"], message = False, scrub_secrets(config, str(exc))
+        except Exception as exc:  # noqa: BLE001 — a failed test is a result, not a server error
+            log.warning("test-brain failed: %s", type(exc).__name__)
+            result["ok"], message = False, f"Unexpected reply ({type(exc).__name__})"
+        result["latency_ms"] = int((time.perf_counter() - started) * 1000)
+        return json_response({**result, "message": message})
+
+    async def test_channel(self, request: Request) -> Response:
+        raw = request.json().get("channel")
+        channel = _CHANNEL_ALIASES.get(raw.strip().lower(), raw.strip().lower()) if isinstance(raw, str) else ""
+        if channel not in SETTINGS_CHANNELS:
+            raise HTTPError(400, f"'channel' must be one of: {', '.join(SETTINGS_CHANNELS)}")
+        report = IntelReport(
+            should_alert=True,
+            urgency=Urgency.LOW,
+            title="🔔 WakeMe test wake-up!",
+            summary="This channel works. WakeMe will wake you up here. / 渠道已连通，有要紧事时会在这里叫醒你。",
+            why_it_matters="You clicked “Send Test” in WakeMe settings. / 你在 WakeMe 设置中点击了「发送测试」。",
+            recommended_action="Nothing to do. / 无需任何操作。",
+        )
+        statuses = await self.engine.dispatcher.dispatch(report, None, [channel])
+        status = statuses.get(channel, "error: not sent")
+        if channel == "markdown" and status.startswith("ok: "):
+            status = f"ok: {_absolute(status[4:])}"
+        return json_response({
+            "ok": status.startswith("ok"), "channel": channel, "detail": scrub_secrets(self.config, status),
+        })
+
+    # ------------------------------------------------------------------ CLI login
+    async def cli_login(self, request: Request) -> Response:
+        try:
+            return json_response(await self.cli_logins.start_login(request.params["provider"]))
+        except LoginNotSupportedError as exc:
+            raise HTTPError(400, truncate(str(exc), 300)) from None
+        except CLINotInstalledError as exc:
+            raise HTTPError(409, str(exc)) from None
+
+    async def cli_login_status(self, request: Request) -> Response:
+        try:
+            return json_response(self.cli_logins.get_session(request.params["session_id"]))
+        except KeyError:
+            raise HTTPError(404, "No such login session") from None
+
+    async def cli_login_code(self, request: Request) -> Response:
+        code = request.json().get("code")
+        if not isinstance(code, str):
+            raise HTTPError(400, "'code' is required")
+        try:
+            return json_response(await self.cli_logins.submit_code(request.params["session_id"], code))
+        except KeyError:
+            raise HTTPError(404, "No such login session") from None
+        except ValueError as exc:
+            raise HTTPError(400, str(exc)) from None
+
+    async def cli_login_cancel(self, request: Request) -> Response:
+        try:
+            return json_response(await self.cli_logins.cancel_session(request.params["session_id"]))
+        except KeyError:
+            raise HTTPError(404, "No such login session") from None
 
 
 # ----------------------------------------------------------------------------- factory

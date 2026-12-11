@@ -46,13 +46,15 @@ wakeme/
 │   │   ├── console.py          # Rich terminal intel card
 │   │   ├── webhook.py          # Feishu (Lark), DingTalk, Slack, Discord, Telegram, Generic JSON Webhook
 │   │   └── markdown.py         # Local Markdown intel digest archiver (`briefings/YYYY-MM-DD.md`)
+│   ├── cli_auth.py             # Login status of the 8 local AI CLIs + whitelisted OAuth/device-code login sessions
 │   ├── engine.py               # Core WatchEngine: run_watch, run_all, daemon loop, sandboxed CLI demo + in-dashboard demo
 │   ├── mcp_server.py           # Zero-dependency stdio JSON-RPC 2.0 MCP server (5 tools + 4 `wakeme://` resources)
 │   ├── web/
 │   │   ├── __init__.py
-│   │   ├── app.py              # Lightweight pure-ASGI web app served by uvicorn (REST API incl. /api/demo, /api/templates, /api/providers)
-│   │   └── index.html          # Dark radar single-page dashboard: EN | 中文, one-click demo, template chips, brain drawer (zero CDN)
+│   │   ├── app.py              # Lightweight pure-ASGI web app served by uvicorn (REST API incl. /api/demo, /api/templates, /api/providers, /api/settings, /api/cli login)
+│   │   └── index.html          # Dark radar single-page dashboard: EN | 中文, one-click demo, template chips, brain drawer, ⚙ Settings Center (zero CDN)
 │   └── cli.py                  # Typer + Rich CLI (welcome card + `wakeme init|templates|add|list|run|daemon|alerts|status|demo|ui|providers|mcp|import|export|remove`)
+├── launchers/                  # Double-click start scripts: .command (macOS), .sh (Linux), .bat (Windows)
 ├── tests/
 │   ├── test_diff_engine.py
 │   ├── test_fetchers.py
@@ -60,6 +62,7 @@ wakeme/
 │   ├── test_storage_and_engine.py
 │   ├── test_web_and_mcp.py
 │   ├── test_web_onboarding.py
+│   ├── test_web_settings_and_cli_auth.py
 │   ├── test_providers_and_cli_backends.py
 │   ├── test_onboarding.py
 │   └── test_cli.py
@@ -80,7 +83,7 @@ wakeme/
 - `wakeme alerts [--limit 20] [--urgency high]` — Inspect structured intel briefings
 - `wakeme status` — Overview KPIs (active watches, checks, tokens saved by L1 gate, alerts triggered)
 - `wakeme demo` — Instant self-contained interactive demo simulating two snapshots (noise edit vs real price drop / critical release) to show L1 noise rejection + L2 intel alert in 3 seconds!
-- `wakeme ui [--host 127.0.0.1] [--port 8765]` — Launch the dark-mode Radar Command Center Web UI (▶ Try Live Demo button runs the same funnel inside the dashboard)
+- `wakeme ui [--host 127.0.0.1] [--port 8765] [--open]` — Launch the dark-mode Radar Command Center Web UI (▶ Try Live Demo button runs the same funnel inside the dashboard)
 - `wakeme providers [--json]` — Diagnose the active brain, every API preset, and every local AI CLI on PATH
 - `wakeme mcp` — Start stdio MCP Server for Claude Code / Cursor / OpenClaw integration
 - `wakeme import <file.yaml>` / `wakeme export <file.yaml>` — Shareable watchlists

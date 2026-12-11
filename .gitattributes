@@ -1,0 +1,4 @@
+# Launchers break with the wrong line endings (cmd.exe needs CRLF, bash needs LF).
+*.bat     text eol=crlf
+*.sh      text eol=lf
+*.command text eol=lf
