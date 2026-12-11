@@ -54,6 +54,12 @@ ENV_OVERRIDES: dict[str, str] = {
     "MINIMAX_API_KEY": "llm.minimax_api_key",
     "ARK_API_KEY": "llm.ark_api_key",
     "SILICONFLOW_API_KEY": "llm.siliconflow_api_key",
+    "GROK_API_KEY": "llm.xai_api_key",
+    "XAI_API_KEY": "llm.xai_api_key",
+    "GOOGLE_API_KEY": "llm.gemini_api_key",
+    "GEMINI_API_KEY": "llm.gemini_api_key",
+    "OPENROUTER_API_KEY": "llm.openrouter_api_key",
+    "GROQ_API_KEY": "llm.groq_api_key",
     # Brain selection
     "WAKEME_LLM_PROVIDER": "llm.provider",
     "WAKEME_LLM_MODEL": "llm.provider_model",
@@ -84,6 +90,10 @@ SECRET_KEYS = {
     "minimax_api_key",
     "ark_api_key",
     "siliconflow_api_key",
+    "xai_api_key",
+    "gemini_api_key",
+    "openrouter_api_key",
+    "groq_api_key",
     "feishu_webhook_url",
     "feishu_secret",
     "dingtalk_webhook_url",
@@ -260,6 +270,10 @@ class SettingsPatch(BaseModel):
     minimax_api_key: str | None = None
     ark_api_key: str | None = None
     siliconflow_api_key: str | None = None
+    xai_api_key: str | None = None
+    gemini_api_key: str | None = None
+    openrouter_api_key: str | None = None
+    groq_api_key: str | None = None
     # Channels
     feishu_webhook_url: str | None = None
     feishu_secret: str | None = None
@@ -311,7 +325,8 @@ class SettingsPatch(BaseModel):
         return value
 
     @field_validator("api_key", "anthropic_api_key", "deepseek_api_key", "dashscope_api_key", "moonshot_api_key",
-                     "zhipu_api_key", "minimax_api_key", "ark_api_key", "siliconflow_api_key", "telegram_bot_token")
+                     "zhipu_api_key", "minimax_api_key", "ark_api_key", "siliconflow_api_key", "xai_api_key",
+                     "gemini_api_key", "openrouter_api_key", "groq_api_key", "telegram_bot_token")
     @classmethod
     def _header_safe(cls, value: str | None) -> str | None:
         if value and not re.fullmatch(r"[!-~]+", value):

@@ -24,6 +24,9 @@ Serves the single-file dashboard (``index.html``) plus a small JSON REST API on 
     GET    /api/cli/login/{id}            poll it: auth_url, device_code, status
     POST   /api/cli/login/{id}/code       hand the CLI the code its sign-in page displayed
     POST   /api/cli/login/{id}/cancel     stop it
+    POST   /api/cli/{provider}/install    start a whitelisted CLI install (npm / uv)
+    GET    /api/cli/install/{id}          poll it: output_lines, status, installed_now
+    POST   /api/cli/install/{id}/cancel   stop it
 
 Run it with ``wakeme ui`` (uvicorn) or any ASGI server: ``uvicorn wakeme.web.app:app``.
 
@@ -33,7 +36,7 @@ hold auth tokens) and config secrets are never serialized, and unexpected errors
 generic 500 without tracebacks. ``/api/providers`` reports availability booleans only — no
 keys, no base URLs, no CLI argv — so nothing secret can leak from it.
 
-The settings and CLI-login routes can change which local program WakeMe runs, so they are
+The settings, CLI-login and CLI-install routes can change which local program WakeMe runs, so they are
 guarded more tightly (:meth:`WakeMeWebApp._check_local_admin`): the client must be on this
 machine, and the ``Host`` must not be a public DNS name, which defeats DNS rebinding (a rebound
 page *is* same-origin, so the ``Origin`` check alone cannot stop it). Set
@@ -60,10 +63,15 @@ from .. import __version__
 from ..cli_auth import (
     CLI_AUTH_SPECS,
     AuthStatus,
+    CLIInstallManager,
     CLILoginManager,
     CLINotInstalledError,
+    InstallInProgressError,
+    InstallNotSupportedError,
     LoginNotSupportedError,
+    MissingRuntimeError,
     inspect_cli_auth,
+    missing_install_runtime,
     redact_tokens,
 )
 from ..config import (
@@ -128,8 +136,10 @@ _CHANNEL_ALIASES = {"lark": "feishu", "md": "markdown", "tg": "telegram", "termi
 class HTTPError(Exception):
     """Raised by handlers to produce a JSON error response."""
 
-    def __init__(self, status: int, message: str, *, headers: list[tuple[bytes, bytes]] | None = None) -> None:
+    def __init__(self, status: int, message: str, *, headers: list[tuple[bytes, bytes]] | None = None,
+                 extra: dict[str, Any] | None = None) -> None:
         super().__init__(message)
+        self.extra = extra or {}
         self.status = status
         self.message = message
         self.headers = headers or []
@@ -175,8 +185,9 @@ def json_response(data: Any, status: int = 200) -> Response:
     return Response(status=status, body=body)
 
 
-def _error_response(status: int, message: str, headers: list[tuple[bytes, bytes]] | None = None) -> Response:
-    resp = json_response({"error": message, "status": status}, status)
+def _error_response(status: int, message: str, headers: list[tuple[bytes, bytes]] | None = None,
+                    extra: dict[str, Any] | None = None) -> Response:
+    resp = json_response({**(extra or {}), "error": message, "status": status}, status)
     resp.headers = headers
     return resp
 
@@ -390,6 +401,7 @@ class WakeMeWebApp:
         self._index_cache: bytes | None = None
         self._demo_lock = asyncio.Lock()
         self.cli_logins = CLILoginManager(on_success=self._login_succeeded)
+        self.cli_installs = CLIInstallManager()
         #: provider -> (monotonic time, status) from the CLI's own status command
         self._live_auth: dict[str, tuple[float, AuthStatus]] = {}
         self.routes: list[tuple[str, re.Pattern[str], Handler]] = []
@@ -417,6 +429,9 @@ class WakeMeWebApp:
             ("GET", r"/api/cli/login/(?P<session_id>[^/]+)", self._local_admin(self.cli_login_status)),
             ("POST", r"/api/cli/login/(?P<session_id>[^/]+)/code", self._local_admin(self.cli_login_code)),
             ("POST", r"/api/cli/login/(?P<session_id>[^/]+)/cancel", self._local_admin(self.cli_login_cancel)),
+            ("POST", r"/api/cli/(?P<provider>[^/]+)/install", self._local_admin(self.cli_install)),
+            ("GET", r"/api/cli/install/(?P<session_id>[^/]+)", self._local_admin(self.cli_install_status)),
+            ("POST", r"/api/cli/install/(?P<session_id>[^/]+)/cancel", self._local_admin(self.cli_install_cancel)),
         ):
             self.routes.append((method, re.compile(f"^{pattern}/?$" if pattern != "/" else "^/$"), handler))
 
@@ -434,7 +449,7 @@ class WakeMeWebApp:
             request = await self._build_request(scope, receive)
             response = await self._dispatch(request)
         except HTTPError as exc:
-            response = _error_response(exc.status, exc.message, exc.headers)
+            response = _error_response(exc.status, exc.message, exc.headers, exc.extra)
         except Exception:  # noqa: BLE001 — never leak tracebacks or secrets to the client
             log.exception("Unhandled error serving %s %s", method, scope.get("path"))
             response = _error_response(500, "Internal server error")
@@ -446,7 +461,7 @@ class WakeMeWebApp:
             if message["type"] == "lifespan.startup":
                 await send({"type": "lifespan.startup.complete"})
             elif message["type"] == "lifespan.shutdown":
-                await self.cli_logins.shutdown()
+                await asyncio.gather(self.cli_logins.shutdown(), self.cli_installs.shutdown())
                 self.close()
                 await send({"type": "lifespan.shutdown.complete"})
                 return
@@ -527,7 +542,7 @@ class WakeMeWebApp:
                 raise HTTPError(415, "Content-Type must be application/json")
 
     def _local_admin(self, handler: Handler) -> Handler:
-        """Wrap a settings / CLI-login handler with :meth:`_check_local_admin`."""
+        """Wrap a settings / CLI-login / CLI-install handler with :meth:`_check_local_admin`."""
 
         async def guarded(request: Request) -> Response:
             self._check_local_admin(request)
@@ -808,6 +823,8 @@ class WakeMeWebApp:
                 seen, verdict = self._live_auth[state.provider]
                 if now - seen < LIVE_AUTH_TTL_SECONDS:
                     auth_status = verdict
+            can_install = bool(spec.install_methods)
+            missing_runtime = missing_install_runtime(state.provider)
             clis.append({
                 "name": state.provider,
                 "label": backend.label,
@@ -817,6 +834,9 @@ class WakeMeWebApp:
                 "auth_status": auth_status,
                 "login_mode": spec.login_mode,
                 "install_cmd": spec.install_cmd,
+                "can_install": can_install,
+                "installer_available": can_install and missing_runtime is None,
+                "missing_runtime": missing_runtime,
                 "tui_steps_en": list(spec.tui_steps_en),
                 "tui_steps_zh": list(spec.tui_steps_zh),
                 "copy_command": spec.copy_command,
@@ -969,6 +989,31 @@ class WakeMeWebApp:
             return json_response(await self.cli_logins.cancel_session(request.params["session_id"]))
         except KeyError:
             raise HTTPError(404, "No such login session") from None
+
+    # ------------------------------------------------------------------ CLI install
+    async def cli_install(self, request: Request) -> Response:
+        """Only the provider name in the path matters: the body is never read, so it cannot pick a command."""
+        try:
+            return json_response(await self.cli_installs.start_install(request.params["provider"]))
+        except InstallNotSupportedError as exc:
+            raise HTTPError(400, truncate(str(exc), 300)) from None
+        except MissingRuntimeError as exc:
+            raise HTTPError(400, str(exc), extra={"missing_runtime": exc.missing_runtime, "hint_url": exc.url}) from None
+        except InstallInProgressError as exc:
+            # The id lets a reloaded page pick the running installation up again.
+            raise HTTPError(409, str(exc), extra={"session_id": exc.session_id}) from None
+
+    async def cli_install_status(self, request: Request) -> Response:
+        try:
+            return json_response(self.cli_installs.get_session(request.params["session_id"]))
+        except KeyError:
+            raise HTTPError(404, "No such install session") from None
+
+    async def cli_install_cancel(self, request: Request) -> Response:
+        try:
+            return json_response(await self.cli_installs.cancel_session(request.params["session_id"]))
+        except KeyError:
+            raise HTTPError(404, "No such install session") from None
 
 
 # ----------------------------------------------------------------------------- factory

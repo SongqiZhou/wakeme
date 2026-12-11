@@ -27,7 +27,7 @@ wakeme/
 │   ├── config.py               # YAML + env config loader (`~/.wakeme/config.yaml` or `./wakeme.yaml`)
 │   ├── storage.py              # SQLite persistence (watches, snapshots, alerts, runs) with clean migrations
 │   ├── planner.py              # Natural-language prompt -> WatchSpec (LLM + Heuristic fallback)
-│   ├── providers.py            # Brain registry: 10 one-key API presets + 8 zero-key local AI CLIs, availability report
+│   ├── providers.py            # Brain registry: 14 one-key API presets + 10 zero-key local AI CLIs, availability report
 │   ├── templates.py            # 5 curated bilingual starter templates (github-releases, hn-ai, price-drop, job-radar, rss-digest)
 │   ├── wizard.py               # `wakeme init`: 3-step setup wizard → commented YAML config written with mode 0600
 │   ├── fetchers/
@@ -46,13 +46,13 @@ wakeme/
 │   │   ├── console.py          # Rich terminal intel card
 │   │   ├── webhook.py          # Feishu (Lark), DingTalk, Slack, Discord, Telegram, Generic JSON Webhook
 │   │   └── markdown.py         # Local Markdown intel digest archiver (`briefings/YYYY-MM-DD.md`)
-│   ├── cli_auth.py             # Login status of the 8 local AI CLIs + whitelisted OAuth/device-code login sessions
+│   ├── cli_auth.py             # Login status of the 10 local AI CLIs + whitelisted OAuth/device-code login and one-click install sessions
 │   ├── engine.py               # Core WatchEngine: run_watch, run_all, daemon loop, sandboxed CLI demo + in-dashboard demo
 │   ├── mcp_server.py           # Zero-dependency stdio JSON-RPC 2.0 MCP server (5 tools + 4 `wakeme://` resources)
 │   ├── web/
 │   │   ├── __init__.py
-│   │   ├── app.py              # Lightweight pure-ASGI web app served by uvicorn (REST API incl. /api/demo, /api/templates, /api/providers, /api/settings, /api/cli login)
-│   │   └── index.html          # Dark radar single-page dashboard: EN | 中文, one-click demo, template chips, brain drawer, ⚙ Settings Center (zero CDN)
+│   │   ├── app.py              # Lightweight pure-ASGI web app served by uvicorn (REST API incl. /api/demo, /api/templates, /api/providers, /api/settings, /api/cli login + install)
+│   │   └── index.html          # Single-page dashboard: light/dark theme, EN | 中文, one-click demo, template chips, brain drawer, ⚙ Settings Center (zero CDN)
 │   └── cli.py                  # Typer + Rich CLI (welcome card + `wakeme init|templates|add|list|run|daemon|alerts|status|demo|ui|providers|mcp|import|export|remove`)
 ├── launchers/                  # Double-click start scripts: .command (macOS), .sh (Linux), .bat (Windows)
 ├── tests/
@@ -83,7 +83,7 @@ wakeme/
 - `wakeme alerts [--limit 20] [--urgency high]` — Inspect structured intel briefings
 - `wakeme status` — Overview KPIs (active watches, checks, tokens saved by L1 gate, alerts triggered)
 - `wakeme demo` — Instant self-contained interactive demo simulating two snapshots (noise edit vs real price drop / critical release) to show L1 noise rejection + L2 intel alert in 3 seconds!
-- `wakeme ui [--host 127.0.0.1] [--port 8765] [--open]` — Launch the dark-mode Radar Command Center Web UI (▶ Try Live Demo button runs the same funnel inside the dashboard)
+- `wakeme ui [--host 127.0.0.1] [--port 8765] [--open]` — Launch the Radar Command Center Web UI (▶ Try Live Demo button runs the same funnel inside the dashboard)
 - `wakeme providers [--json]` — Diagnose the active brain, every API preset, and every local AI CLI on PATH
 - `wakeme mcp` — Start stdio MCP Server for Claude Code / Cursor / OpenClaw integration
 - `wakeme import <file.yaml>` / `wakeme export <file.yaml>` — Shareable watchlists

@@ -352,7 +352,9 @@ class CheckOutcome(_Model):
 ProviderName = Literal[
     "auto", "none",
     "openai", "anthropic", "deepseek", "qwen", "kimi", "glm", "minimax", "doubao", "siliconflow", "ollama",
-    "claude-cli", "codex-cli", "gemini-cli", "qwen-cli", "kimi-cli", "iflow-cli", "codebuddy-cli", "custom-cli",
+    "grok", "gemini", "openrouter", "groq",
+    "claude-cli", "codex-cli", "gemini-cli", "qwen-cli", "kimi-cli", "iflow-cli", "codebuddy-cli",
+    "opencode-cli", "grok-cli", "custom-cli",
 ]
 
 _LOCAL_HOSTS = ("localhost", "127.0.0.1", "0.0.0.0", "[::1]", "::1")
@@ -362,8 +364,8 @@ class LLMConfig(_Model):
     """LLM "brain" settings: HTTP API presets, local AI CLIs, or nothing (offline heuristic).
 
     ``provider='auto'`` picks the first configured API key (OpenAI → Anthropic → DeepSeek → Qwen →
-    Kimi → GLM → MiniMax → Doubao → SiliconFlow), then a custom *local* OpenAI-compatible
-    ``base_url``. Local CLIs are only auto-selected with ``allow_cli_auto`` (or
+    Kimi → GLM → MiniMax → Doubao → SiliconFlow → Grok → Gemini → OpenRouter → Groq), then a custom
+    *local* OpenAI-compatible ``base_url``. Local CLIs are only auto-selected with ``allow_cli_auto`` (or
     ``$WAKEME_CLI_AUTO=1``) — naming one explicitly (``provider: claude-cli``) always works.
 
     Secrets never cross providers: ``api_key``/``base_url`` belong to OpenAI (or a custom
@@ -395,6 +397,10 @@ class LLMConfig(_Model):
     minimax_api_key: str | None = Field(default=None, repr=False)
     ark_api_key: str | None = Field(default=None, repr=False)
     siliconflow_api_key: str | None = Field(default=None, repr=False)
+    xai_api_key: str | None = Field(default=None, repr=False)
+    gemini_api_key: str | None = Field(default=None, repr=False)
+    openrouter_api_key: str | None = Field(default=None, repr=False)
+    groq_api_key: str | None = Field(default=None, repr=False)
     #: Base-URL override for an explicitly selected preset (deepseek/qwen/kimi/…/ollama).
     provider_base_url: str | None = None
     #: Model override for whichever provider is active (``$WAKEME_LLM_MODEL``).
@@ -472,14 +478,15 @@ class LLMConfig(_Model):
         if self.allow_cli_auto:
             import shutil
 
-            from .providers import split_cli_command
+            from .providers import cli_search_path, split_cli_command
 
+            path = cli_search_path()
             for candidate in CLI_AUTO_ORDER:
                 if candidate == "custom-cli":
                     argv = split_cli_command(self.cli_command)
-                    if argv and shutil.which(argv[0]):
+                    if argv and shutil.which(argv[0], path=path):
                         return candidate
-                elif shutil.which(CLI_BACKENDS[candidate].binary or ""):
+                elif shutil.which(CLI_BACKENDS[candidate].binary or "", path=path):
                     return candidate
         return "none"
 

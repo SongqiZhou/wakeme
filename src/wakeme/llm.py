@@ -1,11 +1,11 @@
 """Zero-SDK LLM client: HTTP APIs *and* zero-API-key local AI CLIs.
 
 * OpenAI-compatible ``/chat/completions`` — OpenAI, DeepSeek, Qwen/DashScope, Kimi/Moonshot,
-  Zhipu GLM, MiniMax, Doubao/Volcengine Ark, SiliconFlow, Ollama, vLLM, OpenRouter, … (see
-  :mod:`wakeme.providers` for the one-key presets).
+  Zhipu GLM, MiniMax, Doubao/Volcengine Ark, SiliconFlow, xAI Grok, Google Gemini, OpenRouter, Groq,
+  Ollama, vLLM, … (see :mod:`wakeme.providers` for the one-key presets).
 * Anthropic ``/v1/messages``.
 * Local CLIs you are already logged in to (Claude Code, Codex, Gemini CLI, Qwen Code, Kimi CLI,
-  iFlow, CodeBuddy, or any custom command) — run with ``asyncio.create_subprocess_exec``
+  iFlow, CodeBuddy, OpenCode, Grok CLI, or any custom command) — run with ``asyncio.create_subprocess_exec``
   (argv list, never a shell) under a hard timeout.
 
 Nothing but ``httpx`` + the standard library.
@@ -25,7 +25,14 @@ from typing import Any
 import httpx
 
 from .models import LLMConfig
-from .providers import API_PRESETS, CLI_BACKENDS, build_cli_argv, is_cli_provider, split_cli_command
+from .providers import (
+    API_PRESETS,
+    CLI_BACKENDS,
+    build_cli_argv,
+    cli_search_path,
+    is_cli_provider,
+    split_cli_command,
+)
 
 __all__ = ["LLMClient", "LLMError", "LLMResponse", "build_cli_prompt", "extract_json_object"]
 
@@ -292,9 +299,9 @@ class LLMClient:
         if os.name == "nt" and stdin_bytes is not None:
             # npm installs `claude.cmd` / `codex.cmd`, which CreateProcess only finds by full name. Never do
             # this with the prompt in argv: cmd.exe would re-parse that untrusted text.
-            argv[0] = shutil.which(argv[0]) or argv[0]
+            argv[0] = shutil.which(argv[0], path=cli_search_path()) or argv[0]
         timeout = float(self.config.cli_timeout_seconds)
-        env = {**os.environ, "NO_COLOR": "1", "TERM": "dumb"}
+        env = {**os.environ, "NO_COLOR": "1", "TERM": "dumb", "PATH": cli_search_path()}
         # Run inside an empty scratch dir: the prompt carries untrusted web content, so an agentic CLI
         # must not find your project files lying around in its working directory.
         with tempfile.TemporaryDirectory(prefix="wakeme-cli-") as workdir:

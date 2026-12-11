@@ -58,9 +58,13 @@ __all__ = [
 #: Local AI CLIs offered by the wizard (custom-cli needs hand-written argv — see config.example.yaml).
 WIZARD_CLIS: tuple[str, ...] = (
     "claude-cli", "codex-cli", "gemini-cli", "qwen-cli", "kimi-cli", "iflow-cli", "codebuddy-cli",
+    "opencode-cli", "grok-cli",
 )
-#: API presets always offered (others appear when their key is already in the environment).
-WIZARD_APIS: tuple[str, ...] = ("deepseek", "qwen", "kimi", "glm", "openai", "anthropic")
+#: Every keyed API preset, in menu order (Ollama, which needs no key, is listed after them).
+WIZARD_APIS: tuple[str, ...] = (
+    "deepseek", "qwen", "kimi", "glm", "openai", "anthropic",
+    "grok", "gemini", "openrouter", "groq", "minimax", "doubao", "siliconflow",
+)
 
 
 @dataclass(frozen=True)

@@ -102,14 +102,15 @@ wakeme ui --open
 点击右上角 **`⚙ 设置`** 打开网页设置中心：
 
 - **选项 A：免 API Key，直接复用你已登录的 AI CLI（最省钱）**
-  切换到 **「💻 本地免 Key CLI」** 标签页，能看到全部 8 个主流 CLI（Claude Code、Codex、Gemini、通义 Qwen Code、Kimi CLI、心流 iFlow、腾讯 CodeBuddy、自定义 CLI）的安装与登录状态：
+  切换到 **「💻 本地免 Key CLI」** 标签页，能看到全部 10 个 CLI（Claude Code、Codex、Gemini、通义 Qwen Code、Kimi CLI、心流 iFlow、腾讯 CodeBuddy、OpenCode、Grok CLI、自定义 CLI）的安装与登录状态：
+  - **还没安装？** 点卡片上的 **「一键安装」**，WakeMe 会替你执行官方安装命令并实时显示进度（可随时 **「取消」**），完成后卡片自动变为 **「已安装 ✔」**。多数 CLI 需要先装 [Node.js](https://nodejs.org/)，缺少时卡片会直接提示。
   - **Claude Code / Codex / Kimi CLI**：如果显示未登录，点 **「去登录」** → 网页会弹出官方授权链接和一次性设备码 → 点击链接去官网完成授权（如果提示回填授权码，直接贴回网页输入框）→ 状态自动变绿 **「已登录 ✔」** → 点击 **「设为大脑」** 和 **「测试」**！
-  - **通义 Qwen Code / Gemini / 心流 iFlow / 腾讯 CodeBuddy**：卡片上已给出清晰的官方安装与登录步骤（一键复制命令），登录后点刷新即可点击 **「设为大脑」**。
+  - **通义 Qwen Code / Gemini / 心流 iFlow / 腾讯 CodeBuddy / OpenCode / Grok**：点「去登录」会给出清晰的官方登录步骤（一键复制命令），登录后点刷新即可点击 **「设为大脑」**。
   - **自定义 CLI**：在最后一张卡片填入任意命令模板（如 `my-agent -p {prompt}`）即可接入。
 
 - **选项 B：填写大模型 API Key（最适合服务器 7×24 运行）**
   切换到 **「🌐 大模型 API 配置」** 标签页：
-  1. 点选厂商卡片（**DeepSeek、通义千问、Kimi、智谱 GLM、MiniMax、豆包、硅基流动、OpenAI、Anthropic、本地 Ollama**），官方接口地址和推荐模型会自动填好；
+  1. 点选厂商卡片（**DeepSeek、通义千问、Kimi、智谱 GLM、MiniMax、豆包、硅基流动、OpenAI、Anthropic、xAI Grok、Google Gemini、OpenRouter、Groq、本地 Ollama**，共 14 家），官方接口地址和推荐模型会自动填好；
   2. 粘贴你的 API Key → 点 **「保存并生效」**（立即热重载，无需重启！）；
   3. 点 **「测试连通」**，看到绿色成功和延迟毫秒数即配置完毕。
 
@@ -165,7 +166,7 @@ wakeme                         # 显示友好欢迎页与当前状态
 wakeme init                    # 30 秒终端交互式配置向导
 wakeme demo                    # 3 秒终端版离线双层漏斗演示
 wakeme ui --open               # 启动网页控制台并自动打开浏览器
-wakeme providers               # 查看本机可用的 10 大 API 与 8 大 AI CLI
+wakeme providers               # 查看本机可用的 14 个 API 预设与 10 个 AI CLI
 wakeme templates               # 查看 5 个内置开箱盯梢模板
 wakeme add --template hn-ai    # 一键用模板创建任务
 wakeme list                    # 查看所有盯梢任务
@@ -241,4 +242,18 @@ WakeMe 根目录自带标准 [`SKILL.md`](../SKILL.md)，且 `wakeme mcp` 原生
 - `~/.wakeme/briefings/` — 按天归档的 Markdown 情报简报
 
 想彻底重置时，直接删除 `~/.wakeme/` 目录即可；也可以通过设置环境变量 `WAKEME_HOME=/your/path` 自定义数据目录。
+</details>
+
+<details>
+<summary><b>Q6: 「一键安装」失败了怎么办？</b></summary>
+
+- **提示「需要先安装 Node.js」**：到 https://nodejs.org/ 下载 LTS 版安装，重启 WakeMe 后再点 **「一键安装」**。（Kimi CLI 使用的是 [`uv`](https://docs.astral.sh/uv/getting-started/installation/)。）
+- **提示「npm 没有全局目录的写入权限」**（用 Linux 系统包管理器装的 Node.js 常见）：在终端运行一次 `npm config set prefix ~/.npm-global`，再点 **「一键安装」**。无需 `sudo`，WakeMe 会自动识别该目录下的 CLI。
+- **其他情况**：卡片日志里有 npm 的原始报错，例如网络不通或 Node.js 版本过低。
+</details>
+
+<details>
+<summary><b>Q7: 「测试连通」提示模型不存在？</b></summary>
+
+各厂商会定期下线旧模型。到厂商官网查一个当前可用的模型名，填入 **「模型（可选）」** 后点 **「保存并生效」** 即可（也可以设置 `WAKEME_LLM_MODEL`）。
 </details>

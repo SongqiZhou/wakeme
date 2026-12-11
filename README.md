@@ -34,7 +34,7 @@ Traditional RSS feeds, page-diff SaaS tools, and brittle web scrapers drown you 
 - **Zero wasted LLM tokens on idle checks**: An L1 structural diff gate strips boilerplate, timestamps, CSRF tokens, and whitespace before computing a fingerprint. Unchanged pages stop dead at **0 tokens**.
 - **Intent-aware intelligence**: Only genuine changes reach the L2 LLM Judge, which evaluates the diff against your plain-English goal and produces a crisp briefing: **Urgency · Summary · Why it matters · Recommended action · Evidence quotes**.
 - **Works out of the box (even with zero API keys)**: Built-in deterministic heuristic planner & judge let you run demos, tests, and rule-based price/release/CVE tracking completely offline.
-- **Built for the Agent era**: Ships with a **Dark Radar Web Command Center** (`wakeme ui`) and a **zero-dependency stdio MCP Server** (`wakeme mcp`) so Claude Code, Cursor, or OpenClaw can deploy watches and read briefings natively.
+- **Built for the Agent era**: Ships with a **Radar Web Command Center** (`wakeme ui`) and a **zero-dependency stdio MCP Server** (`wakeme mcp`) so Claude Code, Cursor, or OpenClaw can deploy watches and read briefings natively.
 
 ---
 
@@ -82,7 +82,7 @@ wakeme init     # 3 questions · press Enter for a sensible default at every ste
 
 `wakeme init` walks you through:
 
-1. **🧠 Brain** — auto-detects the **zero-API-key local AI CLIs** you're already logged in to (Claude Code, Codex, Gemini, Qwen Code, Kimi, iFlow, CodeBuddy) and any API key already in your environment. Or pick DeepSeek / Qwen / Kimi / GLM / OpenAI / Anthropic (paste a key — input hidden), local Ollama, or the offline heuristic judge.
+1. **🧠 Brain** — auto-detects the **zero-API-key local AI CLIs** you're already logged in to (Claude Code, Codex, Gemini, Qwen Code, Kimi, iFlow, CodeBuddy, OpenCode, Grok) and any API key already in your environment. Or pick any API preset — OpenAI / Anthropic / Grok / Gemini / DeepSeek / Qwen / … (paste a key — input hidden), local Ollama, or the offline heuristic judge.
 2. **📣 Wake-up channel** — terminal + daily Markdown digest, or add Feishu / DingTalk / Telegram / Slack / Discord.
 3. **🌱 Starter watch** (optional) — seed `hn-ai` or `github-releases`.
 
@@ -135,7 +135,7 @@ wakeme run                 # Run one sweep across all due watches
 wakeme daemon              # Run 24/7 autonomous surveillance loop
 wakeme alerts              # Inspect structured intelligence briefings
 wakeme status              # View KPIs & tokens saved by L1 gate
-wakeme ui                  # Launch Dark Radar Command Center at http://127.0.0.1:8765
+wakeme ui                  # Launch the Radar Command Center at http://127.0.0.1:8765
 ```
 
 Or import ready-made blueprints from [`examples/watches.example.yaml`](examples/watches.example.yaml):
@@ -152,16 +152,16 @@ wakeme import examples/watches.example.yaml
 - **Quick-start template chips** under *Deploy new watch* fill in the prompt and URL in the active language.
 - **🧠 Brain pill** shows the active brain (`Heuristic`, `Claude CLI`, `DeepSeek`, …). Click it to see every detected local CLI and API preset with a copyable switch command. It reports availability only, never secrets.
 - **⚙ Settings** configures everything without a terminal; changes are saved to `~/.wakeme/config.yaml` (mode `600`, previous version kept as `.bak`) and apply immediately, no restart:
-  - **💻 Local AI CLIs** — see which of the 8 CLIs are installed and logged in. Claude Code, Codex and Kimi log in right from the page (official sign-in link + device code); Gemini, Qwen Code, iFlow and CodeBuddy show step-by-step instructions.
-  - **🌐 LLM API Keys** — paste a key for any of the 10 presets, pick a model, **Test Brain**, **Save & Activate**.
+  - **💻 Local AI CLIs** — see which of the 10 CLIs are installed and logged in. Missing one? **Install** sets it up with live progress, no terminal needed (npm-based CLIs need [Node.js](https://nodejs.org/)). Claude Code, Codex and Kimi log in right from the page (official sign-in link + device code); Gemini, Qwen Code, iFlow, CodeBuddy, OpenCode and Grok show step-by-step instructions.
+  - **🌐 LLM API Keys** — paste a key for any of the 14 presets, pick a model, **Test Brain**, **Save & Activate**.
   - **🔔 Wake-Up Channels** — Feishu, DingTalk, Telegram, Slack, Discord, webhook, Markdown, each with **Send Test**. New watches use every channel you set up; existing watches keep theirs.
-- **EN | 中文** toggle (remembered per browser). All API data is rendered as text, never HTML.
+- **EN | 中文** and **light / dark theme** toggles (light by default, remembered per browser). All API data is rendered as text, never HTML.
 
 ---
 
 ## Bring Your Own Model (BYOK) & Channels
 
-WakeMe works with the **AI coding CLIs you already pay for — zero API keys** — and with **one env var per provider** (base URL and default model are filled in for you), including first-class Chinese presets: **DeepSeek, Qwen 通义千问, Kimi 月之暗面, GLM 智谱, MiniMax, Doubao 豆包, SiliconFlow 硅基流动**. No vendor SDKs required. `wakeme init` picks one for you interactively.
+**14 API presets + 10 local AI CLIs.** WakeMe works with the **AI coding CLIs you already pay for — zero API keys** — and with **one env var per provider** (base URL and default model are filled in for you): OpenAI, Anthropic, xAI Grok, Google Gemini, OpenRouter, Groq, local Ollama, and first-class Chinese presets: **DeepSeek, Qwen 通义千问, Kimi 月之暗面, GLM 智谱, MiniMax, Doubao 豆包, SiliconFlow 硅基流动**. No vendor SDKs required. `wakeme init` picks one for you interactively.
 
 ```bash
 wakeme providers                           # see the active brain, every preset, and which CLIs are on your PATH
@@ -176,14 +176,19 @@ export ZHIPU_API_KEY="..."                 # GLM 智谱      → glm-4-flash
 export MINIMAX_API_KEY="..."               # MiniMax       → MiniMax-Text-01
 export ARK_API_KEY="..."                   # Doubao 豆包   → doubao-1-5-pro-32k
 export SILICONFLOW_API_KEY="sk-..."        # SiliconFlow   → Qwen/Qwen2.5-72B-Instruct
+export XAI_API_KEY="xai-..."               # xAI Grok      → grok-3-mini      (GROK_API_KEY also works)
+export GEMINI_API_KEY="..."                # Google Gemini → gemini-2.5-flash (GOOGLE_API_KEY also works)
+export OPENROUTER_API_KEY="sk-or-..."      # OpenRouter    → anthropic/claude-sonnet-4
+export GROQ_API_KEY="gsk_..."              # Groq          → llama-3.3-70b-versatile
 export WAKEME_LLM_MODEL="..."              # optional: override the model for whichever provider is active
 
 # Zero API key: reuse a logged-in local AI CLI (run as a subprocess with a timeout, never via a shell)
 wakeme --provider claude-cli run           # Claude Code   · also: codex-cli, gemini-cli, qwen-cli,
-wakeme --provider ollama run               # local Ollama  ·       kimi-cli, iflow-cli, codebuddy-cli, custom-cli
+wakeme --provider ollama run               # local Ollama  ·       kimi-cli, iflow-cli, codebuddy-cli,
+                                           #                 opencode-cli, grok-cli, custom-cli
 
-# Any other OpenAI-compatible endpoint (OpenRouter, vLLM, LM Studio, …)
-export OPENAI_API_KEY="sk-..." OPENAI_BASE_URL="https://openrouter.ai/api/v1" OPENAI_MODEL="..."
+# Any other OpenAI-compatible endpoint (vLLM, LM Studio, …)
+export OPENAI_API_KEY="sk-..." OPENAI_BASE_URL="https://llm.example.com/v1" OPENAI_MODEL="..."
 ```
 
 Local CLIs only run when you pick one explicitly (`--provider`, `WAKEME_LLM_PROVIDER`, or `llm.provider`). `provider: auto` never starts one unless you opt in with `WAKEME_CLI_AUTO=1`. If a CLI fails or times out, the offline heuristic judge takes over. See [`examples/config.example.yaml`](examples/config.example.yaml) for every option.
@@ -235,7 +240,7 @@ Agents that prefer the shell can read [`SKILL.md`](SKILL.md) and call `wakeme te
 | Structured `why_it_matters` + action | No | DIY | **Typed JSON Intel Cards** |
 | Offline / zero-API-key fallback | N/A | Breaks without key | **Deterministic Heuristic Judge** |
 | Local Radar Web UI (EN / 中文) + SQLite | No | No | **Built-in (`wakeme ui`)** |
-| Zero-API-Key AI CLI backends (Claude/Codex/Qwen/Kimi) | No | No | **8 CLIs + 10 API presets** |
+| Zero-API-Key AI CLI backends (Claude/Codex/Qwen/Kimi/OpenCode/Grok) | No | No | **10 CLIs + 14 API presets** |
 | Native MCP server for AI agents | No | No | **Built-in (`wakeme mcp`)** |
 | Guided onboarding | No | No | **Wizard + 5 templates + one-click demo** |
 | Feishu / DingTalk / Slack / Discord / Telegram | Extra glue | DIY | **Out of the box** |
@@ -248,8 +253,9 @@ Agents that prefer the shell can read [`SKILL.md`](SKILL.md) and call `wakeme te
 - **Secret redaction**: API keys, webhook tokens, and custom request headers are masked in config output and never exposed by the Web API.
 - **Private config**: `wakeme init` creates `~/.wakeme/config.yaml` with mode `600` from the very first byte.
 - **Localhost CSRF protection**: Write endpoints on the Web UI reject cross-origin browser requests (`403 Forbidden`).
-- **Local-only settings**: The Settings and CLI-login endpoints answer only this computer and refuse public host names (DNS-rebinding protection), because they decide which program WakeMe runs. Behind your own authenticated proxy, set `WAKEME_UI_TRUST_REMOTE=1`.
+- **Local-only settings**: The Settings, CLI-login and CLI-install endpoints answer only this computer and refuse public host names (DNS-rebinding protection), because they decide which program WakeMe runs. Behind your own authenticated proxy, set `WAKEME_UI_TRUST_REMOTE=1`.
 - **Write-only secrets in the UI**: Saved keys, tokens and webhooks are only ever shown masked. Logins run a fixed list of official commands, and their output is token-redacted.
+- **Whitelisted installs**: The Install button sends only a CLI's name. WakeMe runs that CLI's hardcoded official command (no shell, 5-minute limit) and withholds your API keys and webhook secrets from the installer.
 - **Hard fetch guardrails**: Enforced request timeouts and a strict 2 MB streaming response size cap prevent runaway fetches.
 
 ---

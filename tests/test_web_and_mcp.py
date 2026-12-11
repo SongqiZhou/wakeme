@@ -222,6 +222,34 @@ def test_dashboard_script_passes_node_check(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
 
 
+def test_calm_light_dark_theme_toggle() -> None:
+    html = _index_html()
+    header = html.split('<header class="top">', 1)[1].split("</header>", 1)[0]
+    assert 'id="theme-btn"' in header and 'data-i18n-aria="theme.to_dark"' in header
+    # Light is the default; dark applies only when it was saved.
+    assert '<html lang="en" data-theme="light">' in html
+    assert '<meta name="color-scheme" content="light">' in html
+    js = _main_script(html)
+    assert 'let theme = "light"' in js and 'localStorage.getItem("wakeme_theme") === "dark"' in js
+    assert "document.documentElement.dataset.theme = theme" in js
+    # The theme is the only value written to storage outside localStorage.setItem (whose keys are
+    # allowlisted in test_web_settings_and_cli_auth.py).
+    assert re.findall(r"localStorage(?:\.(\w+)|\[[^\]]*\])\s*=(?!=)", js) == ["wakeme_theme"]
+    # Both themes define every colour the light one does.
+    css = html.split("<style>", 1)[1].split("</style>", 1)[0]
+    light, dark = (set(re.findall(r"(--[\w-]+):", css.split(sel, 1)[1].split("}", 1)[0]))
+                   for sel in (":root {", ':root[data-theme="dark"] {'))
+    shared = {"--on-fill", "--dot-ok", "--dot-info", "--dot-warn", "--dot-bad", "--radius", "--mono", "--sans"}
+    assert light - dark == shared and dark <= light
+
+
+def test_dashboard_has_no_decorative_motion_or_gradients() -> None:
+    css = _index_html().split("<style>", 1)[1].split("</style>", 1)[0]
+    assert re.findall(r"@keyframes (\w+)", css) == ["spin"]  # the in-flight request spinner only
+    for effect in ("gradient(", "drop-shadow(", "background-image", "text-shadow"):
+        assert effect not in css, effect
+
+
 def test_served_dashboard_includes_bilingual_toggle(web_app: WakeMeWebApp) -> None:
     resp = call(web_app, "GET", "/")
     assert resp.status_code == 200

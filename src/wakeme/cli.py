@@ -150,8 +150,8 @@ def friendly_errors(func: F) -> F:
 
 PROVIDER_HELP = (
     "LLM brain for this invocation: auto | none | openai | anthropic | deepseek | qwen | kimi | glm | minimax | "
-    "doubao | siliconflow | ollama | claude-cli | codex-cli | gemini-cli | qwen-cli | kimi-cli | iflow-cli | "
-    "codebuddy-cli | custom-cli. See `wakeme providers`."
+    "doubao | siliconflow | grok | gemini | openrouter | groq | ollama | claude-cli | codex-cli | gemini-cli | "
+    "qwen-cli | kimi-cli | iflow-cli | codebuddy-cli | opencode-cli | grok-cli | custom-cli. See `wakeme providers`."
 )
 
 

@@ -11,6 +11,7 @@ import httpx
 import pytest
 from rich.console import Console
 
+from wakeme import providers
 from wakeme.fetchers import FetchResult
 from wakeme.models import AppConfig, ChannelConfig, LLMConfig, SourceType
 from wakeme.storage import Storage
@@ -25,7 +26,8 @@ _ENV_VARS = [
     "SLACK_WEBHOOK_URL", "DISCORD_WEBHOOK_URL", "WAKEME_WEBHOOK_URL", "GITHUB_TOKEN", "GH_TOKEN",
     # provider presets + local CLI backends
     "DEEPSEEK_API_KEY", "DASHSCOPE_API_KEY", "MOONSHOT_API_KEY", "KIMI_API_KEY", "ZHIPU_API_KEY",
-    "ZHIPUAI_API_KEY", "MINIMAX_API_KEY", "ARK_API_KEY", "SILICONFLOW_API_KEY", "WAKEME_LLM_MODEL",
+    "ZHIPUAI_API_KEY", "MINIMAX_API_KEY", "ARK_API_KEY", "SILICONFLOW_API_KEY", "XAI_API_KEY", "GROK_API_KEY",
+    "GEMINI_API_KEY", "GOOGLE_API_KEY", "OPENROUTER_API_KEY", "GROQ_API_KEY", "WAKEME_LLM_MODEL",
     "WAKEME_LLM_BASE_URL", "WAKEME_CLI_COMMAND", "WAKEME_CLI_TIMEOUT", "WAKEME_CLI_AUTO",
 ]
 
@@ -43,6 +45,8 @@ def hermetic_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     home = tmp_path / "wh-home"
     monkeypatch.setenv("WAKEME_HOME", str(home))
     monkeypatch.chdir(tmp_path)
+    # AI CLIs installed on this computer (~/.local/bin, Homebrew, …) must not influence the tests.
+    monkeypatch.setattr(providers, "USER_BIN_DIRS", ())
 
     async def _no_async_network(self: Any, request: httpx.Request) -> httpx.Response:
         raise RuntimeError(f"Real network access is disabled in tests: {request.method} {request.url}")

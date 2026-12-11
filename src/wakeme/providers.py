@@ -19,7 +19,9 @@ from __future__ import annotations
 import os
 import shlex
 import shutil
+import sysconfig
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable, Literal, Mapping
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -38,8 +40,10 @@ __all__ = [
     "PROVIDER_ALIASES",
     "PROVIDER_NAMES",
     "ProviderReport",
+    "USER_BIN_DIRS",
     "brain_display_name",
     "build_cli_argv",
+    "cli_search_path",
     "detect_available_providers",
     "is_cli_provider",
     "normalize_provider_name",
@@ -64,6 +68,8 @@ class APIPreset:
     #: ``LLMConfig`` attribute holding the key (``None`` = no key needed, e.g. Ollama).
     config_field: str | None = None
     docs_url: str = ""
+    #: Short name for the UI when it is not simply the first word of ``label``.
+    display: str = ""
 
     @property
     def requires_key(self) -> bool:
@@ -108,6 +114,16 @@ API_PRESETS: dict[str, APIPreset] = {
         APIPreset("anthropic", "Anthropic Claude", "Global", "anthropic", "https://api.anthropic.com",
                   "claude-opus-5-5", ("ANTHROPIC_API_KEY",), "anthropic_api_key",
                   "https://console.anthropic.com/settings/keys"),
+        APIPreset("grok", "xAI Grok", "Global", "openai", "https://api.x.ai/v1", "grok-3-mini",
+                  ("XAI_API_KEY", "GROK_API_KEY"), "xai_api_key", "https://console.x.ai/", "Grok"),
+        APIPreset("gemini", "Google Gemini", "Global", "openai",
+                  "https://generativelanguage.googleapis.com/v1beta/openai", "gemini-2.5-flash",
+                  ("GEMINI_API_KEY", "GOOGLE_API_KEY"), "gemini_api_key", "https://aistudio.google.com/apikey", "Gemini"),
+        APIPreset("openrouter", "OpenRouter", "Global", "openai", "https://openrouter.ai/api/v1",
+                  "anthropic/claude-sonnet-4", ("OPENROUTER_API_KEY",), "openrouter_api_key",
+                  "https://openrouter.ai/settings/keys"),
+        APIPreset("groq", "Groq", "Global", "openai", "https://api.groq.com/openai/v1", "llama-3.3-70b-versatile",
+                  ("GROQ_API_KEY",), "groq_api_key", "https://console.groq.com/keys"),
         APIPreset("deepseek", "DeepSeek 深度求索", "China", "openai", "https://api.deepseek.com/v1", "deepseek-chat",
                   ("DEEPSEEK_API_KEY",), "deepseek_api_key", "https://platform.deepseek.com/api_keys"),
         APIPreset("qwen", "Qwen 通义千问 (DashScope)", "China", "openai",
@@ -147,6 +163,10 @@ CLI_BACKENDS: dict[str, CLIBackend] = {
                    "npm i -g @iflow-ai/iflow-cli && iflow"),
         CLIBackend("codebuddy-cli", "CodeBuddy CLI 腾讯", "Tencent", "codebuddy", ("-p", PROMPT_PLACEHOLDER),
                    "npm i -g @tencent-ai/codebuddy-code && codebuddy"),
+        CLIBackend("opencode-cli", "OpenCode", "open-source", "opencode", ("run", PROMPT_PLACEHOLDER),
+                   "npm install -g @opencode/cli && opencode"),
+        CLIBackend("grok-cli", "Grok CLI", "xAI", "grok", ("-p", PROMPT_PLACEHOLDER),
+                   "npm install -g @xai-official/grok && grok"),
         CLIBackend("custom-cli", "Custom CLI", "you", None, (),
                    'llm.cli_command: ["my-cli", "-p", "{prompt}"]  (or $WAKEME_CLI_COMMAND)'),
     )
@@ -155,10 +175,12 @@ CLI_BACKENDS: dict[str, CLIBackend] = {
 #: Order in which ``provider: auto`` tries keyed API presets (Ollama needs an explicit opt-in).
 API_AUTO_ORDER: tuple[str, ...] = (
     "openai", "anthropic", "deepseek", "qwen", "kimi", "glm", "minimax", "doubao", "siliconflow",
+    "grok", "gemini", "openrouter", "groq",
 )
 #: Order in which ``provider: auto`` falls back to local CLIs (only with ``allow_cli_auto``).
 CLI_AUTO_ORDER: tuple[str, ...] = (
     "custom-cli", "claude-cli", "codex-cli", "gemini-cli", "qwen-cli", "kimi-cli", "iflow-cli", "codebuddy-cli",
+    "opencode-cli", "grok-cli",
 )
 
 PROVIDER_NAMES: tuple[str, ...] = ("auto", "none", *API_PRESETS, *CLI_BACKENDS)
@@ -170,8 +192,9 @@ PROVIDER_ALIASES: dict[str, str] = {
     "moonshot": "kimi",
     "zhipu": "glm", "bigmodel": "glm", "chatglm": "glm",
     "volcengine": "doubao", "ark": "doubao",
+    "xai": "grok", "google": "gemini",
     "claude-code": "claude-cli", "codex": "codex-cli", "openai-codex": "codex-cli",
-    "gemini": "gemini-cli", "qwen-code": "qwen-cli", "iflow": "iflow-cli",
+    "opencode": "opencode-cli", "grok-code": "grok-cli", "qwen-code": "qwen-cli", "iflow": "iflow-cli",
     "codebuddy": "codebuddy-cli", "cli": "custom-cli",
 }
 
@@ -194,10 +217,29 @@ def brain_display_name(name: str | None) -> str:
     if not name or name in ("none", "auto"):
         return "Heuristic"
     if name in API_PRESETS:
-        return API_PRESETS[name].label.split()[0]
+        return API_PRESETS[name].display or API_PRESETS[name].label.split()[0]
     if name in CLI_BACKENDS:
         return f"{CLI_BACKENDS[name].label.split()[0]} CLI"
     return name
+
+
+#: Where installers put CLIs for the current user. Often missing from ``PATH`` when WakeMe was started
+#: by a double-click, or when the CLI was installed after WakeMe started.
+USER_BIN_DIRS: tuple[str, ...] = (
+    "~/.local/bin", "~/.npm-global/bin", "/opt/homebrew/bin", "~/.opencode/bin",
+    *(("~/AppData/Roaming/npm",) if os.name == "nt" else ()),
+    *((sysconfig.get_path("scripts", f"{os.name}_user"),) if f"{os.name}_user" in sysconfig.get_scheme_names() else ()),
+)
+
+
+def cli_search_path(env: Mapping[str, str] | None = None) -> str:
+    """``PATH`` followed by the existing :data:`USER_BIN_DIRS`: where WakeMe looks for (and runs) CLIs."""
+    path = (os.environ if env is None else env).get("PATH")
+    if path is None:
+        path = os.environ.get("PATH", os.defpath)
+    known = path.split(os.pathsep)
+    extra = [d for d in (str(Path(p).expanduser()) for p in USER_BIN_DIRS) if d not in known and os.path.isdir(d)]
+    return os.pathsep.join([*([path] if path else []), *dict.fromkeys(extra)])
 
 
 def is_cli_provider(name: str | None) -> bool:
@@ -298,7 +340,7 @@ def detect_available_providers(
     """
     env = os.environ if env is None else env
     which = which or shutil.which
-    path_env = env.get("PATH")
+    path_env = cli_search_path(env)
     llm = _llm_of(config)
     resolved = llm.resolved_provider()
 
@@ -306,7 +348,7 @@ def detect_available_providers(
         if not binary:
             return None
         try:
-            return which(binary, path=path_env) if path_env is not None else which(binary)
+            return which(binary, path=path_env)
         except TypeError:  # simple test doubles that only take the binary
             return which(binary)
 

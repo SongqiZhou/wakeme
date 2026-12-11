@@ -1,392 +1,385 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="light">
 <title data-i18n="meta.title">WakeMe · Radar Command Center</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23070B14' stroke='%2310B981' stroke-width='2'/%3E%3Cpath d='M16 7.5c-3 0-5.2 2.3-5.2 5.4v3.3l-1.7 2.5c-.3.5 0 1.1.6 1.1h12.6c.6 0 .9-.6.6-1.1l-1.7-2.5v-3.3c0-3.1-2.2-5.4-5.2-5.4z' fill='%2310B981'/%3E%3Cpath d='M13.9 22.3a2.1 2.1 0 0 0 4.2 0' fill='none' stroke='%2306B6D4' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30' fill='none' stroke='%23FFFFFF' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='30' height='30' rx='8' fill='%230F766E' stroke='none'/%3E%3Cpath d='M15 8a4.6 4.6 0 0 0-4.6 4.6v3.1L9 18.3h12l-1.4-2.6v-3.1A4.6 4.6 0 0 0 15 8z'/%3E%3Cpath d='M13.3 21.2a1.9 1.9 0 0 0 3.4 0'/%3E%3C/svg%3E">
 <style>
+  /* Two calm themes from one token set: light by default, matte charcoal via <html data-theme="dark">.
+     Status is carried by a soft tint or a small dot, never by glow, gradient or motion. */
   :root {
-    --bg: #070B14;
-    --surface: #0D1526;
-    --surface-2: #111B30;
-    --surface-3: #16223B;
-    --border: rgba(148, 163, 184, 0.13);
-    --border-strong: rgba(148, 163, 184, 0.24);
-    --text: #E2E8F0;
-    --muted: #94A3B8;
-    --dim: #64748B;
-    --emerald: #10B981;
-    --emerald-soft: rgba(16, 185, 129, 0.14);
-    --cyan: #06B6D4;
-    --cyan-soft: rgba(6, 182, 212, 0.13);
-    --amber: #F59E0B;
-    --amber-soft: rgba(245, 158, 11, 0.14);
-    --red: #EF4444;
-    --red-soft: rgba(239, 68, 68, 0.15);
-    --slate-soft: rgba(148, 163, 184, 0.12);
-    --radius: 14px;
+    color-scheme: light;
+    --bg: #F6F7F9;
+    --surface: #FFFFFF;
+    --surface-2: #F9FAFB;
+    --surface-3: #F1F3F6;
+    --border: #E5E7EB;
+    --border-strong: #D1D5DB;
+    --text: #111827;
+    --muted: #525B6B;
+    --dim: #8A94A6;
+    --accent: #0F766E;
+    --accent-soft: rgba(15, 118, 110, 0.08);
+    --accent-line: rgba(15, 118, 110, 0.32);
+    --fill: #0F766E;
+    --fill-hover: #115E59;
+    --on-fill: #FFFFFF;
+    --bad-bg: #FEF2F2;  --bad-text: #B91C1C;  --bad-line: #FECACA;
+    --warn-bg: #FFFBEB; --warn-text: #B45309; --warn-line: #FDE68A;
+    --info-bg: #EFF6FF; --info-text: #1D4ED8; --info-line: #BFDBFE;
+    --ok-bg: #ECFDF5;   --ok-text: #047857;   --ok-line: #A7F3D0;
+    /* 6–7px status dots: the only saturated colour on the page */
+    --dot-ok: #10B981;
+    --dot-info: #06B6D4;
+    --dot-warn: #F59E0B;
+    --dot-bad: #EF4444;
+    --code-bg: #F6F7F9;
+    --code-ink: #0D1526;
+    --backdrop: rgba(15, 23, 42, 0.42);
+    --shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-pop: 0 12px 32px -12px rgba(15, 23, 42, 0.22);
+    --radius: 12px;
     --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code", Menlo, Consolas, monospace;
     --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
   }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #111318;
+    --surface: #181B22;
+    --surface-2: #1E222B;
+    --surface-3: #252A36;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --text: #E5E7EB;
+    --muted: #9CA3AF;
+    --dim: #6B7280;
+    --accent: #2DD4BF;
+    --accent-soft: rgba(45, 212, 191, 0.08);
+    --accent-line: rgba(45, 212, 191, 0.3);
+    --fill: #0F766E;         /* large areas stay deep; the light teal is for text and lines */
+    --fill-hover: #11857C;
+    --bad-bg: rgba(248, 113, 113, 0.1);  --bad-text: #F0A5A5;  --bad-line: rgba(248, 113, 113, 0.24);
+    --warn-bg: rgba(251, 191, 36, 0.09); --warn-text: #E3C27E; --warn-line: rgba(251, 191, 36, 0.22);
+    --info-bg: rgba(96, 165, 250, 0.1);  --info-text: #A3C1EE; --info-line: rgba(96, 165, 250, 0.24);
+    --ok-bg: rgba(52, 211, 153, 0.09);   --ok-text: #8FCFB4;   --ok-line: rgba(52, 211, 153, 0.22);
+    --code-bg: #14171D;
+    --code-ink: #E5E7EB;
+    --backdrop: rgba(0, 0, 0, 0.55);
+    --shadow: none;
+    --shadow-pop: 0 12px 32px -12px #070B14;
+  }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   html, body { margin: 0; }
   body {
-    min-height: 100vh;
-    background-color: var(--bg);
-    background-image:
-      radial-gradient(1200px 600px at 85% -10%, rgba(6, 182, 212, 0.08), transparent 60%),
-      radial-gradient(900px 500px at -10% 10%, rgba(16, 185, 129, 0.07), transparent 60%),
-      radial-gradient(rgba(148, 163, 184, 0.085) 1px, transparent 1px);
-    background-size: auto, auto, 22px 22px;
-    background-attachment: fixed;
-    color: var(--text);
-    font: 14px/1.5 var(--sans);
-    -webkit-font-smoothing: antialiased;
+    min-height: 100vh; background: var(--bg); color: var(--text);
+    font: 14px/1.6 var(--sans); -webkit-font-smoothing: antialiased;
   }
-  a { color: var(--cyan); text-decoration: none; }
+  a { color: var(--accent); text-decoration: none; }
   a:hover { text-decoration: underline; }
   button, input, select { font: inherit; color: inherit; }
-  :focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
-  .wrap { max-width: 1480px; margin: 0 auto; padding: 20px 24px 48px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 56px; }
 
   /* ---------------------------------------------------------------- header */
-  header.top {
-    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
-    padding: 6px 0 18px; border-bottom: 1px solid var(--border); margin-bottom: 20px;
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 14px 20px; flex-wrap: wrap; margin-bottom: 20px; }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .brand svg { width: 30px; height: 30px; flex: none; color: var(--accent); }
+  .brand .tile { fill: var(--accent-soft); stroke: var(--accent-line); }
+  /* Markup says WAKE + ME; shown in title case as "WakeMe". */
+  .brand h1 { margin: 0; font-size: 17px; line-height: 1.3; font-weight: 650; letter-spacing: -0.01em; text-transform: lowercase; }
+  .brand h1 span { display: inline-block; }
+  .brand h1::first-letter, .brand h1 span::first-letter { text-transform: uppercase; }
+  .brand p { margin: 0; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+  .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  /* data freshness: connection on the left, refresh controls on the right */
+  .statusbar {
+    flex: 1 0 100%; display: flex; align-items: center; gap: 8px 16px; flex-wrap: wrap;
+    padding-top: 12px; border-top: 1px solid var(--border); color: var(--muted); font-size: 12.5px;
   }
-  .brand { display: flex; align-items: center; gap: 14px; }
-  .brand svg { width: 46px; height: 46px; flex: none; filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.35)); }
-  .brand h1 { margin: 0; font-size: 19px; letter-spacing: 0.16em; font-weight: 750; }
-  .brand h1 span { color: var(--emerald); }
-  .brand p { margin: 1px 0 0; color: var(--muted); font-size: 12.5px; letter-spacing: 0.02em; }
-  .sweep { transform-origin: 32px 32px; animation: sweep 4s linear infinite; }
-  @keyframes sweep { to { transform: rotate(360deg); } }
-  .pulse { transform-origin: 32px 32px; animation: pulse 2.8s ease-out infinite; }
-  .pulse.p2 { animation-delay: 1.4s; }
-  @keyframes pulse { from { transform: scale(.6); opacity: .85; } to { transform: scale(1.45); opacity: 0; } }
-  .bell { transform-origin: 32px 18px; animation: ring 5s ease-in-out infinite; }
-  @keyframes ring { 0%, 84%, 100% { transform: rotate(0); } 87% { transform: rotate(9deg); } 90% { transform: rotate(-8deg); } 93% { transform: rotate(5deg); } 96% { transform: rotate(-3deg); } }
-  .controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-  .chip {
-    display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px; border-radius: 999px;
-    background: var(--surface); border: 1px solid var(--border); color: var(--muted); font-size: 12px; white-space: nowrap;
-  }
-  .chip b { color: var(--text); font-weight: 600; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); flex: none; }
-  .dot.live { background: var(--emerald); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.6); animation: ping 2s infinite; }
-  .dot.down { background: var(--red); }
-  @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(16,185,129,.55); } 70% { box-shadow: 0 0 0 8px rgba(16,185,129,0); } 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); } }
-  .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; color: var(--muted); font-size: 12.5px; }
+  .statusbar .push { margin-left: auto; }
+  .status { display: inline-flex; align-items: center; gap: 7px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); flex: none; }
+  .dot.live { background: var(--dot-ok); }
+  .dot.down { background: var(--dot-bad); }
+  .dot.idle { background: var(--dot-warn); }
+  .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
   .switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-  .switch .track { width: 34px; height: 19px; border-radius: 999px; background: var(--surface-3); border: 1px solid var(--border-strong); position: relative; transition: background .2s; }
-  .switch .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 13px; height: 13px; border-radius: 50%; background: var(--muted); transition: transform .2s, background .2s; }
-  .switch input:checked + .track { background: var(--emerald-soft); border-color: rgba(16,185,129,.5); }
-  .switch input:checked + .track::after { transform: translateX(15px); background: var(--emerald); }
-  .switch input:focus-visible + .track { outline: 2px solid var(--cyan); outline-offset: 2px; }
-  /* language pill: EN | 中文 */
-  .lang {
-    display: inline-flex; align-items: center; padding: 2px; border-radius: 999px;
-    background: var(--surface); border: 1px solid var(--border-strong);
-  }
-  .lang button {
-    border: 0; background: transparent; color: var(--dim); cursor: pointer; border-radius: 999px;
-    padding: 3px 11px; font-size: 12px; font-weight: 700; letter-spacing: .05em; line-height: 1.4;
-    transition: background .18s, color .18s, box-shadow .18s;
-  }
+  .switch .track { width: 30px; height: 18px; border-radius: 999px; background: var(--border-strong); position: relative; transition: background .15s; }
+  .switch .track::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #FFFFFF; transition: transform .15s; }
+  .switch input:checked + .track { background: var(--fill); }
+  .switch input:checked + .track::after { transform: translateX(12px); }
+  .switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
+  /* language: EN | 中文 */
+  .lang { display: inline-flex; align-items: center; height: 34px; padding: 2px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); }
+  .lang button { height: 28px; border: 0; background: transparent; color: var(--muted); cursor: pointer; border-radius: 6px; padding: 0 9px; font-size: 12.5px; font-weight: 500; }
   .lang button:hover { color: var(--text); }
-  .lang button[aria-pressed="true"] { background: var(--emerald-soft); color: #6EE7B7; box-shadow: inset 0 0 0 1px rgba(16,185,129,.45); }
-  .lang .sep { width: 1px; height: 12px; background: var(--border-strong); margin: 0 1px; }
+  .lang button[aria-pressed="true"] { background: var(--surface-3); color: var(--text); font-weight: 600; }
+  .lang .sep { width: 1px; height: 12px; background: var(--border); margin: 0 2px; }
 
   /* ---------------------------------------------------------------- buttons */
   .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 13px;
-    border-radius: 9px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text);
-    font-size: 12.5px; font-weight: 600; cursor: pointer; transition: border-color .15s, background .15s, transform .05s; white-space: nowrap;
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 34px; padding: 5px 12px;
+    border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    font-size: 13px; font-weight: 500; line-height: 1.4; cursor: pointer; white-space: nowrap;
+    transition: background .12s, border-color .12s, color .12s;
   }
-  .btn:hover { border-color: rgba(6, 182, 212, 0.55); background: var(--surface-3); }
-  .btn:active { transform: translateY(1px); }
-  .btn[disabled] { opacity: .55; cursor: progress; }
-  .btn.primary { background: linear-gradient(180deg, #12C48B, #0E9F70); border-color: rgba(16,185,129,.9); color: #03140E; }
-  .btn.primary:hover { background: linear-gradient(180deg, #19D497, #10B07C); }
-  .btn.cyan { border-color: rgba(6,182,212,.45); color: #A5F3FC; }
-  .btn.danger { color: #FCA5A5; }
-  .btn.danger:hover { border-color: rgba(239,68,68,.6); background: var(--red-soft); }
-  .btn.ghost { background: transparent; }
-  .btn.demo {
-    border-color: rgba(245,158,11,.6); color: #FDE68A;
-    background: linear-gradient(180deg, rgba(245,158,11,.16), rgba(245,158,11,.06));
-    box-shadow: 0 0 0 0 rgba(245,158,11,.4); animation: glow 3.2s ease-in-out infinite;
-  }
-  .btn.demo:hover { border-color: #F59E0B; background: rgba(245,158,11,.22); }
-  .btn.demo[disabled] { animation: none; }
-  @keyframes glow { 0%, 100% { box-shadow: 0 0 0 0 rgba(245,158,11,0); } 50% { box-shadow: 0 0 18px -2px rgba(245,158,11,.35); } }
-  /* brain status pill (a real button: opens the brain drawer) */
-  button.chip.brain { cursor: pointer; transition: border-color .15s, color .15s; }
-  button.chip.brain:hover { border-color: rgba(139,92,246,.6); color: var(--text); }
-  button.chip.brain .glyph { font-size: 13px; line-height: 1; }
-  button.chip.brain b { color: #C4B5FD; }
-  button.chip.brain[data-mode="heuristic"] b { color: #FCD34D; }
-  button.chip.brain.warn { border-color: rgba(245,158,11,.55); }
-  button.chip.brain .caret { color: var(--dim); font-size: 10px; }
-  .spinner { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
+  .btn:hover { background: var(--surface-3); border-color: var(--border-strong); text-decoration: none; }
+  .btn[disabled] { opacity: .5; cursor: not-allowed; }
+  .btn.primary { background: var(--fill); border-color: var(--fill); color: var(--on-fill); }
+  .btn.primary:hover { background: var(--fill-hover); border-color: var(--fill-hover); }
+  .btn.cyan { color: var(--accent); }
+  .btn.danger { color: var(--muted); }
+  .btn.danger:hover { background: var(--bad-bg); border-color: var(--bad-line); color: var(--bad-text); }
+  .btn.ghost { background: transparent; color: var(--muted); }
+  .btn.ghost:hover { background: var(--surface-3); color: var(--text); }
+  .btn.icon { width: 34px; padding: 0; color: var(--muted); }
+  .btn.icon:hover { color: var(--text); }
+  #theme-btn .sun, [data-theme="dark"] #theme-btn .moon { display: none; }
+  [data-theme="dark"] #theme-btn .sun { display: block; }
+  /* brain button: opens the brain drawer */
+  .btn.brain { color: var(--muted); }
+  .btn.brain .glyph { font-size: 13px; line-height: 1; filter: grayscale(1); opacity: .75; }
+  .btn.brain b { color: var(--text); font-weight: 600; }
+  .btn.brain.warn { border-color: var(--warn-line); background: var(--warn-bg); }
+  .btn.brain.warn b { color: var(--warn-text); }
+  .btn.brain .caret { color: var(--dim); font-size: 10px; }
+  .spinner { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .8s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
 
-  /* ---------------------------------------------------------------- KPIs */
-  .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
-  .kpi {
-    position: relative; overflow: hidden; padding: 14px 16px 13px; border-radius: var(--radius);
-    background: linear-gradient(180deg, rgba(255,255,255,.018), transparent), var(--surface); border: 1px solid var(--border);
+  /* ---------------------------------------------------------------- KPI strip */
+  .kpis {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 16px 0; margin-bottom: 20px;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow);
   }
-  .kpi::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--accent, var(--cyan)); opacity: .9; }
-  .kpi .label { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12.5px; }
-  .kpi .label svg { width: 15px; height: 15px; color: var(--accent, var(--cyan)); flex: none; }
-  .kpi .value { margin-top: 6px; font-size: 28px; line-height: 1.1; font-weight: 650; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
-  .kpi .hint { margin-top: 4px; color: var(--dim); font-size: 12px; min-height: 18px; }
+  .kpi { padding: 0 20px; min-width: 0; }
+  .kpi + .kpi { border-left: 1px solid var(--border); }
+  .kpi .label { color: var(--muted); font-size: 12.5px; }
+  .kpi .value { font-size: 22px; line-height: 1.4; font-weight: 600; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .kpi .hint { color: var(--muted); font-size: 12px; line-height: 1.5; min-height: 18px; }
 
   /* ---------------------------------------------------------------- panels */
-  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
-  .panel > .head {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
-    padding: 13px 16px; border-bottom: 1px solid var(--border);
-  }
-  .panel > .head h2 { margin: 0; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: #CBD5E1; display: flex; align-items: center; gap: 9px; }
-  .panel > .head h2 .count { color: var(--dim); font-weight: 600; letter-spacing: .02em; }
-  .panel > .body { padding: 14px 16px 16px; }
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); min-width: 0; }
+  .panel > .head { display: flex; align-items: center; justify-content: space-between; gap: 10px 12px; flex-wrap: wrap; min-height: 63px; padding: 14px 20px; border-bottom: 1px solid var(--border); }
+  .panel > .head h2 { margin: 0; font-size: 15px; line-height: 1.4; font-weight: 600; }
+  .panel > .head h2 .count { color: var(--muted); font-size: 13px; font-weight: 400; }
+  .panel > .head .note { color: var(--muted); font-size: 12.5px; }
+  .panel > .body { padding: 20px; }
 
-  /* composer */
-  .composer { margin-bottom: 18px; }
-  .composer form { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1.6fr) 175px auto; gap: 10px; align-items: end; }
-  .field label { display: block; font-size: 11.5px; color: var(--muted); margin: 0 0 5px 2px; letter-spacing: .04em; }
+  /* composer: the question gets a full row, the details sit under it */
+  .composer { margin-bottom: 20px; }
+  .composer form { display: grid; grid-template-columns: minmax(0, 1fr) 200px auto; gap: 14px 12px; align-items: end; }
+  .composer .f-prompt { grid-column: 1 / -1; }
+  .field label { display: block; font-size: 12.5px; color: var(--muted); margin: 0 0 5px; }
   .field input, .field select {
-    width: 100%; height: 40px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--border-strong);
-    background: #0A1120; color: var(--text); outline: none; transition: border-color .15s, box-shadow .15s;
+    width: 100%; height: 40px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--border-strong);
+    background: var(--surface); color: var(--text); outline: none; transition: border-color .12s, box-shadow .12s;
   }
-  .field input::placeholder { color: var(--dim); }
-  .field input:focus, .field select:focus { border-color: rgba(16,185,129,.7); box-shadow: 0 0 0 3px rgba(16,185,129,.15); }
-  .composer .btn.primary { height: 40px; padding: 0 18px; font-size: 13px; }
-  .composer .extras { display: flex; align-items: center; gap: 8px 14px; flex-wrap: wrap; margin-top: 11px; color: var(--dim); font-size: 12px; }
-  .composer .extras .ex {
-    border: 1px dashed var(--border-strong); background: transparent; color: var(--muted); border-radius: 999px;
-    padding: 3px 10px; cursor: pointer; font-size: 12px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  }
-  .composer .extras .ex:hover { color: var(--text); border-color: rgba(6,182,212,.55); }
-  .composer .tpls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 11px; color: var(--dim); font-size: 12px; }
+  .field input::placeholder { color: var(--dim); opacity: 1; }
+  .field input:focus, .field select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .composer .btn.primary { height: 40px; padding: 0 18px; }
+  .composer .tpls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; color: var(--muted); font-size: 12.5px; }
   .composer .tpls .ex {
-    border: 1px solid rgba(16,185,129,.35); background: var(--emerald-soft); color: #A7F3D0; border-radius: 999px;
-    padding: 4px 11px; cursor: pointer; font-size: 12px; font-weight: 600; white-space: nowrap;
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--muted); border-radius: 8px;
+    padding: 4px 10px; cursor: pointer; font-size: 12.5px; white-space: nowrap; filter: grayscale(1);
   }
-  .composer .tpls .ex:hover { border-color: rgba(16,185,129,.8); color: #ECFDF5; }
-  .composer .tpls .ex[aria-pressed="true"] { border-color: var(--emerald); box-shadow: inset 0 0 0 1px rgba(16,185,129,.6); }
-  .tpl-hint { color: #FCD34D; font-size: 12px; min-height: 0; }
-  .check { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); cursor: pointer; }
-  .check input { accent-color: var(--emerald); }
+  .composer .tpls .ex:hover { border-color: var(--border-strong); background: var(--surface-3); color: var(--text); }
+  .composer .tpls .ex[aria-pressed="true"] { border-color: var(--accent-line); background: var(--accent-soft); color: var(--accent); filter: none; }
+  .composer .extras { display: flex; align-items: center; gap: 6px 16px; flex-wrap: wrap; margin-top: 12px; font-size: 12.5px; }
+  .tpl-hint { color: var(--muted); font-size: 12.5px; }
+  .check { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); cursor: pointer; }
+  .check input { accent-color: var(--fill); margin: 0; }
 
-  .grid2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 18px; align-items: start; margin-bottom: 18px; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; margin-bottom: 20px; }
   .scroll { max-height: 860px; overflow: auto; }
-  .scroll::-webkit-scrollbar { width: 10px; } .scroll::-webkit-scrollbar-thumb { background: var(--surface-3); border-radius: 10px; border: 2px solid var(--surface); }
+  .scroll, .tele-wrap, .diff, .s-log { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 
   /* fleet cards */
-  .fleet { display: grid; gap: 12px; }
-  .wcard { border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); padding: 13px 14px 12px; transition: border-color .2s; }
-  .wcard:hover { border-color: var(--border-strong); }
-  .wcard.paused { opacity: .78; }
-  .wcard .row1 { display: flex; align-items: flex-start; gap: 10px; }
-  .wcard .name { font-weight: 650; font-size: 14.5px; line-height: 1.3; word-break: break-word; flex: 1; min-width: 0; }
-  .wcard .wid { font-family: var(--mono); color: var(--dim); font-size: 11.5px; margin-left: 6px; font-weight: 500; }
-  .src { font: 600 10.5px/1 var(--mono); letter-spacing: .06em; padding: 5px 7px; border-radius: 6px; background: var(--cyan-soft); color: #67E8F9; border: 1px solid rgba(6,182,212,.25); flex: none; margin-top: 1px; }
-  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 650; border: 1px solid transparent; white-space: nowrap; flex: none; }
-  .badge.active { background: var(--emerald-soft); color: #6EE7B7; border-color: rgba(16,185,129,.35); }
-  .badge.paused { background: var(--amber-soft); color: #FCD34D; border-color: rgba(245,158,11,.35); }
-  .badge.running { background: var(--cyan-soft); color: #67E8F9; border-color: rgba(6,182,212,.4); }
+  .fleet, .feed { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .wcard, .alert { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 16px; }
+  .wcard.paused { background: var(--surface-2); }
+  .wcard .row1, .alert .row1 { display: flex; align-items: flex-start; gap: 10px; }
+  .wcard .name, .alert h3 { margin: 0; font-weight: 600; font-size: 14.5px; line-height: 1.5; overflow-wrap: anywhere; flex: 1; min-width: 0; }
+  .wcard .wid { font-family: var(--mono); color: var(--dim); font-size: 11.5px; margin-left: 6px; font-weight: 400; }
+  .src, .badge, .st, .upill, .tag, .signal {
+    display: inline-flex; align-items: center; gap: 6px; padding: 1px 8px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--surface-3); color: var(--muted); font-size: 12px; line-height: 1.6; font-weight: 500; white-space: nowrap;
+  }
+  .src, .badge, .row1 .upill { flex: none; }
+  .src { font-family: var(--mono); font-size: 11px; line-height: 1.75; }
+  .badge { background: transparent; border-color: transparent; padding: 1px 0; }
   .targets { margin: 8px 0 0; padding: 0; list-style: none; font-family: var(--mono); font-size: 12px; color: var(--muted); }
   .targets li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 9px; font-size: 12px; color: var(--dim); }
-  .meta b { color: var(--muted); font-weight: 600; }
-  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
-  .tag { font-size: 11px; color: var(--muted); background: var(--slate-soft); padding: 2px 7px; border-radius: 6px; }
-  .actions { display: flex; gap: 8px; margin-top: 11px; flex-wrap: wrap; }
-  .st { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 650; padding: 2px 8px; border-radius: 6px; white-space: nowrap; }
-  .st.baseline { color: #67E8F9; background: var(--cyan-soft); }
-  .st.no_change { color: #6EE7B7; background: var(--emerald-soft); }
-  .st.suppressed { color: #CBD5E1; background: var(--slate-soft); }
-  .st.alerted { color: #FCA5A5; background: var(--red-soft); }
-  .st.error { color: #FCA5A5; background: var(--red-soft); }
-  .st.skipped { color: #FCD34D; background: var(--amber-soft); }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin-top: 10px; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+  .meta b { color: var(--text); font-weight: 500; }
+  .meta > .upill + span { flex: 1; min-width: 0; }
+  .meta.err { color: var(--bad-text); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .tag { font-weight: 400; }
+  .actions { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .st.baseline { background: var(--info-bg); color: var(--info-text); border-color: var(--info-line); }
+  .st.no_change { background: var(--ok-bg); color: var(--ok-text); border-color: var(--ok-line); }
+  .st.suppressed { background: var(--surface-3); color: var(--muted); }
+  .st.alerted { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-line); }
+  .st.error { background: var(--bad-bg); color: var(--bad-text); border-color: var(--bad-line); }
+  .st.skipped { background: transparent; color: var(--muted); }
 
-  details.more { margin-top: 10px; border-top: 1px dashed var(--border); padding-top: 8px; }
-  details.more > summary { cursor: pointer; color: var(--muted); font-size: 12px; list-style: none; display: flex; align-items: center; gap: 6px; }
+  details.more { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px; }
+  details.more > summary { cursor: pointer; color: var(--muted); font-size: 12.5px; list-style: none; display: flex; align-items: center; gap: 7px; }
+  details.more > summary:hover { color: var(--text); }
   details.more > summary::-webkit-details-marker { display: none; }
-  details.more > summary::before { content: "▸"; color: var(--cyan); transition: transform .15s; display: inline-block; }
+  details.more > summary::before { content: "▸"; color: var(--dim); display: inline-block; }
   details.more[open] > summary::before { transform: rotate(90deg); }
-  .diff { margin: 8px 0 0; max-height: 320px; overflow: auto; background: #060A13; border: 1px solid var(--border); border-radius: 8px; padding: 8px 0; font: 12px/1.55 var(--mono); }
-  .diff div { padding: 0 10px; white-space: pre-wrap; word-break: break-word; }
-  .diff .add { color: #6EE7B7; background: rgba(16,185,129,.08); }
-  .diff .del { color: #FCA5A5; background: rgba(239,68,68,.08); }
-  .diff .hunk { color: #67E8F9; }
-  .diff .ctx { color: var(--dim); }
-  .signals { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
-  .signal { font-size: 11.5px; padding: 2px 8px; border-radius: 6px; background: var(--surface-3); color: var(--text); border: 1px solid var(--border); }
+  .diff { margin: 10px 0 0; max-height: 320px; overflow: auto; background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 0; font: 12px/1.65 var(--mono); }
+  .diff div { padding: 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .diff .add { color: var(--ok-text); background: var(--ok-bg); }
+  .diff .del { color: var(--bad-text); background: var(--bad-bg); }
+  .diff .hunk { color: var(--info-text); }
+  .diff .ctx { color: var(--muted); }
+  .signals { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .signal { color: var(--text); font-weight: 400; white-space: normal; }
 
   /* feed */
-  .pills { display: flex; gap: 6px; flex-wrap: wrap; }
-  .pill { border: 1px solid var(--border-strong); background: transparent; color: var(--muted); border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 600; cursor: pointer; }
+  .pills { display: flex; gap: 2px; flex-wrap: wrap; padding: 2px; border-radius: 8px; background: var(--surface-3); }
+  .pill { border: 1px solid transparent; background: transparent; color: var(--muted); border-radius: 6px; padding: 2px 9px; font-size: 12.5px; cursor: pointer; }
   .pill:hover { color: var(--text); }
-  .pill[aria-pressed="true"] { background: var(--surface-3); color: var(--text); border-color: rgba(6,182,212,.55); }
-  .feed { display: grid; gap: 12px; }
-  .alert { position: relative; border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); padding: 13px 14px 12px 17px; overflow: hidden; }
-  .alert::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--u, var(--dim)); }
-  .alert[data-u="critical"] { --u: var(--red); border-color: rgba(239,68,68,.32); box-shadow: 0 0 0 1px rgba(239,68,68,.08), 0 8px 30px -12px rgba(239,68,68,.35); }
-  .alert[data-u="high"] { --u: var(--amber); }
-  .alert[data-u="medium"] { --u: #FBBF24; }
-  .alert[data-u="low"] { --u: var(--cyan); }
-  .alert .row1 { display: flex; gap: 10px; align-items: flex-start; }
-  .alert h3 { margin: 0; font-size: 14.5px; line-height: 1.35; font-weight: 650; flex: 1; min-width: 0; word-break: break-word; }
-  .alert .when { color: var(--dim); font-size: 12px; white-space: nowrap; }
-  .alert .sub { color: var(--dim); font-size: 12px; margin-top: 4px; }
-  .alert .sub b { color: var(--muted); font-weight: 600; }
-  .alert p.summary { margin: 8px 0 0; color: #CBD5E1; font-size: 13.2px; }
-  .alert .kv p.summary { margin: 0; }
-  .upill { display: inline-flex; align-items: center; gap: 5px; font: 700 10.5px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; padding: 5px 8px; border-radius: 6px; flex: none; margin-top: 1px; }
-  .upill.critical { background: var(--red); color: #fff; }
-  .upill.high { background: var(--amber); color: #1C1002; }
-  .upill.medium { background: var(--amber-soft); color: #FCD34D; border: 1px solid rgba(245,158,11,.45); }
-  .upill.low { background: var(--cyan-soft); color: #67E8F9; border: 1px solid rgba(6,182,212,.4); }
-  .upill.none { background: var(--slate-soft); color: var(--muted); }
-  .kv { margin-top: 9px; }
-  .kv h4 { margin: 0 0 2px; font-size: 11.5px; color: var(--muted); letter-spacing: .06em; text-transform: uppercase; font-weight: 650; }
-  .kv p { margin: 0; color: #CBD5E1; font-size: 13px; }
+  .pill[aria-pressed="true"] { background: var(--surface); color: var(--text); border-color: var(--border); font-weight: 500; }
+  .alert[data-u="critical"] { border-color: var(--bad-line); }
+  .alert .when { color: var(--muted); font-size: 12.5px; line-height: 1.75; white-space: nowrap; }
+  .alert .sub { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+  .alert .sub b { font-weight: 500; }
+  .upill { text-transform: capitalize; }
+  .upill.critical { background: var(--bad-bg); color: var(--bad-text); border-color: var(--bad-line); }
+  .upill.high { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-line); }
+  .upill.medium { background: var(--info-bg); color: var(--info-text); border-color: var(--info-line); }
+  .kv { margin-top: 12px; }
+  .kv h4 { margin: 0 0 2px; font-size: 12.5px; color: var(--muted); font-weight: 500; }
+  .kv p { margin: 0; font-size: 13.5px; overflow-wrap: anywhere; }
   .quotes { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
-  .quotes li { font: 12px/1.5 var(--mono); padding: 5px 9px; border-radius: 6px; background: #060A13; border-left: 2px solid var(--dim); color: var(--muted); word-break: break-word; }
-  .quotes li.add { border-left-color: var(--emerald); color: #A7F3D0; }
-  .quotes li.del { border-left-color: var(--red); color: #FECACA; }
+  .quotes li { font: 12px/1.6 var(--mono); padding: 5px 10px; border-radius: 6px; background: var(--code-bg); color: var(--muted); overflow-wrap: anywhere; }
+  .quotes li.add { background: var(--ok-bg); color: var(--ok-text); }
+  .quotes li.del { background: var(--bad-bg); color: var(--bad-text); }
 
   /* telemetry */
-  table.tele { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  table.tele th { text-align: left; font-weight: 650; color: var(--muted); font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding: 8px 10px; border-bottom: 1px solid var(--border); white-space: nowrap; position: sticky; top: 0; background: var(--surface); }
-  table.tele td { padding: 8px 10px; border-bottom: 1px solid rgba(148,163,184,.07); vertical-align: top; }
-  table.tele tr:hover td { background: rgba(148,163,184,.04); }
-  table.tele td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  table.tele th.num { text-align: right; }
-  table.tele td.mono { font-family: var(--mono); font-size: 12px; color: var(--muted); max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  table.tele td.err { color: #FCA5A5; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .saved { color: #6EE7B7; }
-  .tele-wrap { max-height: 420px; overflow: auto; }
+  .panel > .body.tele-wrap { max-height: 440px; overflow: auto; padding: 0 10px 10px; }
+  table.tele { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.tele th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12.5px; padding: 12px 10px 10px; box-shadow: inset 0 -1px var(--border); white-space: nowrap; position: sticky; top: 0; background: var(--surface); }
+  table.tele td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  table.tele tr:last-child td { border-bottom: 0; }
+  table.tele tbody tr:hover td { background: var(--surface-2); }
+  table.tele th.num, table.tele td.num { text-align: right; }
+  table.tele td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.tele td.mono { font-family: var(--mono); font-size: 12px; line-height: 1.75; color: var(--muted); max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  table.tele td.err { color: var(--bad-text); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  table.tele .ago { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .saved { color: var(--ok-text); }
 
-  .empty { text-align: center; padding: 34px 16px; color: var(--dim); }
-  .empty svg { width: 54px; height: 54px; opacity: .55; margin-bottom: 8px; }
-  .empty b { display: block; color: var(--muted); margin-bottom: 4px; font-size: 13.5px; }
-  .empty span { display: block; }
-  .empty .btn.demo { margin-top: 14px; }
+  .empty { text-align: center; padding: 40px 16px; color: var(--muted); font-size: 13px; }
+  .empty svg { width: 28px; height: 28px; color: var(--dim); margin-bottom: 8px; }
+  .empty b { display: block; color: var(--text); margin-bottom: 4px; font-size: 14px; font-weight: 600; }
+  .empty span { display: block; max-width: 44ch; margin: 0 auto; }
+  .empty .btn { margin-top: 16px; }
 
   /* brain drawer (native <dialog>: Esc closes, focus is trapped by the browser) */
   dialog.drawer {
     margin: 0 0 0 auto; height: 100vh; max-height: 100vh; width: min(540px, 100vw); max-width: 100vw;
-    padding: 0; border: 0; border-left: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
-    box-shadow: -24px 0 60px -20px rgba(0,0,0,.8);
+    padding: 0; border: 0; border-left: 1px solid var(--border); background: var(--surface); color: var(--text); box-shadow: var(--shadow-pop);
   }
-  dialog.drawer::backdrop { background: rgba(3, 6, 12, .62); }
-  .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); }
-  .drawer-head h2 { margin: 0; font-size: 15px; font-weight: 700; }
-  .drawer-body { padding: 14px 18px 26px; display: grid; gap: 10px; }
-  .drawer-body h3 { margin: 12px 0 0; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #CBD5E1; }
-  .drawer-body .muted { margin: 0; color: var(--dim); font-size: 12.5px; }
-  .brain-active { border: 1px solid rgba(139,92,246,.45); background: rgba(139,92,246,.09); border-radius: 12px; padding: 12px 14px; }
-  .brain-active.warn { border-color: rgba(245,158,11,.55); background: var(--amber-soft); }
-  .brain-active .ba-label { color: var(--muted); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; }
-  .brain-active .ba-name { font-size: 20px; font-weight: 700; margin-top: 2px; }
-  .brain-active .ba-mode { color: var(--muted); font-size: 12.5px; }
-  .brain-active .ba-warn { color: #FCD34D; font-size: 12.5px; margin-top: 6px; }
-  .prov { border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); padding: 9px 11px; }
-  .prov.on { border-color: rgba(139,92,246,.55); }
-  .prov-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-  .prov-sub { color: var(--dim); font-size: 12px; flex: 1; min-width: 0; }
-  .prov-hint { color: var(--dim); font: 11.5px/1.5 var(--mono); margin-top: 6px; word-break: break-word; }
-  .tagx { font-size: 11px; font-weight: 650; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
-  .tagx.ok { background: var(--emerald-soft); color: #6EE7B7; }
-  .tagx.off { background: var(--slate-soft); color: var(--muted); }
-  .tagx.on { background: rgba(139,92,246,.2); color: #DDD6FE; }
-  .cmd { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
-  .cmd code { flex: 1; min-width: 0; font: 12px/1.5 var(--mono); color: #A5F3FC; background: #060A13; border: 1px solid var(--border); border-radius: 7px; padding: 5px 9px; overflow-x: auto; white-space: nowrap; }
-  .cmd .btn { padding: 4px 10px; font-size: 11.5px; }
+  dialog.drawer::backdrop { background: var(--backdrop); }
+  .drawer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 2; background: var(--surface); }
+  .drawer-head h2 { margin: 0; font-size: 16px; font-weight: 600; filter: grayscale(1); }
+  .drawer-body { padding: 20px 24px 32px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .drawer-body h3 { margin: 16px 0 0; font-size: 14px; font-weight: 600; }
+  .drawer-body .muted { margin: 0; color: var(--muted); font-size: 13px; }
+  .brain-active { border: 1px solid var(--border); background: var(--surface-2); border-radius: 12px; padding: 16px; }
+  .brain-active.warn { border-color: var(--warn-line); background: var(--warn-bg); }
+  .brain-active .ba-label, .brain-active .ba-mode { color: var(--muted); font-size: 12.5px; }
+  .brain-active .ba-name { font-size: 18px; line-height: 1.5; font-weight: 600; }
+  .brain-active .ba-warn { color: var(--warn-text); font-size: 13px; margin-top: 6px; }
+  .prov { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .prov.on, .s-card.on { border-color: var(--accent-line); background: var(--accent-soft); }
+  .prov-head { display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; }
+  .prov-head b { font-weight: 600; }
+  .prov-sub { color: var(--muted); font-size: 12.5px; flex: 1; min-width: 0; }
+  .prov-hint { color: var(--muted); font: 12px/1.6 var(--mono); margin-top: 6px; overflow-wrap: anywhere; }
+  /* status: a muted dot and plain text */
+  .tagx { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; line-height: 1.6; color: var(--muted); white-space: nowrap; }
+  .tagx::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--dim); flex: none; }
+  .tagx.ok::before { background: var(--dot-ok); }
+  .tagx.warn::before { background: var(--dot-warn); }
+  .tagx.on { color: var(--accent); font-weight: 500; }
+  .tagx.on::before { background: var(--accent); }
+  button.tagx { border: 0; padding: 0; background: transparent; cursor: pointer; }
+  button.tagx:hover { color: var(--text); text-decoration: underline; }
+  .cmd { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  .cmd code { flex: 1; min-width: 0; font: 12px/1.6 var(--mono); color: var(--code-ink); background: var(--code-bg); border: 1px solid var(--border); border-radius: 7px; padding: 4px 10px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+  .cmd .btn { min-height: 30px; padding: 2px 10px; font-size: 12.5px; }
 
   /* settings center (wide drawer with three tabs) */
-  [hidden] { display: none !important; }
-  .setup-banner {
-    display: flex; align-items: center; gap: 10px; margin: -6px 0 16px; padding: 7px 8px 7px 14px; border-radius: 11px;
-    border: 1px solid rgba(139,92,246,.4); background: rgba(139,92,246,.09); font-size: 13px;
-  }
-  .setup-banner button { border: 0; background: transparent; cursor: pointer; padding: 4px 8px; border-radius: 7px; }
-  .setup-banner .go { flex: 1; text-align: left; color: #DDD6FE; font-weight: 600; }
+  .setup-banner { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; padding: 6px 8px 6px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow); font-size: 13.5px; }
+  .setup-banner button { border: 0; background: transparent; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+  .setup-banner .go { flex: 1; text-align: left; font-weight: 500; filter: grayscale(1); }
   .setup-banner .go:hover { text-decoration: underline; }
-  .setup-banner .x { color: var(--dim); }
-  .setup-banner .x:hover { color: var(--text); }
+  .setup-banner .x { color: var(--muted); }
+  .setup-banner .x:hover { background: var(--surface-3); color: var(--text); }
   dialog.drawer.settings { width: min(940px, 100vw); }
-  .settings .drawer-head { z-index: 2; }
-  .s-tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--border); }
-  .s-tabs button {
-    border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); cursor: pointer;
-    padding: 9px 12px; font-size: 13px; font-weight: 650;
-  }
+  .s-tabs { display: flex; gap: 4px 20px; flex-wrap: wrap; margin-top: 8px; border-bottom: 1px solid var(--border); }
+  .s-tabs button { margin-bottom: -1px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); cursor: pointer; padding: 8px 0; font-size: 13.5px; font-weight: 500; filter: grayscale(1); }
   .s-tabs button:hover { color: var(--text); }
-  .s-tabs button[aria-selected="true"] { color: #6EE7B7; border-bottom-color: var(--emerald); }
-  .s-panel { display: grid; gap: 12px; }
-  .s-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
-  .s-card { border: 1px solid var(--border); border-radius: 12px; background: var(--surface-2); padding: 12px 13px; min-width: 0; }
-  .s-card.on { border-color: rgba(139,92,246,.6); }
+  .s-tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); filter: none; }
+  .s-panel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding-top: 4px; }
+  .s-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+  .s-card { border: 1px solid var(--border); border-radius: 12px; background: var(--surface); padding: 16px; min-width: 0; }
   .s-card.wide { grid-column: 1 / -1; }
-  .s-card h4 { margin: 0; font-size: 14px; font-weight: 650; }
-  .s-card .vendor { color: var(--dim); font-size: 12px; }
-  .s-badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
-  button.tagx { border: 0; cursor: pointer; }
-  button.tagx:hover { color: var(--text); }
-  .tagx.warn { background: var(--amber-soft); color: #FCD34D; }
-  .s-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 11px; }
-  .s-note { margin: 7px 0 0; color: var(--dim); font-size: 12px; }
-  .s-result { margin-top: 9px; font-size: 12.5px; word-break: break-word; }
-  .s-result.ok { color: #6EE7B7; } .s-result.err { color: #FCA5A5; } .s-result.busy { color: var(--muted); }
-  .s-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; }
-  .s-preset {
-    text-align: left; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-2); cursor: pointer;
-    padding: 9px 11px; display: grid; gap: 6px; justify-items: start; align-content: space-between;
-  }
-  .s-preset:hover { border-color: rgba(6,182,212,.55); }
-  .s-preset[aria-pressed="true"] { border-color: var(--emerald); box-shadow: inset 0 0 0 1px rgba(16,185,129,.5); }
-  .s-preset b { font-size: 13px; font-weight: 650; }
-  .s-form { display: grid; gap: 10px; margin-top: 9px; }
-  .s-form .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .s-form .check { font-size: 12.5px; }
-  .s-login { margin-top: 11px; padding: 12px; border-radius: 10px; border: 1px solid rgba(6,182,212,.35); background: rgba(6,182,212,.06); display: grid; gap: 10px; }
+  .s-card h4 { margin: 0; font-size: 14.5px; font-weight: 600; }
+  .s-card .vendor { color: var(--muted); font-size: 12.5px; }
+  .s-badges { display: flex; gap: 4px 14px; flex-wrap: wrap; margin-top: 8px; }
+  .s-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .s-note { margin: 8px 0 0; color: var(--muted); font-size: 12.5px; overflow-wrap: anywhere; }
+  .s-result { margin-top: 10px; font-size: 13px; overflow-wrap: anywhere; }
+  .s-result.ok { color: var(--ok-text); } .s-result.err { color: var(--bad-text); } .s-result.busy { color: var(--muted); }
+  .s-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px; }
+  .s-preset { text-align: left; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); cursor: pointer; padding: 10px 12px; display: grid; gap: 4px; justify-items: start; align-content: space-between; }
+  .s-preset:hover { border-color: var(--border-strong); background: var(--surface-2); }
+  .s-preset[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+  .s-preset b { font-size: 13.5px; font-weight: 600; }
+  .s-form { display: grid; gap: 14px; margin-top: 12px; }
+  .s-form .check { font-size: 13px; }
+  .s-login { margin-top: 14px; padding: 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .s-login ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 13px; }
-  .s-login .state { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
-  .s-login .state .spinner { flex: none; color: var(--cyan); }
-  .s-login .step { color: var(--muted); font-size: 12.5px; }
-  .s-login .url { font: 11.5px/1.5 var(--mono); word-break: break-all; }
-  .s-code { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .s-code code { font: 700 26px/1.2 var(--mono); letter-spacing: .12em; color: #ECFDF5; background: #060A13; border: 1px solid var(--border-strong); border-radius: 9px; padding: 8px 14px; user-select: all; }
-  .s-log { margin: 6px 0 0; max-height: 160px; overflow: auto; background: #060A13; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font: 11.5px/1.5 var(--mono); color: var(--muted); white-space: pre-wrap; word-break: break-word; }
-  .s-sticky { position: sticky; bottom: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 0; background: var(--surface); border-top: 1px solid var(--border); }
-  @media (max-width: 720px) { .s-grid, .s-form .two { grid-template-columns: 1fr; } }
+  .s-login .state { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 500; }
+  .s-login .state .spinner { flex: none; color: var(--accent); }
+  .s-login .step { color: var(--muted); font-size: 13px; }
+  .s-login .url { font: 11.5px/1.6 var(--mono); word-break: break-all; }
+  .s-code { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 6px; }
+  .s-code code { font: 600 24px/1.3 var(--mono); letter-spacing: .08em; color: var(--code-ink); background: var(--surface); border: 1px solid var(--border-strong); border-radius: 8px; padding: 8px 14px; user-select: all; }
+  .s-log { margin: 8px 0 0; max-height: 160px; overflow: auto; background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px; padding: 8px 12px; font: 11.5px/1.6 var(--mono); color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+  .s-sticky { position: sticky; bottom: 0; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 0; background: var(--surface); border-top: 1px solid var(--border); }
 
   /* toasts */
-  .toasts { position: fixed; right: 18px; bottom: 18px; display: grid; gap: 10px; z-index: 50; max-width: min(420px, calc(100vw - 36px)); }
-  .toast {
-    display: flex; gap: 10px; align-items: flex-start; padding: 11px 14px; border-radius: 11px; background: #0F1A2E;
-    border: 1px solid var(--border-strong); box-shadow: 0 14px 40px -10px rgba(0,0,0,.7); font-size: 13px;
-    animation: tin .22s ease-out; border-left: 3px solid var(--cyan);
+  .toasts { position: fixed; right: 20px; bottom: 20px; display: grid; gap: 10px; z-index: 50; max-width: min(400px, calc(100vw - 40px)); }
+  .toast { display: flex; gap: 10px; align-items: flex-start; padding: 12px 16px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border-strong); box-shadow: var(--shadow-pop); font-size: 13.5px; }
+  .toast::before { content: ""; width: 7px; height: 7px; margin-top: 7px; border-radius: 50%; background: var(--dot-info); flex: none; }
+  .toast.ok::before { background: var(--dot-ok); } .toast.err::before { background: var(--dot-bad); } .toast.alert::before { background: var(--dot-warn); }
+  .toast .t-title { font-weight: 600; } .toast .t-body { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+  .toast.out { opacity: 0; transition: opacity .25s; }
+
+  footer.foot { color: var(--muted); font-size: 12.5px; text-align: center; margin-top: 32px; }
+
+  @media (max-width: 1000px) { .grid2 { grid-template-columns: minmax(0, 1fr); } .scroll { max-height: none; } .kpi { padding: 0 14px; } }
+  @media (max-width: 720px) {
+    .wrap { padding: 20px 16px 40px; }
+    .composer form { grid-template-columns: minmax(0, 1fr); }
+    .s-grid { grid-template-columns: minmax(0, 1fr); }
+    /* KPI strip becomes a compact list: label and hint on the left, number on the right */
+    .kpis { grid-template-columns: minmax(0, 1fr); padding: 4px 0; }
+    .kpi { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; margin: 0 16px; padding: 9px 0; }
+    .kpi .value { grid-column: 2; grid-row: 1 / span 2; }
+    .kpi + .kpi { border-left: 0; border-top: 1px solid var(--border); }
   }
-  .toast.ok { border-left-color: var(--emerald); } .toast.err { border-left-color: var(--red); } .toast.alert { border-left-color: var(--amber); }
-  .toast .t-title { font-weight: 650; } .toast .t-body { color: var(--muted); font-size: 12.5px; margin-top: 1px; word-break: break-word; }
-  .toast.out { opacity: 0; transform: translateY(6px); transition: all .25s; }
-  @keyframes tin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-
-  footer.foot { color: var(--dim); font-size: 12px; text-align: center; margin-top: 26px; }
-  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-
-  @media (max-width: 1180px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .grid2 { grid-template-columns: 1fr; } .scroll { max-height: none; } }
-  @media (max-width: 820px) { .composer form { grid-template-columns: 1fr 1fr; } .composer .f-prompt { grid-column: 1 / -1; } .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 520px) { .wrap { padding: 14px 12px 40px; } .composer form { grid-template-columns: 1fr; } .kpis { grid-template-columns: 1fr; } }
+  @media (max-width: 480px) { #refresh-btn span { display: none; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 </style>
 </head>
@@ -394,68 +387,46 @@
 <div class="wrap">
   <header class="top">
     <div class="brand">
-      <svg viewBox="0 0 64 64" role="img" aria-label="WakeMe radar pulse bell" data-i18n-aria="brand.logo_aria">
-        <defs>
-          <radialGradient id="rg" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="#10B981" stop-opacity=".16"/>
-            <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
-          </radialGradient>
-          <linearGradient id="sw" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#10B981" stop-opacity=".7"/>
-            <stop offset="100%" stop-color="#10B981" stop-opacity="0"/>
-          </linearGradient>
-          <linearGradient id="bellg" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#34D399"/>
-            <stop offset="100%" stop-color="#06B6D4"/>
-          </linearGradient>
-        </defs>
-        <circle cx="32" cy="32" r="30" fill="#0A1222" stroke="#10B981" stroke-opacity=".75" stroke-width="1.6"/>
-        <circle cx="32" cy="32" r="30" fill="url(#rg)"/>
-        <circle cx="32" cy="32" r="21" fill="none" stroke="#10B981" stroke-opacity=".24" stroke-width="1"/>
-        <path d="M32 2v60M2 32h60" stroke="#10B981" stroke-opacity=".12" stroke-width="1"/>
-        <g class="sweep"><path d="M32 32 L32 2 A30 30 0 0 1 58 17 Z" fill="url(#sw)"/></g>
-        <!-- radar pulse rings -->
-        <circle class="pulse" cx="32" cy="31" r="14" fill="none" stroke="#06B6D4" stroke-width="1.2"/>
-        <circle class="pulse p2" cx="32" cy="31" r="14" fill="none" stroke="#10B981" stroke-width="1.2"/>
-        <!-- the bell -->
-        <g class="bell">
-          <circle cx="32" cy="17.2" r="1.9" fill="#34D399"/>
-          <path d="M32 19.2c-5.4 0-9.2 4.1-9.2 9.6v5.5l-2.7 4.1c-.5.8.1 1.8 1 1.8h21.8c.9 0 1.5-1 1-1.8l-2.7-4.1v-5.5c0-5.5-3.8-9.6-9.2-9.6z"
-                fill="#0D1526" stroke="url(#bellg)" stroke-width="1.9" stroke-linejoin="round"/>
-          <path d="M28.4 43a3.7 3.7 0 0 0 7.2 0" fill="none" stroke="#06B6D4" stroke-width="1.9" stroke-linecap="round"/>
-        </g>
-        <!-- wake-up waves -->
-        <path d="M45.6 22.4a13 13 0 0 1 3.1 7.6M17.4 22.4a13 13 0 0 0-3.1 7.6" fill="none" stroke="#F59E0B" stroke-width="1.7" stroke-linecap="round"/>
-        <circle cx="51" cy="13" r="1.8" fill="#F59E0B"/>
+      <svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="WakeMe bell logo" data-i18n-aria="brand.logo_aria">
+        <rect class="tile" x=".5" y=".5" width="29" height="29" rx="8" stroke-width="1"/>
+        <path class="bell" d="M15 8a4.6 4.6 0 0 0-4.6 4.6v3.1L9 18.3h12l-1.4-2.6v-3.1A4.6 4.6 0 0 0 15 8z"/>
+        <path class="pulse" d="M13.3 21.2a1.9 1.9 0 0 0 3.4 0"/>
       </svg>
       <div>
         <h1>WAKE<span>ME</span></h1>
-        <p data-i18n="brand.subtitle">Radar Command Center · only wakes you up when it matters</p>
+        <p data-i18n="brand.subtitle">Web Intelligence Agent · only wakes you up when it matters</p>
       </div>
     </div>
     <div class="controls">
       <button class="btn demo js-demo" id="demo-btn" type="button" title="Instant offline demo: baseline → noise blocked → real price cut" data-i18n-title="demo.title">
         <span class="demo-label" data-i18n="demo.button">▶ Try Live Demo</span>
       </button>
-      <span class="chip" id="conn" title="API connection" data-i18n-title="conn.title"><span class="dot" id="conn-dot"></span><span id="conn-text">connecting…</span></span>
-      <button class="chip brain" id="brain-pill" type="button" aria-haspopup="dialog" aria-controls="brain-dialog" title="Active brain — click for options" data-i18n-title="brain.title">
+      <button class="btn brain" id="brain-pill" type="button" aria-haspopup="dialog" aria-controls="brain-dialog" title="Active brain — click for options" data-i18n-title="brain.title">
         <span class="glyph" aria-hidden="true">🧠</span><span data-i18n="brain.label">Brain</span> <b id="brain-name">—</b><span class="caret" aria-hidden="true">▾</span>
       </button>
       <button class="btn" id="settings-btn" type="button" aria-haspopup="dialog" aria-controls="settings-dialog" title="Choose a brain, log in to AI CLIs and set up wake-up channels" data-i18n-title="settings.button_title" data-i18n="settings.button">⚙ Settings</button>
-      <label class="switch" title="Refresh every 10 seconds" data-i18n-title="auto.title">
-        <input type="checkbox" id="auto-refresh" checked>
-        <span class="track" aria-hidden="true"></span>
-        <span data-i18n="auto.label">Auto-refresh</span>
-      </label>
-      <button class="btn ghost" id="refresh-btn" type="button" aria-label="Refresh now" data-i18n-aria="refresh.aria">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-        <span data-i18n="refresh.label">Refresh</span>
+      <button class="btn icon" id="theme-btn" type="button" aria-label="Switch to dark theme" title="Switch to dark theme" data-i18n-aria="theme.to_dark" data-i18n-title="theme.to_dark">
+        <svg class="moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>
+        <svg class="sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg>
       </button>
       <div class="lang" id="lang-toggle" role="group" aria-label="Interface language" data-i18n-aria="lang.group">
         <button type="button" data-lang="en" lang="en" aria-pressed="true" title="English">EN</button>
         <span class="sep" aria-hidden="true"></span>
         <button type="button" data-lang="zh" lang="zh-CN" aria-pressed="false" title="简体中文">中文</button>
       </div>
+    </div>
+    <div class="statusbar">
+      <span class="status" id="conn" title="API connection" data-i18n-title="conn.title"><span class="dot" id="conn-dot"></span><span id="conn-text">connecting…</span></span>
+      <span id="last-updated"></span>
+      <label class="switch push" title="Refresh every 10 seconds" data-i18n-title="auto.title">
+        <input type="checkbox" id="auto-refresh" checked>
+        <span class="track" aria-hidden="true"></span>
+        <span data-i18n="auto.label">Auto-refresh</span>
+      </label>
+      <button class="btn ghost" id="refresh-btn" type="button" aria-label="Refresh now" data-i18n-aria="refresh.aria">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        <span data-i18n="refresh.label">Refresh</span>
+      </button>
     </div>
   </header>
 
@@ -465,33 +436,32 @@
   </div>
 
   <section class="kpis" aria-label="Funnel telemetry" data-i18n-aria="kpi.section">
-    <div class="kpi" style="--accent: var(--emerald)">
-      <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12 18 6"/></svg><span data-i18n="kpi.active">Active watches</span></div>
+    <div class="kpi">
+      <div class="label"><span data-i18n="kpi.active">Active watches</span></div>
       <div class="value" id="k-active">—</div><div class="hint" id="k-active-h"></div>
     </div>
-    <div class="kpi" style="--accent: var(--cyan)">
-      <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg><span data-i18n="kpi.runs">Total sweeps</span></div>
+    <div class="kpi">
+      <div class="label"><span data-i18n="kpi.runs">Total sweeps</span></div>
       <div class="value" id="k-runs">—</div><div class="hint" id="k-runs-h"></div>
     </div>
-    <div class="kpi" style="--accent: var(--emerald)">
-      <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg><span data-i18n="kpi.blocked">L1 noise blocked</span></div>
+    <div class="kpi">
+      <div class="label"><span data-i18n="kpi.blocked">L1 noise blocked</span></div>
       <div class="value" id="k-blocked">—</div><div class="hint" id="k-blocked-h"></div>
     </div>
-    <div class="kpi" style="--accent: var(--cyan)">
-      <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v20M17 6.5C17 4.6 14.8 4 12 4S7 5 7 7.2c0 4.8 10 2.6 10 7.6C17 17 14.8 18 12 18s-5-.8-5-3"/></svg><span data-i18n="kpi.saved">Est. tokens saved</span></div>
+    <div class="kpi">
+      <div class="label"><span data-i18n="kpi.saved">Est. tokens saved</span></div>
       <div class="value" id="k-saved">—</div><div class="hint" id="k-saved-h"></div>
     </div>
-    <div class="kpi" style="--accent: var(--amber)">
-      <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span data-i18n="kpi.alerts">Alerts triggered</span></div>
+    <div class="kpi">
+      <div class="label"><span data-i18n="kpi.alerts">Alerts triggered</span></div>
       <div class="value" id="k-alerts">—</div><div class="hint" id="k-alerts-h"></div>
     </div>
   </section>
 
   <section class="panel composer" aria-label="Deploy new watch" data-i18n-aria="composer.title">
-    <div class="head"><h2>
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-      <span data-i18n="composer.title">Deploy new watch</span></h2>
-      <span style="color: var(--dim); font-size: 12px" data-i18n="composer.hint">Plain English or 中文 · URLs inline are fine</span>
+    <div class="head">
+      <h2 data-i18n="composer.title">Deploy new watch</h2>
+      <span class="note" data-i18n="composer.hint">Plain English or 中文 · URLs inline are fine</span>
     </div>
     <div class="body">
       <form id="composer" autocomplete="off">
@@ -538,7 +508,6 @@
     <section class="panel" aria-label="Watch fleet" data-i18n-aria="fleet.title">
       <div class="head">
         <h2>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#06B6D4" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="#06B6D4"/></svg>
           <span data-i18n="fleet.title">Watch fleet</span> <span class="count" id="fleet-count"></span>
         </h2>
         <button class="btn cyan" type="button" id="sweep-all" data-i18n="fleet.sweep_all">Sweep all active</button>
@@ -549,7 +518,6 @@
     <section class="panel" aria-label="Live intel briefing feed" data-i18n-aria="feed.section">
       <div class="head">
         <h2>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" aria-hidden="true"><path d="M4 4h16v12H5.2L4 17.5z"/><path d="M8 8h8M8 12h5"/></svg>
           <span data-i18n="feed.title">Live intel briefings</span> <span class="count" id="feed-count"></span>
         </h2>
         <div class="pills" role="group" aria-label="Filter by minimum urgency" data-i18n-aria="feed.filter" id="pills">
@@ -567,10 +535,8 @@
   <section class="panel" aria-label="Recent sweep telemetry" data-i18n-aria="runs.title">
     <div class="head">
       <h2>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#10B981" stroke-width="2" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>
         <span data-i18n="runs.title">Recent sweep telemetry</span> <span class="count" id="runs-count"></span>
       </h2>
-      <span style="color: var(--dim); font-size: 12px" id="last-updated"></span>
     </div>
     <div class="body tele-wrap">
       <table class="tele">
@@ -620,7 +586,9 @@
   "en": {
     "meta.title": "WakeMe · Radar Command Center",
     "brand.subtitle": "Web Intelligence Agent · only wakes you up when it matters",
-    "brand.logo_aria": "WakeMe radar pulse bell",
+    "brand.logo_aria": "WakeMe bell logo",
+    "theme.to_dark": "Switch to dark theme",
+    "theme.to_light": "Switch to light theme",
     "lang.group": "Interface language",
     "conn.title": "API connection",
     "conn.connecting": "connecting…",
@@ -673,12 +641,13 @@
     "settings.testing": "Testing… this can take up to 45 seconds",
     "settings.test_ok": "✔ {name} answered in {ms} ms",
     "settings.test_fail": "✖ Test failed: {detail}",
-    "settings.cli_hint": "Reuse a subscription you already have. Log in once, then pick it as WakeMe's brain.",
+    "settings.cli_hint": "Reuse a subscription you already have. Install and log in once, then pick it as WakeMe's brain.",
     "settings.recheck": "Check status",
     "settings.checking": "Checking…",
-    "settings.installed": "Installed",
+    "settings.installed": "Installed ✔",
     "settings.not_installed": "Not installed",
-    "settings.install_hint": "Install it once, then click “Check status”:",
+    "settings.install": "Install",
+    "settings.install_hint": "One click installs it on this computer. Prefer a terminal? Run:",
     "settings.login": "Log In",
     "settings.login_again": "Log in again",
     "settings.custom_hint": "Any program that answers on standard output. {token} is replaced by the question; without it, the question is sent to standard input.",
@@ -748,6 +717,19 @@
     "signin.start_failed": "Could not start the login",
     "signin.next": "Now click “Use This Brain”.",
     "signin.prefer_key": "Use an API key instead",
+    "install.running": "Installing… this usually takes a minute or two",
+    "install.succeeded": "Installed",
+    "install.failed": "Installation failed — the log below shows why",
+    "install.cancelled": "Installation cancelled",
+    "install.timeout": "Installation took too long and was stopped — please try again",
+    "install.permission": "npm may not write to its global folder. Run this once in a terminal, then click Install again:",
+    "install.not_on_path": "The installer finished, but WakeMe cannot find the program. Open a new terminal and restart WakeMe from there.",
+    "install.need": "{name} is needed first. Install it from its official site, restart WakeMe, then click Install.",
+    "install.get": "Get {name} ↗",
+    "install.next": "Next step: log in, then click “Use This Brain”.",
+    "install.cancel": "Cancel",
+    "install.start_failed": "Could not start the installation",
+    "install.cancel_failed": "Could not cancel the installation",
     "demo.button": "▶ Try Live Demo",
     "demo.title": "Instant offline demo: baseline → noise blocked at L1 → real price cut flagged as HIGH",
     "demo.running": "Running demo…",
@@ -908,7 +890,9 @@
   "zh": {
     "meta.title": "WakeMe · 雷达指挥中心",
     "brand.subtitle": "全网盯梢 · 有事叫醒我",
-    "brand.logo_aria": "WakeMe 雷达脉冲铃铛",
+    "brand.logo_aria": "WakeMe 铃铛标志",
+    "theme.to_dark": "切换到深色主题",
+    "theme.to_light": "切换到浅色主题",
     "lang.group": "界面语言",
     "conn.title": "API 连接状态",
     "conn.connecting": "连接中…",
@@ -961,12 +945,13 @@
     "settings.testing": "测试中……最长约 45 秒",
     "settings.test_ok": "✔ {name} 已响应，耗时 {ms} 毫秒",
     "settings.test_fail": "✖ 测试失败：{detail}",
-    "settings.cli_hint": "直接复用你已有的订阅：登录一次，然后设为 WakeMe 的大脑。",
+    "settings.cli_hint": "直接复用你已有的订阅：安装并登录一次，然后设为 WakeMe 的大脑。",
     "settings.recheck": "检查状态",
     "settings.checking": "检查中…",
-    "settings.installed": "已安装",
+    "settings.installed": "已安装 ✔",
     "settings.not_installed": "尚未安装",
-    "settings.install_hint": "先安装一次，然后点击「检查状态」：",
+    "settings.install": "一键安装",
+    "settings.install_hint": "点击「一键安装」即可装到本机；也可以自己在终端运行：",
     "settings.login": "去登录",
     "settings.login_again": "重新登录",
     "settings.custom_hint": "任何能把回答输出到标准输出的程序均可。{token} 会被替换为问题；若不包含它，问题将通过标准输入传入。",
@@ -1036,6 +1021,19 @@
     "signin.start_failed": "无法启动登录",
     "signin.next": "现在点击「设为大脑」即可。",
     "signin.prefer_key": "改用 API Key",
+    "install.running": "正在安装…… 通常需要一两分钟",
+    "install.succeeded": "安装完成",
+    "install.failed": "安装失败，原因见下方日志",
+    "install.cancelled": "安装已取消",
+    "install.timeout": "安装耗时过长，已停止，请重试",
+    "install.permission": "npm 没有全局目录的写入权限。请在终端运行一次以下命令，然后再次点击「一键安装」：",
+    "install.not_on_path": "安装程序已完成，但 WakeMe 找不到该程序。请打开一个新终端，并在其中重新启动 WakeMe。",
+    "install.need": "需要先安装 {name}。请从官网下载安装，重启 WakeMe，然后点击「一键安装」。",
+    "install.get": "下载 {name} ↗",
+    "install.next": "下一步：登录，然后点击「设为大脑」。",
+    "install.cancel": "取消",
+    "install.start_failed": "无法开始安装",
+    "install.cancel_failed": "无法取消安装",
     "demo.button": "▶ 一键体验 Demo",
     "demo.title": "即时离线演示：采集基线 → L1 拦截噪音 → 真实降价被标记为「高」级告警",
     "demo.running": "Demo 运行中…",
@@ -1251,6 +1249,22 @@
   }
   const urgencyLabel = (u) => (has("urgency." + u) ? t("urgency." + u) : String(u ?? "—"));
 
+  // ------------------------------------------------------------------ theme
+  // Light unless "dark" was chosen here before. Every colour is a CSS variable keyed on <html data-theme>.
+  let theme = "light";
+  try { if (localStorage.getItem("wakeme_theme") === "dark") theme = "dark"; } catch { /* storage blocked */ }
+  function applyTheme() {
+    document.documentElement.dataset.theme = theme;
+    $('meta[name="color-scheme"]').setAttribute("content", theme);
+    // The label names the action, so the key follows the theme and a language switch keeps it right.
+    const btn = $("#theme-btn");
+    const label = theme === "dark" ? t("theme.to_light") : t("theme.to_dark");
+    btn.dataset.i18nTitle = btn.dataset.i18nAria = theme === "dark" ? "theme.to_light" : "theme.to_dark";
+    btn.title = label;
+    btn.setAttribute("aria-label", label);
+  }
+  applyTheme();
+
   let nf, nfull;
   function setFormatters() {
     nf = new Intl.NumberFormat(LOCALES[lang], { notation: "compact", maximumFractionDigits: 1 });
@@ -1286,7 +1300,7 @@
     const res = await fetch(path, init);
     let data = null;
     try { data = await res.json(); } catch { /* non-JSON */ }
-    if (!res.ok) throw new Error((data && data.error) || ("HTTP " + res.status));
+    if (!res.ok) throw Object.assign(new Error((data && data.error) || ("HTTP " + res.status)), { status: res.status, data: data || {} });
     return data;
   }
 
@@ -1306,12 +1320,12 @@
       (() => {
         const ns = "http://www.w3.org/2000/svg";
         const svg = document.createElementNS(ns, "svg");
-        svg.setAttribute("viewBox", "0 0 64 64"); svg.setAttribute("aria-hidden", "true");
-        for (const r of [28, 18, 8]) {
-          const c = document.createElementNS(ns, "circle");
-          c.setAttribute("cx", "32"); c.setAttribute("cy", "32"); c.setAttribute("r", String(r));
-          c.setAttribute("fill", "none"); c.setAttribute("stroke", "#10B981"); c.setAttribute("stroke-opacity", "0.5");
-          svg.append(c);
+        for (const [k, v] of Object.entries({ viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", "stroke-width": "1.5",
+          "stroke-linecap": "round", "stroke-linejoin": "round", "aria-hidden": "true" })) svg.setAttribute(k, v);
+        for (const d of ["M12 4a5.5 5.5 0 0 0-5.5 5.5v4L5 16.5h14l-1.5-3v-4A5.5 5.5 0 0 0 12 4z", "M10 19.5a2.2 2.2 0 0 0 4 0"]) {
+          const path = document.createElementNS(ns, "path");
+          path.setAttribute("d", d);
+          svg.append(path);
         }
         return svg;
       })(),
@@ -1384,7 +1398,7 @@
     for (const r of res.results) {
       const head = h("div", { class: "meta" }, statusChip(r.status), h("span", { class: "mono", text: trunc(r.url, 70) }));
       blocks.push(head);
-      if (r.error) blocks.push(h("div", { class: "meta", style: "color:#FCA5A5", text: r.error }));
+      if (r.error) blocks.push(h("div", { class: "meta err", text: r.error }));
       if (r.diff && r.diff.changed) {
         blocks.push(h("div", { class: "meta", text: t("sweep.changed", {
           pct: (r.diff.change_ratio * 100).toFixed(1), added: r.diff.lines_added, removed: r.diff.lines_removed }) }));
@@ -1407,7 +1421,7 @@
       ? h("span", { class: "badge running" }, h("span", { class: "spinner" }), t("badge.sweeping"))
       : w.enabled
         ? h("span", { class: "badge active" }, h("span", { class: "dot live" }), t("badge.active"))
-        : h("span", { class: "badge paused" }, h("span", { class: "dot", style: "background:var(--amber)" }), t("badge.paused"));
+        : h("span", { class: "badge paused" }, h("span", { class: "dot idle" }), t("badge.paused"));
     const run = w.latest_run;
     const meta = h("div", { class: "meta" },
       h("span", {}, t("watch.every") + " ", h("b", { text: w.interval })),
@@ -1486,7 +1500,7 @@
     const list = data.runs || [];
     $("#runs-count").textContent = list.length ? t("runs.count", { n: list.length }) : "";
     $("#runs").replaceChildren(...list.map((r) => h("tr", {},
-      h("td", { title: r.started_at }, h("div", { text: clock(r.started_at) }), h("div", { style: "color:var(--dim);font-size:11.5px", text: ago(r.started_at) })),
+      h("td", { title: r.started_at }, h("div", { text: clock(r.started_at) }), h("div", { class: "ago", text: ago(r.started_at) })),
       h("td", { text: r.watch_name || r.watch_id }),
       h("td", { class: "mono", title: r.url, text: r.url }),
       h("td", {}, statusChip(r.status)),
@@ -1685,9 +1699,12 @@
     busy: new Set(),       // keys of actions in flight
     results: new Map(),    // key -> { kind: "ok" | "err" | "busy", text }
     logins: {},            // provider -> last login payload
+    installs: {},          // provider -> last install payload
   };
   const TABS = ["cli", "api", "channels"];
-  const CLI_TO_PRESET = { "claude-cli": "anthropic", "codex-cli": "openai", "qwen-cli": "qwen", "kimi-cli": "kimi" };
+  const CLI_TO_PRESET = { "claude-cli": "anthropic", "codex-cli": "openai", "gemini-cli": "gemini", "qwen-cli": "qwen",
+    "kimi-cli": "kimi", "grok-cli": "grok" };
+  const RUNTIMES = { npm: ["Node.js", "https://nodejs.org/"], uv: ["uv", "https://docs.astral.sh/uv/getting-started/installation/"] };
   const CHANNELS = [
     { name: "feishu", fields: [["feishu_webhook_url", "url", "https://open.feishu.cn/open-apis/bot/v2/hook/…"], ["feishu_secret", "secret"]] },
     { name: "dingtalk", fields: [["dingtalk_webhook_url", "url", "https://oapi.dingtalk.com/robot/send?access_token=…"], ["dingtalk_secret", "secret", "SEC…"]] },
@@ -1742,6 +1759,7 @@
     }
     renderSettingsActive();
     panel.replaceChildren(...(S.tab === "cli" ? cliTab() : S.tab === "api" ? apiTab() : channelsTab()));
+    for (const log of panel.querySelectorAll('[id^="install-log-"]')) log.scrollTop = log.scrollHeight;
     for (const id of opened) { const el = document.getElementById(id); if (el) el.open = true; }
     const again = focused && document.getElementById(focused);
     if (again && again !== document.activeElement) again.focus({ preventScroll: true });
@@ -1775,22 +1793,43 @@
     ];
   }
   function cliCard(c) {
-    const login = S.logins[c.name];
+    const login = c.installed ? S.logins[c.name] : null;
+    const install = S.installs[c.name];
     const key = "brain:" + c.name;
-    return h("article", { class: "s-card" + (c.active ? " on" : "") + (login ? " wide" : "") },
+    return h("article", { class: "s-card" + (c.active ? " on" : "") + (login || install ? " wide" : "") },
       h("h4", { text: c.label }), h("div", { class: "vendor", text: c.vendor }),
       h("div", { class: "s-badges" },
         c.active ? h("span", { class: "tagx on", text: t("brain.active_tag") }) : null,
         h("span", { class: "tagx " + (c.installed ? "ok" : "off"), text: c.installed ? t("settings.installed") : t("settings.not_installed") }),
         c.installed ? authBadge(c) : null),
-      c.installed ? null : [h("p", { class: "s-note", text: t("settings.install_hint") }), cmdRow(c.install_cmd)],
-      h("div", { class: "s-actions" },
+      c.installed ? null : installHint(c),
+      c.installed ? h("div", { class: "s-actions" },
         sBtn("login-" + c.name, c.auth_status === "logged_in" ? t("settings.login_again") : t("settings.login"), () => startLogin(c.name),
-          c.installed && c.auth_status !== "logged_in" ? "cyan" : "ghost",
-          (!c.installed && c.login_mode === "web_oauth") || !!(login && login.status === "running")),
-        sBtn("use-" + c.name, c.active ? t("settings.in_use") : t("settings.use"), () => useBrain(c.name), "primary", c.active || !c.installed),
-        sBtn("test-" + c.name, t("settings.test"), () => testBrain(c.name, {}, "test-" + c.name), "", !c.installed)),
-      sResult(key), login ? loginPanel(c, login) : null);
+          c.auth_status !== "logged_in" ? "cyan" : "ghost", !!(login && login.status === "running")),
+        sBtn("use-" + c.name, c.active ? t("settings.in_use") : t("settings.use"), () => useBrain(c.name), "primary", c.active),
+        sBtn("test-" + c.name, t("settings.test"), () => testBrain(c.name, {}, "test-" + c.name)))
+        : c.can_install ? h("div", { class: "s-actions" },
+          sBtn("install-" + c.name, t("settings.install"), () => startInstall(c.name), "", !!(install && install.status === "running"))) : null,
+      sResult(key), login ? loginPanel(c, login) : null, install ? installPanel(c, install) : null);
+  }
+  function installHint(c) {
+    const runtime = RUNTIMES[c.missing_runtime];
+    return [
+      h("p", { class: "s-note" }, runtime ? [t("install.need", { name: runtime[0] }), " ", extLink(runtime[1], t("install.get", { name: runtime[0] }), "")]
+        : t("settings.install_hint")),
+      cmdRow(c.install_cmd),
+    ];
+  }
+  function installPanel(c, s) {
+    const running = s.status === "running";
+    return h("div", { class: "s-login" },
+      h("div", { class: "state", role: "status" }, running ? h("span", { class: "spinner" }) : null,
+        h("span", { text: t("install." + (s.error_code || s.status)) })),
+      s.fix_command ? cmdRow(s.fix_command) : null,
+      h("div", { class: "s-log", id: "install-log-" + c.name, style: "margin:0", hidden: !s.output_lines.length, text: s.output_lines.join("\n") }),
+      h("div", { class: "s-actions", style: "margin:0" },
+        running ? sBtn("install-cancel-" + c.name, t("install.cancel"), () => cancelInstall(c.name), "danger")
+          : sBtn("install-hide-" + c.name, t("signin.hide"), () => { delete S.installs[c.name]; renderSettings(); }, "ghost")));
   }
   function customCard(c) {
     const saved = S.data.active.cli_command_configured;
@@ -1814,7 +1853,7 @@
     if (s.status === "guided") {
       return h("div", { class: "s-login" }, h("div", { class: "state", text: t("login.guided") }),
         h("ol", {}, ((lang === "zh" ? c.tui_steps_zh : c.tui_steps_en) || []).map((step) => h("li", { text: step }))),
-        cmdRow(c.copy_command),
+        cmdRow(s.copy_command),
         h("div", { class: "s-actions", style: "margin:0" }, sBtn("recheck-" + c.name, t("settings.recheck"), () => loadSettings(true), "cyan", S.checking), toKeys, hide));
     }
     const url = running && String(s.auth_url || "").startsWith("https://") ? s.auth_url : null;
@@ -1886,6 +1925,70 @@
       try { S.logins[provider] = await api(`/api/cli/login/${encodeURIComponent(s.session_id)}/cancel`, { method: "POST", body: {} }); }
       catch { delete S.logins[provider]; }
       dropDrafts("code-" + provider);
+    });
+  }
+
+  async function startInstall(provider) {
+    await busy("install-" + provider, async () => {
+      try {
+        S.installs[provider] = await api(`/api/cli/${encodeURIComponent(provider)}/install`, { method: "POST", body: {} });
+      } catch (err) {
+        // Already running, e.g. started before this page was reloaded: follow that one.
+        if (err.status === 409 && err.data.session_id) {
+          try { S.installs[provider] = await api(`/api/cli/install/${encodeURIComponent(err.data.session_id)}`); } catch { /* just ended */ }
+        } else {
+          toast(t("install.start_failed"), err.data && err.data.missing_runtime ? "" : err.message, "err", 7000);
+        }
+        if (!S.installs[provider] || S.installs[provider].status !== "running") { await loadSettings(); return; }
+      }
+      pollInstall(provider, S.installs[provider].session_id);
+    });
+  }
+  async function pollInstall(provider, id) {
+    let misses = 0;
+    for (;;) {
+      await sleep(1000);
+      const before = S.installs[provider];
+      if (!before || before.session_id !== id || before.status !== "running") return;
+      let s;
+      try { s = await api(`/api/cli/install/${encodeURIComponent(id)}`); misses = 0; } catch {
+        if (++misses < 4) continue;
+        s = { ...before, status: "failed" };
+      }
+      if (S.installs[provider] !== before) continue;   // cancelled while we were asking
+      S.installs[provider] = s;
+      if (s.status === "running") { showInstallLog(provider, s.output_lines); continue; }
+      await finishInstall(provider, s);
+      return;
+    }
+  }
+  async function finishInstall(provider, s) {
+    const ready = s.status === "succeeded" && s.installed_now;
+    if (ready) delete S.installs[provider];            // the card itself now says "Installed" and offers Log In
+    toast(t("install." + (s.status === "succeeded" && !ready ? "failed" : s.status)), ready ? t("install.next") : "",
+      ready ? "ok" : s.status === "cancelled" ? "info" : "err", 6000);
+    await loadSettings();
+    loadProviders();
+  }
+  // Only the log changes while an install runs; repainting the panel would disturb typing elsewhere.
+  function showInstallLog(provider, lines) {
+    const log = document.getElementById("install-log-" + provider);
+    if (!log) return;
+    const text = lines.join("\n");
+    if (log.textContent === text) return;
+    const follow = log.scrollHeight - log.scrollTop - log.clientHeight < 24;
+    log.textContent = text;
+    log.hidden = !text;
+    if (follow) log.scrollTop = log.scrollHeight;
+  }
+  async function cancelInstall(provider) {
+    const s = S.installs[provider];
+    if (!s) return;
+    await busy("install-cancel-" + provider, async () => {
+      try {
+        const done = S.installs[provider] = await api(`/api/cli/install/${encodeURIComponent(s.session_id)}/cancel`, { method: "POST", body: {} });
+        await finishInstall(provider, done);           // it may have succeeded just before the click
+      } catch (err) { toast(t("install.cancel_failed"), err.message, "err"); }
     });
   }
 
@@ -2259,6 +2362,11 @@
   $("#lang-toggle").addEventListener("click", (ev) => {
     const btn = ev.target.closest("[data-lang]");
     if (btn && btn.dataset.lang !== lang) setLang(btn.dataset.lang);
+  });
+  $("#theme-btn").addEventListener("click", () => {
+    theme = theme === "dark" ? "light" : "dark";
+    try { localStorage.wakeme_theme = theme; } catch { /* storage blocked */ }
+    applyTheme();
   });
   $("#refresh-btn").addEventListener("click", () => refresh(false));
   $("#sweep-all").addEventListener("click", sweepAll);

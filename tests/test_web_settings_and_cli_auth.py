@@ -23,11 +23,16 @@ import yaml
 from rich.console import Console
 
 from conftest import FakeWeb, mock_client, run
+from wakeme import cli_auth, providers
 from wakeme.cli_auth import (
     CLI_AUTH_SPECS,
+    CLIInstallManager,
     CLILoginManager,
     CLINotInstalledError,
+    InstallInProgressError,
+    InstallNotSupportedError,
     LoginNotSupportedError,
+    MissingRuntimeError,
     extract_auth_url,
     extract_device_code,
     inspect_cli_auth,
@@ -52,7 +57,7 @@ from wakeme.web.app import WakeMeWebApp
 ROOT = Path(__file__).resolve().parents[1]
 INDEX_HTML = ROOT / "src/wakeme/web/index.html"
 LAUNCHERS = ROOT / "launchers"
-GUIDED = ("gemini-cli", "qwen-cli", "iflow-cli", "codebuddy-cli")
+GUIDED = ("gemini-cli", "qwen-cli", "iflow-cli", "codebuddy-cli", "opencode-cli", "grok-cli")
 posix_only = pytest.mark.skipif(os.name != "posix", reason="POSIX modes / shebang scripts")
 
 
@@ -102,6 +107,7 @@ def with_client(app: Any, fn: Callable[[httpx.AsyncClient], Awaitable[Any]], *, 
                 return await fn(http)
             finally:
                 await app.cli_logins.shutdown()
+                await app.cli_installs.shutdown()
 
     return run(go())
 
@@ -155,8 +161,8 @@ ALL_SECRETS = {
 # ======================================================================= GET /api/settings
 def test_settings_lists_everything_unconfigured(web_app: WakeMeWebApp, config_path: Path) -> None:
     data = call(web_app, "GET", "/api/settings").json()
-    assert [p["name"] for p in data["llm_presets"]] == list(API_PRESETS) and len(data["llm_presets"]) == 10
-    assert [c["name"] for c in data["cli_backends"]] == list(CLI_AUTH_SPECS) and len(data["cli_backends"]) == 8
+    assert [p["name"] for p in data["llm_presets"]] == list(API_PRESETS) and len(data["llm_presets"]) == 14
+    assert [c["name"] for c in data["cli_backends"]] == list(CLI_AUTH_SPECS) and len(data["cli_backends"]) == 10
     assert set(data["channels"]) == {"feishu", "dingtalk", "telegram", "slack", "discord", "webhook", "markdown"}
     active = data["active"]
     assert active["mode"] == "heuristic" and active["provider"] == "none"
@@ -167,7 +173,7 @@ def test_settings_lists_everything_unconfigured(web_app: WakeMeWebApp, config_pa
         assert preset["configured"] is (preset["name"] == "ollama")
     for cli in data["cli_backends"]:
         assert {"name", "label", "binary", "installed", "auth_status", "login_mode", "install_cmd", "tui_steps_en",
-                "tui_steps_zh", "copy_command"} <= set(cli)
+                "tui_steps_zh", "copy_command", "can_install", "installer_available", "missing_runtime"} <= set(cli)
         assert cli["installed"] is False and cli["auth_status"] == "unknown"
     for name, channel in data["channels"].items():
         assert channel["configured"] is (name == "markdown")
@@ -368,6 +374,8 @@ SENSITIVE = [
     ("POST", "/api/cli/qwen-cli/login", {}),
     ("POST", "/api/cli/login/nope/cancel", {}),
     ("POST", "/api/cli/login/nope/code", {"code": "x"}),
+    ("POST", "/api/cli/claude-cli/install", {}),
+    ("POST", "/api/cli/install/nope/cancel", {}),
 ]
 
 
@@ -498,11 +506,14 @@ def test_output_parsing() -> None:
 
 
 def test_redaction() -> None:
-    for secret in ("sk-ant-abc123DEF456", "gho_abcdef123456", "github_pat_abcdef123", "ya29.abcdef123",
+    for secret in ("xai-" + "a1B2" * 8, "gsk_" + "a1B2" * 8, "npm_" + "a1B2" * 9, "sk-or-v1-abcdef123456", "sk-ant-abc123DEF456", "gho_abcdef123456", "github_pat_abcdef123", "ya29.abcdef123",
                    "eyJhbGciOi.eyJzdWIiOi.c2lnbmF0"):
         assert secret not in redact_tokens(f"saved {secret} ok") and "[redacted]" in redact_tokens(secret)
     assert redact_tokens("Authorization: Bearer abc.def-ghi123") == "Authorization: Bearer [redacted]"
     assert "hunter22" not in redact_tokens('{"refresh_token": "hunter22"}')
+    assert "hunter22" not in redact_tokens("//registry.example/:_authToken=hunter22")
+    assert redact_tokens("GET https://me:hunter22@npm.example/x") == "GET https://[redacted]@npm.example/x"
+    assert redact_tokens("npm install -g @xai-official/grok") == "npm install -g @xai-official/grok"
     assert redact_tokens("Enter WC5A-C88IG at https://a.example/device") == "Enter WC5A-C88IG at https://a.example/device"
 
 
@@ -681,6 +692,285 @@ def test_lifespan_shutdown_stops_logins(web_app: WakeMeWebApp, fake_cli: Any) ->
     run(flow())
 
 
+# ======================================================================= one-click installs
+INSTALLABLE = [name for name, spec in CLI_AUTH_SPECS.items() if spec.install_methods]
+NPM_PACKAGES = {
+    "claude-cli": "@anthropic-ai/claude-code", "codex-cli": "@openai/codex", "gemini-cli": "@google/gemini-cli",
+    "qwen-cli": "@qwen-code/qwen-code", "iflow-cli": "@iflow-ai/iflow-cli",
+    "codebuddy-cli": "@tencent-ai/codebuddy-code", "opencode-cli": "@opencode/cli", "grok-cli": "@xai-official/grok",
+}
+
+#: ``npm install -g <package>`` that drops an executable into the per-user folder npm is told to use.
+FAKE_NPM = r'''
+assert sys.argv[1:3] == ["install", "-g"] and len(sys.argv) == 4, sys.argv
+print("\x1b[32mnpm http fetch\x1b[0m GET 200 https://registry.npmjs.org/" + sys.argv[3], flush=True)
+print("token npm_" + "LEAK" * 9, "secrets in env:", sorted(k for k in os.environ if "API_KEY" in k or "WEBHOOK" in k), flush=True)
+while not os.path.exists(os.path.expanduser("~/go")): time.sleep(0.02)
+target = os.path.expanduser("~/.npm-global/bin/grok")
+os.makedirs(os.path.dirname(target), exist_ok=True)
+open(target, "w").write("#!/bin/sh\n")
+os.chmod(target, 0o755)
+print("added 3 packages in 2s")
+'''
+
+
+@pytest.fixture
+def user_bins(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The real per-user folders, minus machine-wide ones (conftest disables all of them)."""
+    monkeypatch.setattr(providers, "USER_BIN_DIRS", ("~/.local/bin", "~/.npm-global/bin", "~/.opencode/bin"))
+
+
+@pytest.fixture
+def no_spawn(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def boom(*args: Any, **kwargs: Any) -> None:
+        raise AssertionError(f"spawned {args}")
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", boom)
+
+
+def test_install_whitelist_is_exact() -> None:
+    npm = {name: (("npm", ("npm", "install", "-g", package)),) for name, package in NPM_PACKAGES.items()}
+    kimi = (("uv", ("uv", "tool", "install", "kimi-cli")),
+            ("pip", (sys.executable, "-m", "pip", "install", "--user", "kimi-cli")))
+    assert {n: s.install_methods for n, s in CLI_AUTH_SPECS.items()} == {**npm, "kimi-cli": kimi, "custom-cli": ()}
+    # The command people copy installs the same package as the button.
+    for name in INSTALLABLE:
+        package = CLI_AUTH_SPECS[name].install_methods[0][1][-1]
+        assert CLI_AUTH_SPECS[name].install_cmd.split()[-1] == package and package in CLI_BACKENDS[name].install_hint
+
+
+@posix_only
+def test_install_over_http(web_app: WakeMeWebApp, fake_cli: Any, sandbox: Path, user_bins: None,
+                           monkeypatch: pytest.MonkeyPatch) -> None:
+    fake_cli("npm", FAKE_NPM)
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-ENVSECRET")
+    monkeypatch.setenv("FEISHU_WEBHOOK_URL", "https://open.feishu.cn/ENVSECRET")
+
+    async def flow(http: httpx.AsyncClient) -> None:
+        async def card() -> dict[str, Any]:
+            rows = (await http.get("/api/settings")).json()["cli_backends"]
+            return next(r for r in rows if r["name"] == "grok-cli")
+
+        before = await card()
+        assert before["installed"] is False and before["can_install"] is True
+        assert before["installer_available"] is True and before["missing_runtime"] is None
+
+        resp = await http.post("/api/cli/grok-cli/install", json={})
+        assert resp.status_code == 200, resp.text
+        started = resp.json()
+        assert started["status"] == "running" and started["provider"] == "grok-cli" and started["method"] == "npm"
+        assert started["installed_now"] is False and started["error"] is None and 0 < started["expires_in"] <= 300
+        path = f"/api/cli/install/{started['session_id']}"
+
+        # One install per provider; the conflict names the running session so the page can follow it.
+        again = await http.post("/api/cli/grok-cli/install", json={})
+        assert again.status_code == 409 and again.json()["session_id"] == started["session_id"]
+
+        get = web_app.cli_installs.get_session
+        await wait_for(lambda: len(get(started["session_id"])["output_lines"]) == 2)
+        live = await http.get(path)
+        assert live.json()["status"] == "running"
+        assert live.json()["output_lines"][0] == "npm http fetch GET 200 https://registry.npmjs.org/@xai-official/grok"
+        assert "LEAK" not in live.text and "\\u001b" not in live.text
+        assert live.json()["output_lines"][1].endswith("secrets in env: []")  # packages may run install scripts
+
+        (sandbox / "go").touch()
+        await wait_for(lambda: get(started["session_id"])["status"] != "running")
+        done = (await http.get(path)).json()
+        assert done["status"] == "succeeded" and done["installed_now"] is True and done["error"] is None
+        assert done["expires_in"] is None
+        # ~/.npm-global/bin is not on PATH, yet the card flips at once and can be logged in to.
+        assert (await card())["installed"] is True
+        guided = (await http.post("/api/cli/grok-cli/login", json={})).json()
+        assert guided["copy_command"] == str(sandbox / ".npm-global/bin/grok")
+
+    with_client(web_app, flow)
+
+
+def test_install_rejects_everything_that_is_not_whitelisted(web_app: WakeMeWebApp, no_spawn: None, fake_cli: Any) -> None:
+    fake_cli("npm")
+    for name in ("bash", "npm", "custom-cli", "deepseek", "claude", "claude-cli;id", "claude-cli%20%26%26%20id", "$(id)",
+                 "@evil%2Fpackage", "..%2Fclaude-cli"):
+        resp = call(web_app, "POST", f"/api/cli/{name}/install", json={"package": "evil", "command": ["id"]})
+        assert resp.status_code in (400, 404), (name, resp.text)
+    for name in ("bash", "custom-cli", "claude-cli;id"):
+        assert call(web_app, "POST", f"/api/cli/{name}/install").status_code == 400
+        with pytest.raises(InstallNotSupportedError):
+            run(CLIInstallManager().start_install(name))
+    assert call(web_app, "GET", "/api/cli/install/nope").status_code == 404
+    assert call(web_app, "POST", "/api/cli/install/nope/cancel").status_code == 404
+    assert call(web_app, "GET", "/api/cli/claude-cli/install").status_code == 405
+
+
+@pytest.mark.parametrize("provider", INSTALLABLE)
+def test_request_body_never_reaches_the_command(web_app: WakeMeWebApp, fake_cli: Any, provider: str,
+                                                monkeypatch: pytest.MonkeyPatch) -> None:
+    for installer in ("npm", "uv"):
+        fake_cli(installer)
+    calls: list[tuple[tuple[str, ...], dict[str, Any]]] = []
+    real_exec = asyncio.create_subprocess_exec
+
+    async def spy(*argv: str, **kwargs: Any) -> Any:
+        calls.append((argv, kwargs))
+        return await real_exec(*argv, **kwargs)
+
+    async def no_shell(*args: Any, **kwargs: Any) -> None:
+        raise AssertionError("a shell was used")
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", spy)
+    monkeypatch.setattr(asyncio, "create_subprocess_shell", no_shell)
+    hostile = {"package": "evil; rm -rf ~", "install_methods": [["sh", ["sh", "-c", "id"]]], "args": ["--prefix", "/"]}
+    assert call(web_app, "POST", f"/api/cli/{provider}/install?package=evil", json=hostile).status_code == 200
+    [(argv, kwargs)] = calls
+    assert argv[1:] == CLI_AUTH_SPECS[provider].install_methods[0][1][1:]
+    assert Path(argv[0]).is_absolute() and "shell" not in kwargs and kwargs["stdin"] == asyncio.subprocess.DEVNULL
+
+
+def test_missing_runtime_is_a_clean_400(web_app: WakeMeWebApp, no_spawn: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cli_auth, "find_spec", lambda name: None)  # no pip either
+    rows = {c["name"]: c for c in call(web_app, "GET", "/api/settings").json()["cli_backends"]}
+    for provider in INSTALLABLE:
+        runtime, url = ("uv", "https://docs.astral.sh/uv/") if provider == "kimi-cli" else ("npm", "https://nodejs.org/")
+        assert (rows[provider]["can_install"], rows[provider]["installer_available"], rows[provider]["missing_runtime"]) \
+            == (True, False, runtime)
+        resp = call(web_app, "POST", f"/api/cli/{provider}/install", json={})
+        assert resp.status_code == 400 and resp.json()["missing_runtime"] == runtime
+        assert url in resp.json()["error"] and resp.json()["hint_url"].startswith(url)
+        with pytest.raises(MissingRuntimeError) as err:
+            run(CLIInstallManager().start_install(provider))
+        assert err.value.missing_runtime == runtime
+    custom = rows["custom-cli"]
+    assert custom["can_install"] is custom["installer_available"] is False and custom["missing_runtime"] is None
+
+
+def test_kimi_prefers_uv_then_pip_but_not_in_a_private_venv(fake_cli: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    spec = CLI_AUTH_SPECS["kimi-cli"]
+
+    def pick() -> Any:
+        return cli_auth._pick_install_method(spec, os.environ)
+
+    monkeypatch.setattr(sys, "prefix", sys.base_prefix)
+    assert pick() == ("pip", list(spec.install_methods[1][1]))
+    monkeypatch.setattr(sys, "prefix", "/some/.venv")  # what the launchers create: pip refuses --user there
+    monkeypatch.setattr(cli_auth.site, "ENABLE_USER_SITE", False)
+    assert pick() is None
+    uv = fake_cli("uv")
+    assert pick() == ("uv", [str(uv), "tool", "install", "kimi-cli"])
+
+
+@posix_only
+@pytest.mark.parametrize(("body", "code", "fix"), [
+    ('print("npm error code E404"); sys.exit(1)', "failed", None),
+    ('print("npm error code EACCES\\nnpm error path /usr/lib/node_modules"); sys.exit(243)', "permission",
+     "npm config set prefix ~/.npm-global"),
+])
+def test_failed_install_explains_itself(fake_cli: Any, body: str, code: str, fix: str | None) -> None:
+    fake_cli("npm", body)
+
+    async def flow() -> dict[str, Any]:
+        manager = CLIInstallManager()
+        sid = (await manager.start_install("codex-cli"))["session_id"]
+        await wait_for(lambda: manager.get_session(sid)["status"] != "running")
+        return manager.get_session(sid)
+
+    data = run(flow())
+    assert data["status"] == "failed" and data["installed_now"] is False
+    assert data["error_code"] == code and data["error"] and data["fix_command"] == fix
+    assert data["output_lines"][0].startswith("npm error code")
+
+
+@posix_only
+def test_installer_success_without_the_binary_is_not_reported_as_installed(fake_cli: Any) -> None:
+    fake_cli("npm", 'print("added 1 package")')
+
+    async def flow() -> dict[str, Any]:
+        manager = CLIInstallManager()
+        sid = (await manager.start_install("codex-cli"))["session_id"]
+        await wait_for(lambda: manager.get_session(sid)["status"] != "running")
+        return manager.get_session(sid)
+
+    data = run(flow())
+    assert data["status"] == "succeeded" and data["installed_now"] is False and data["error_code"] == "not_on_path"
+
+
+@posix_only
+@pytest.mark.parametrize("how", ["cancel", "timeout", "shutdown"])
+def test_stopping_an_install_kills_the_whole_tree(web_app: WakeMeWebApp, fake_cli: Any, how: str) -> None:
+    fake_cli("npm", STUBBORN)
+    manager = web_app.cli_installs
+    assert manager.timeout == 300
+    if how == "timeout":
+        manager.timeout = 1.5
+
+    async def flow(http: httpx.AsyncClient) -> None:
+        sid = (await http.post("/api/cli/qwen-cli/install")).json()["session_id"]
+        line = await wait_for(lambda: next((x for x in manager.get_session(sid)["output_lines"] if "pids" in x), None))
+        pids = [int(p) for p in line.split()[1:]]
+        assert all(alive(p) for p in pids)
+        if how == "cancel":
+            for _ in range(2):  # idempotent
+                resp = await http.post(f"/api/cli/install/{sid}/cancel", json={})
+                assert resp.status_code == 200 and resp.json()["status"] == "cancelled"
+        elif how == "shutdown":
+            messages = [{"type": "lifespan.shutdown"}]
+
+            async def receive() -> dict:
+                return messages.pop(0)
+
+            async def send(message: dict) -> None:
+                pass
+
+            await web_app({"type": "lifespan"}, receive, send)
+        await wait_for(lambda: manager.get_session(sid)["status"] != "running")
+        assert manager.get_session(sid)["status"] == ("timeout" if how == "timeout" else "cancelled")
+        await wait_for(lambda: not any(alive(p) for p in pids))
+        # A stopped install does not block a new attempt.
+        assert (await http.post("/api/cli/qwen-cli/install")).status_code == 200
+
+    with_client(web_app, flow)
+
+
+@posix_only
+def test_simultaneous_installs(fake_cli: Any) -> None:
+    fake_cli("npm", "time.sleep(60)")
+
+    async def flow() -> None:
+        manager = CLIInstallManager()
+        results = await asyncio.gather(*(manager.start_install("claude-cli") for _ in range(5)), return_exceptions=True)
+        assert sum(isinstance(r, dict) for r in results) == 1
+        assert sum(isinstance(r, InstallInProgressError) for r in results) == 4
+        assert (await manager.start_install("codex-cli"))["status"] == "running"  # other providers are independent
+        await manager.shutdown()
+
+    run(flow())
+
+
+def test_install_status_is_local_only(web_app: WakeMeWebApp) -> None:
+    assert call(web_app, "GET", "/api/cli/install/nope", client=("10.0.0.9", 1)).status_code == 403
+    assert call(web_app, "GET", "/api/cli/install/nope", base="http://evil.example").status_code == 403
+
+
+@posix_only
+def test_new_cli_auth_inspection(sandbox: Path, fake_cli: Any, monkeypatch: pytest.MonkeyPatch) -> None:
+    def status(name: str) -> str:
+        return run(inspect_cli_auth(name)).auth_status
+
+    fake_cli("opencode")
+    fake_cli("grok")
+    for name, settings, creds in (
+        ("opencode-cli", ".config/opencode/opencode.json", ".local/share/opencode/auth.json"),
+        ("grok-cli", ".config/grok/config.json", ".grok/auth.json"),
+    ):
+        assert status(name) == "logged_out"
+        for path, expected in ((settings, "unknown"), (creds, "logged_in")):  # settings alone prove nothing
+            (sandbox / path).parent.mkdir(parents=True)
+            (sandbox / path).write_text("{}")
+            assert status(name) == expected
+        (sandbox / creds).unlink()
+    monkeypatch.setenv("XAI_API_KEY", "x")
+    assert status("grok-cli") == "logged_in" and status("opencode-cli") == "unknown"
+
+
 # ======================================================================= POST /api/settings/test-brain
 def test_brain_heuristic_is_instant(web_app: WakeMeWebApp) -> None:
     for body in ({}, {"provider": "heuristic"}):
@@ -782,16 +1072,19 @@ def test_settings_ui_is_wired_and_bilingual() -> None:
     assert 'id="settings-btn"' in header and 'data-i18n="settings.button"' in header
     assert 'id="setup-banner" hidden' in page and 'id="settings-dialog"' in page
     assert re.findall(r'role="tab" id="tab-(\w+)"', page) == ["cli", "api", "channels"]
-    for endpoint in ("/api/settings", "/api/settings/test-brain", "/api/settings/test-channel", "/api/cli/login/", "/cancel", "/code"):
+    for endpoint in ("/api/settings", "/api/settings/test-brain", "/api/settings/test-channel", "/api/cli/login/", "/cancel", "/code",
+                     "/api/cli/install/", "/install`"):
         assert endpoint in page, endpoint
     strings = json.loads(re.search(r'id="i18n-dict">(.*?)</script>', page, re.S).group(1))
     assert strings["en"]["settings.button"] == "⚙ Settings" and strings["zh"]["settings.button"] == "⚙ 设置"
-    for prefix in ("settings.", "auth.", "chan.", "field.", "login.", "signin."):
+    for prefix in ("settings.", "auth.", "chan.", "field.", "login.", "signin.", "install."):
         keys = [k for k in strings["en"] if k.startswith(prefix)]
         assert keys and all(re.search(r"[一-鿿]", strings["zh"][k]) for k in keys), prefix
     # Keys looked up dynamically exist for every value the API can send.
     for key in ("auth.logged_in", "auth.logged_out", "auth.unknown", "login.running", "login.succeeded",
                 "login.failed", "login.cancelled", "login.timeout", "login.guided",
+                "install.running", "install.succeeded", "install.failed", "install.cancelled", "install.timeout",
+                "install.permission", "install.not_on_path",
                 *(f"chan.{c}" for c in ("feishu", "dingtalk", "telegram", "slack", "discord", "webhook", "markdown"))):
         assert key in strings["en"], key
 

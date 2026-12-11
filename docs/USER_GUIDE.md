@@ -101,11 +101,12 @@ Watch WakeMe run a complete 3-step simulation right in front of you:
 Click **`⚙ Settings`** at the top-right to open the Visual Settings Center:
 
 - **Option A — Zero-API-Key Local AI CLIs** (tab **`💻 Local AI CLIs`**):
-  Reuse your existing subscription for **Claude Code, Codex CLI, Gemini CLI, Qwen Code, Kimi CLI, iFlow CLI, CodeBuddy CLI**, or any **Custom CLI**:
+  Reuse your existing subscription for **Claude Code, Codex CLI, Gemini CLI, Qwen Code, Kimi CLI, iFlow CLI, CodeBuddy CLI, OpenCode, Grok CLI**, or any **Custom CLI** (10 in total):
+  - **Not installed yet?** Click **`Install`** on its card. WakeMe runs the official install command for you and shows live progress (**`Cancel`** stops it); when it finishes, the card flips to **`Installed ✔`**. Most CLIs need [Node.js](https://nodejs.org/) first — the card tells you if it is missing.
   - For **Claude Code / Codex / Kimi CLI**: click **`Log In`** → WakeMe displays the official OAuth URL and one-time device code right in the modal (plus an optional callback code paste box) → finish login in your browser → status flips to **`Logged in ✔`** → click **`Use This Brain`** and **`Test`**!
-  - For **Gemini / Qwen Code / iFlow / CodeBuddy**: follow the built-in copyable login steps on the card, then click **`Use This Brain`**.
+  - For **Gemini / Qwen Code / iFlow / CodeBuddy / OpenCode / Grok**: follow the built-in copyable login steps on the card, then click **`Use This Brain`**.
 - **Option B — LLM API Keys** (tab **`🌐 LLM API Keys`**):
-  Pick any of the **10 presets** (`OpenAI`, `Anthropic`, `DeepSeek`, `Qwen / DashScope`, `Kimi / Moonshot`, `GLM / Zhipu`, `MiniMax`, `Doubao / Ark`, `SiliconFlow`, `Ollama`) → paste your key → click **`Save & Activate`** (hot-reloads immediately with `0600` file permissions) → click **`Test Brain`**.
+  Pick any of the **14 presets** (`OpenAI`, `Anthropic`, `xAI Grok`, `Google Gemini`, `OpenRouter`, `Groq`, `DeepSeek`, `Qwen / DashScope`, `Kimi / Moonshot`, `GLM / Zhipu`, `MiniMax`, `Doubao / Ark`, `SiliconFlow`, `Ollama`) → paste your key → click **`Save & Activate`** (hot-reloads immediately with `0600` file permissions) → click **`Test Brain`**.
 - **Option C — Keep Offline Heuristic Mode**:
   No key or CLI needed! WakeMe still blocks noise at L1 and detects price cuts, major releases, CVEs, and keyword hits deterministically at 0 tokens.
 
@@ -148,7 +149,7 @@ wakeme                         # Friendly welcome card & live status
 wakeme init                    # 30-second interactive terminal setup wizard
 wakeme demo                    # 3-second offline terminal funnel demo
 wakeme ui --open               # Start Web Dashboard & auto-open browser
-wakeme providers               # Inspect all 10 API presets & 8 local CLIs
+wakeme providers               # Inspect all 14 API presets & 10 local CLIs
 wakeme templates               # Browse 5 curated starter templates
 wakeme add --template hn-ai    # Create a watch from a template
 wakeme list                    # List all watches
@@ -222,4 +223,18 @@ Everything stays 100% local in **`~/.wakeme/`** (override with `WAKEME_HOME`):
 - `~/.wakeme/briefings/` — Daily Markdown intel digests
 
 Delete `~/.wakeme/` at any time for a clean slate.
+</details>
+
+<details>
+<summary><b>Q6: One-click Install failed — what now?</b></summary>
+
+- **"Node.js is needed first"**: install the LTS version from https://nodejs.org/, restart WakeMe, click **Install** again. (Kimi CLI uses [`uv`](https://docs.astral.sh/uv/getting-started/installation/) instead.)
+- **"npm may not write to its global folder"** (common when Node.js came from a Linux package manager): run `npm config set prefix ~/.npm-global` once, then click **Install** again. No `sudo` needed — WakeMe finds CLIs in that folder by itself.
+- **Anything else**: the log on the card shows npm's own message, e.g. a network error or a Node.js version that is too old.
+</details>
+
+<details>
+<summary><b>Q7: "Test Brain" says the model does not exist?</b></summary>
+
+Providers retire models regularly. Type a current model name from the provider's website into **Model (optional)** and click **Save & Activate** (or set `WAKEME_LLM_MODEL`).
 </details>

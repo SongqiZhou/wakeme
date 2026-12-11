@@ -31,7 +31,7 @@ wakeme --provider claude-cli run
 wakeme --provider qwen-cli run
 wakeme --provider deepseek run
 
-# Inspect intel briefings, KPIs, or launch the bilingual Dark Radar Web UI
+# Inspect intel briefings, KPIs, or launch the bilingual Radar Web UI
 wakeme alerts --limit 10
 wakeme status
 wakeme ui

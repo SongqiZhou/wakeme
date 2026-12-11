@@ -33,8 +33,8 @@
 
 - **没实质变化 = 0 Token 消耗**：L1 结构化 Diff 门控自动剥离页脚/导航/广告、动态时间戳、相对时间、CSRF 随机串和空白排版抖动；页面无实质变化直接静默跳过，**一分钱大模型费用都不花**。
 - **懂你意图的语义情报官**：只有发生真正变化时，才唤醒 L2 大模型结合你的自然语言盯梢目标进行研判，直接输出结构化简报：**紧急度 · 核心摘要 · 为什么重要 · 建议行动 · 原文证据**。
-- **零 API Key 也能开箱即用**：不仅内置离线启发式引擎，更支持**直接复用本机已登录的 AI CLI 订阅**（Claude Code / Codex / Gemini / 通义 Qwen Code / Kimi / iFlow / CodeBuddy），以及国内外 10 大模型一键环境变量接入。
-- **为 Agent 时代而生**：自带支持 **EN / 中文一键切换**的暗黑雷达 **Web 监控大屏**（`wakeme ui`）和**零依赖 stdio MCP Server**（`wakeme mcp`），一行配置接入 Claude Code、Codex、Antigravity、Cursor 或 OpenClaw。
+- **零 API Key 也能开箱即用**：不仅内置离线启发式引擎，更支持**直接复用本机已登录的 AI CLI 订阅**（Claude Code / Codex / Gemini / 通义 Qwen Code / Kimi / iFlow / CodeBuddy / OpenCode / Grok），以及国内外 **14 个 API 预设**一键环境变量接入。
+- **为 Agent 时代而生**：自带支持 **EN / 中文一键切换**的雷达 **Web 监控大屏**（`wakeme ui`）和**零依赖 stdio MCP Server**（`wakeme mcp`），一行配置接入 Claude Code、Codex、Antigravity、Cursor 或 OpenClaw。
 
 ---
 
@@ -82,7 +82,7 @@ wakeme init     # 3 个问题 · 每一步直接回车即可采用推荐默认�
 
 `wakeme init` 会依次带你完成：
 
-1. **🧠 选大脑**：自动检测你已登录的**零 API Key 本地 AI CLI**（Claude Code、Codex、Gemini、通义 Qwen Code、Kimi、心流 iFlow、腾讯 CodeBuddy）以及环境变量里已有的 API Key；也可以选 DeepSeek / 通义千问 / Kimi / 智谱 GLM / OpenAI / Anthropic（粘贴 Key，输入不回显）、本地 Ollama，或离线启发式判官。
+1. **🧠 选大脑**：自动检测你已登录的**零 API Key 本地 AI CLI**（Claude Code、Codex、Gemini、通义 Qwen Code、Kimi、心流 iFlow、腾讯 CodeBuddy、OpenCode、Grok）以及环境变量里已有的 API Key；也可以选任意 API 预设：DeepSeek / 通义千问 / Kimi / 智谱 GLM / OpenAI / Anthropic / Grok / Gemini……（粘贴 Key，输入不回显）、本地 Ollama，或离线启发式判官。
 2. **📣 选叫醒方式**：终端 + 每日 Markdown 简报，或追加飞书 / 钉钉 / Telegram / Slack / Discord。
 3. **🌱 种一个入门监控**（可选）：`hn-ai` 或 `github-releases`。
 
@@ -128,14 +128,14 @@ wakeme add "盯紧 https://example.com/pricing 只要降价或推出新套餐就
 
 忘了写 URL？WakeMe 会直接告诉你该补什么，而不是甩给你一屏报错堆栈。
 
-### 4. 单次巡检 / 7×24 守护 / 打开暗黑雷达大屏
+### 4. 单次巡检 / 7×24 守护 / 打开雷达 Web 大屏
 
 ```bash
 wakeme run                 # 立即巡检一次
 wakeme daemon              # 启动 7×24 小时后台自动盯梢
 wakeme alerts              # 查看历史情报简报
 wakeme status              # 查看巡检统计与 L1 省下的 Token 数
-wakeme ui                  # 启动暗黑雷达 Web 控制台 http://127.0.0.1:8765
+wakeme ui                  # 启动雷达 Web 控制台 http://127.0.0.1:8765
 ```
 
 也可以一键导入预置盯梢模板 [`examples/watches.example.yaml`](examples/watches.example.yaml)：
@@ -152,16 +152,16 @@ wakeme import examples/watches.example.yaml
 - **快速开始模板标签**：位于「部署新监控」下方，点一下就按当前界面语言填好描述和 URL。
 - **🧠 大脑状态胶囊**：显示当前大脑（`Heuristic` / `Claude CLI` / `DeepSeek`……），点开即可看到本机检测到的所有 CLI 与 API 预设，并附可一键复制的切换命令；只展示可用状态，绝不返回任何密钥。
 - **⚙ 设置中心**：全程无需终端。改动保存到 `~/.wakeme/config.yaml`（权限 `600`，旧版本保留为 `.bak`）并立即生效，无需重启：
-  - **💻 本地免 Key CLI**：一眼看清 8 个 CLI 是否已安装、已登录。Claude Code、Codex、Kimi 可直接在页面内登录（官方登录链接 + 设备码）；Gemini、Qwen Code、iFlow、CodeBuddy 提供分步指引。
-  - **🌐 大模型 API 配置**：10 家预设任选，粘贴 Key、选模型、**测试连通**、**保存并生效**。
+  - **💻 本地免 Key CLI**：一眼看清 10 个 CLI 是否已安装、已登录。没装？点 **一键安装** 即可，实时显示进度，全程无需终端（基于 npm 的 CLI 需先装 [Node.js](https://nodejs.org/)）。Claude Code、Codex、Kimi 可直接在页面内登录（官方登录链接 + 设备码）；Gemini、Qwen Code、iFlow、CodeBuddy、OpenCode、Grok 提供分步指引。
+  - **🌐 大模型 API 配置**：14 家预设任选，粘贴 Key、选模型、**测试连通**、**保存并生效**。
   - **🔔 叫醒渠道**：飞书、钉钉、Telegram、Slack、Discord、通用 Webhook、Markdown，均可一键**发送测试**。新建的监控会自动使用已配置的渠道，已有监控保持原样。
-- **EN | 中文** 一键切换（按浏览器记忆）；所有接口数据都以纯文本渲染，不拼接 HTML。
+- **EN | 中文**、**浅色 / 深色主题** 一键切换（默认浅色，按浏览器记忆）；所有接口数据都以纯文本渲染，不拼接 HTML。
 
 ---
 
 ## 配置模型（自带 Key / 本地模型）与通知渠道
 
-**一个环境变量即可接入一家模型**（Base URL 与默认模型自动补全），也可以**零 API Key** 直接复用你已登录的本地 AI CLI（Claude Code、Codex、Gemini CLI、通义 Qwen Code、Kimi CLI、心流 iFlow、腾讯 CodeBuddy）。国内模型全部内置预设：**DeepSeek、通义千问、Kimi、智谱 GLM、MiniMax、豆包、硅基流动**。不想记这些？运行 `wakeme init` 按向导选择即可：
+**14 个 API 预设 + 10 个本地 AI CLI。** **一个环境变量即可接入一家模型**（Base URL 与默认模型自动补全），也可以**零 API Key** 直接复用你已登录的本地 AI CLI（Claude Code、Codex、Gemini CLI、通义 Qwen Code、Kimi CLI、心流 iFlow、腾讯 CodeBuddy、OpenCode、Grok CLI）。国内模型全部内置预设：**DeepSeek、通义千问、Kimi、智谱 GLM、MiniMax、豆包、硅基流动**；海外另有 **OpenAI、Anthropic、xAI Grok、Google Gemini、OpenRouter、Groq**。不想记这些？运行 `wakeme init` 按向导选择即可：
 
 ```bash
 wakeme providers                           # 一览当前大脑、全部预设、本机已安装的 AI CLI
@@ -174,10 +174,14 @@ export MINIMAX_API_KEY="..."               # MiniMax → MiniMax-Text-01
 export ARK_API_KEY="..."                   # 豆包 · 火山方舟 → doubao-1-5-pro-32k
 export SILICONFLOW_API_KEY="sk-..."        # 硅基流动 → Qwen/Qwen2.5-72B-Instruct
 export OPENAI_API_KEY="sk-..."             # 或 OpenAI / ANTHROPIC_API_KEY（Claude）
+export XAI_API_KEY="xai-..."               # xAI Grok → grok-3-mini（也可用 GROK_API_KEY）
+export GEMINI_API_KEY="..."                # Google Gemini → gemini-2.5-flash（也可用 GOOGLE_API_KEY）
+export OPENROUTER_API_KEY="sk-or-..."      # OpenRouter → anthropic/claude-sonnet-4
+export GROQ_API_KEY="gsk_..."              # Groq → llama-3.3-70b-versatile
 export WAKEME_LLM_MODEL="..."              # 可选：覆盖当前提供方的模型
 
 # 零 API Key：一个参数切换大脑（子进程调用 + 超时保护，不经过 shell）
-wakeme --provider qwen-cli run             # 也支持 claude-cli / codex-cli / kimi-cli / iflow-cli / codebuddy-cli / gemini-cli
+wakeme --provider qwen-cli run             # 也支持 claude-cli / codex-cli / kimi-cli / iflow-cli / codebuddy-cli / gemini-cli / opencode-cli / grok-cli
 wakeme --provider ollama run               # 本地 Ollama，无需 Key
 ```
 
@@ -227,8 +231,9 @@ export DISCORD_WEBHOOK_URL="https://discord.com/api/webhooks/..."
 - **凭证自动脱敏**：API Key、Webhook 密钥与自定义请求头在配置输出与 Web API 中均自动遮蔽，绝不泄露。
 - **配置文件私有**：`wakeme init` 生成的 `~/.wakeme/config.yaml` 从写入第一个字节起就是 `600` 权限。
 - **本地跨源写拦截**：Web 控制台拒绝所有非本机同源的写入请求（返回 `403`），防止浏览外部网页时被恶意跨站操控本地任务。
-- **设置仅限本机**：设置与 CLI 登录接口决定了 WakeMe 会运行哪个程序，因此只响应本机访问，并拒绝公网域名（防 DNS 重绑定）。若部署在你自己的鉴权代理之后，可设置 `WAKEME_UI_TRUST_REMOTE=1`。
+- **设置仅限本机**：设置、CLI 登录与 CLI 安装接口决定了 WakeMe 会运行哪个程序，因此只响应本机访问，并拒绝公网域名（防 DNS 重绑定）。若部署在你自己的鉴权代理之后，可设置 `WAKEME_UI_TRUST_REMOTE=1`。
 - **密钥只写不读**：已保存的 Key、Token 与 Webhook 在界面中始终打码；登录只会执行固定的官方命令，其输出会自动抹除令牌。
+- **安装白名单**：「一键安装」只会提交 CLI 的名称，WakeMe 执行的是内置写死的官方安装命令（不经过 shell，最长 5 分钟），并且不会把你的 API Key 与 Webhook 密钥传给安装程序。
 - **抓取安全护栏**：内置超时控制与 2 MB 流式响应体硬上限，避免异常大文件拖垮进程。
 
 ---

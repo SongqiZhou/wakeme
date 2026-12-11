@@ -14,12 +14,12 @@ default_interval_seconds: 3600
 default_channels: [console, markdown]
 
 # ---------------------------------------------------------------------------
-# LLM brain — pick ONE block below (uncomment it). With no key at all, WakeMe
+# LLM brain — 14 API presets + 10 local AI CLIs: pick ONE block below (uncomment it). With no key at all, WakeMe
 # still works: the offline heuristic judge kicks in (0 tokens).
 #
 # provider: auto (default) → first configured key wins:
 #   OpenAI → Anthropic → DeepSeek → Qwen → Kimi → GLM → MiniMax → Doubao → SiliconFlow
-#   → a custom *local* base_url. Local AI CLIs are never auto-spawned unless
+#   → Grok → Gemini → OpenRouter → Groq → a custom *local* base_url. Local AI CLIs are never auto-spawned unless
 #   allow_cli_auto: true (or WAKEME_CLI_AUTO=1).
 # One-flag switch: `wakeme --provider deepseek run`, `wakeme --provider claude-cli run`
 # Universal model override: WAKEME_LLM_MODEL=…  ·  preset URL override: provider_base_url
@@ -52,15 +52,35 @@ llm:
   # provider: doubao       # ark_api_key / ARK_API_KEY  (model = your Ark model or endpoint id)
   # provider: siliconflow  # siliconflow_api_key / SILICONFLOW_API_KEY
 
+  # --- xAI Grok (env: XAI_API_KEY or GROK_API_KEY)
+  # provider: grok
+  # xai_api_key: xai-...
+  # model: grok-4.3                       # optional, default grok-3-mini
+
+  # --- Google Gemini (env: GEMINI_API_KEY or GOOGLE_API_KEY) — for the Gemini CLI use `gemini-cli`
+  # provider: gemini
+  # gemini_api_key: ...
+  # model: gemini-3.5-flash-lite          # optional, default gemini-2.5-flash
+
+  # --- OpenRouter (env: OPENROUTER_API_KEY)
+  # provider: openrouter
+  # openrouter_api_key: sk-or-...
+  # model: anthropic/claude-sonnet-4.5    # optional, default anthropic/claude-sonnet-4
+
+  # --- Groq (env: GROQ_API_KEY)
+  # provider: groq
+  # groq_api_key: gsk_...
+  # model: openai/gpt-oss-120b            # optional, default llama-3.3-70b-versatile
+
   # --- Ollama (fully local, no key): `ollama pull qwen2.5:7b`
   # provider: ollama
   # model: qwen2.5:7b
   # provider_base_url: http://gpu-box.lan:11434/v1  # optional, default http://localhost:11434/v1
 
-  # --- OpenAI or any custom OpenAI-compatible server (vLLM, LM Studio, OpenRouter, …)
+  # --- OpenAI or any custom OpenAI-compatible server (vLLM, LM Studio, …)
   # provider: openai
   # api_key: sk-...                       # env: OPENAI_API_KEY
-  # base_url: https://openrouter.ai/api/v1
+  # base_url: https://llm.example.com/v1
   # model: gpt-4o-mini
 
   # --- Anthropic Claude API (env: ANTHROPIC_API_KEY)
@@ -68,6 +88,7 @@ llm:
   # anthropic_model: claude-opus-5-5
 
   # ===== Zero-API-key local AI CLIs — reuse the subscription you're already logged in to =====
+  # Not installed yet? `wakeme ui` → ⚙ Settings → Local AI CLIs → Install.
   # Run via subprocess (argv list, never a shell) in an empty scratch dir, with a hard timeout.
 
   # --- Claude Code: `claude -p --output-format text` (prompt via stdin)
@@ -81,6 +102,12 @@ llm:
 
   # --- Kimi CLI 月之暗面: `kimi --print -p "<prompt>"`
   # provider: kimi-cli
+
+  # --- OpenCode (open-source): `opencode run "<prompt>"`
+  # provider: opencode-cli
+
+  # --- Grok CLI (xAI): `grok -p "<prompt>"`
+  # provider: grok-cli
 
   # --- Also: gemini-cli, iflow-cli (心流), codebuddy-cli (腾讯 CodeBuddy)
 
