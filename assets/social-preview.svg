@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <title>WakeMe — GitHub Social Preview</title>
+  <desc>Tell it what to watch in plain English. WakeMe prowls the web 24/7 and only wakes you up when something actually matters.</desc>
+  <defs>
+    <linearGradient id="canvas" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0" stop-color="#070B14"/>
+      <stop offset="1" stop-color="#0D1526"/>
+    </linearGradient>
+    <radialGradient id="radar-glow">
+      <stop offset="0" stop-color="#10B981" stop-opacity=".22"/>
+      <stop offset=".58" stop-color="#06B6D4" stop-opacity=".09"/>
+      <stop offset="1" stop-color="#06B6D4" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="ping-glow">
+      <stop offset="0" stop-color="#FCD34D" stop-opacity=".46"/>
+      <stop offset=".38" stop-color="#F59E0B" stop-opacity=".20"/>
+      <stop offset="1" stop-color="#F59E0B" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sweep" gradientUnits="userSpaceOnUse" x1="201" y1="101" x2="266" y2="170">
+      <stop offset="0" stop-color="#10B981" stop-opacity=".02"/>
+      <stop offset="1" stop-color="#06B6D4" stop-opacity=".36"/>
+    </linearGradient>
+    <linearGradient id="bell" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0" stop-color="#A7F3D0"/>
+      <stop offset=".45" stop-color="#34D399"/>
+      <stop offset="1" stop-color="#0891B2"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0%" y1="0%" x2="100%" y2="40%">
+      <stop offset="0" stop-color="#10B981" stop-opacity=".68"/>
+      <stop offset="1" stop-color="#06B6D4" stop-opacity=".24"/>
+    </linearGradient>
+    <linearGradient id="glass" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0" stop-color="#1C2D40" stop-opacity=".84"/>
+      <stop offset="1" stop-color="#101929" stop-opacity=".95"/>
+    </linearGradient>
+    <linearGradient id="alert" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0" stop-color="#1B2A37"/>
+      <stop offset=".58" stop-color="#161F2E"/>
+      <stop offset="1" stop-color="#121B2B"/>
+    </linearGradient>
+    <linearGradient id="amber-edge">
+      <stop offset="0" stop-color="#F59E0B" stop-opacity=".17"/>
+      <stop offset=".45" stop-color="#FCD34D" stop-opacity=".78"/>
+      <stop offset="1" stop-color="#F59E0B" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Canvas & subtle grid -->
+  <rect width="1280" height="640" fill="url(#canvas)"/>
+  <ellipse cx="245" cy="272" rx="310" ry="260" fill="url(#radar-glow)"/>
+  <ellipse cx="1010" cy="360" rx="260" ry="180" fill="url(#radar-glow)" opacity=".28"/>
+  <path d="M64 0V640 M128 0V640 M192 0V640 M256 0V640 M320 0V640 M384 0V640 M448 0V640 M512 0V640 M576 0V640 M640 0V640 M704 0V640 M768 0V640 M832 0V640 M896 0V640 M960 0V640 M1024 0V640 M1088 0V640 M1152 0V640 M1216 0V640 M0 64H1280 M0 128H1280 M0 192H1280 M0 256H1280 M0 320H1280 M0 384H1280 M0 448H1280 M0 512H1280 M0 576H1280"
+        fill="none" stroke="#7BA4B8" stroke-opacity=".075"/>
+  <rect x=".5" y=".5" width="1279" height="639" fill="none" stroke="#2B3A50"/>
+  <path d="M64 48H1216" stroke="#829BAC" stroke-opacity=".16"/>
+  <path d="M64 48H176 M1104 48H1216" stroke="url(#rim)" stroke-width="2"/>
+  <path d="M64 592H1216" stroke="#829BAC" stroke-opacity=".12"/>
+
+  <!-- Left Hero Emblem (scaled 1.26x centered at x=242, y=276) -->
+  <g transform="translate(242, 276) scale(1.26) translate(-190, -205)">
+    <g fill="none">
+      <circle cx="190" cy="205" r="125" stroke="#0B202A" stroke-width="8"/>
+      <circle cx="190" cy="205" r="124" fill="#091821" fill-opacity=".72" stroke="url(#rim)"/>
+      <circle cx="190" cy="205" r="106" stroke="#3C908B" stroke-opacity=".48"/>
+      <circle cx="190" cy="205" r="82" stroke="#3C908B" stroke-opacity=".40"/>
+      <circle cx="190" cy="205" r="58" stroke="#3C908B" stroke-opacity=".37"/>
+      <circle cx="190" cy="205" r="33" stroke="#3C908B" stroke-opacity=".27"/>
+      <path d="M190 82V328 M67 205H313 M103 118L277 292 M103 292L277 118"
+            stroke="#51ADAB" stroke-opacity=".18"/>
+      <path d="M190 77V88 M190 322V333 M62 205H73 M307 205H318"
+            stroke="#6EE7B7" stroke-opacity=".68" stroke-width="1.6"/>
+      <path d="M103 118L111 126 M277 118L269 126 M103 292L111 284 M277 292L269 284"
+            stroke="#6EE7B7" stroke-opacity=".40"/>
+      <path d="M190 205L207 84A122 122 0 0 1 292 138Z" fill="url(#sweep)"/>
+      <path d="M190 205L292 138" stroke="#59DDEA" stroke-opacity=".76" stroke-width="1.3"/>
+      <path d="M105 119A121 121 0 0 1 152 89 M228 320A121 121 0 0 0 277 290"
+            stroke="#6EE7B7" stroke-opacity=".59" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="104" cy="205" r="2" fill="#6EE7B7" fill-opacity=".66"/>
+      <circle cx="190" cy="288" r="2" fill="#6EE7B7" fill-opacity=".53"/>
+      <circle cx="292" cy="138" r="2" fill="#B5F5F8"/>
+    </g>
+
+    <path d="M190 148L197 157 211 162 222 173 228 188 228 213 239 231 239 237 141 237 141 231 152 213 152 188 158 173 169 162 183 157Z"
+          fill="#08141E" stroke="#08141E" stroke-width="10" stroke-linejoin="round"/>
+    <path d="M190 148L197 157 211 162 222 173 228 188 228 213 239 231 239 237 141 237 141 231 152 213 152 188 158 173 169 162 183 157Z"
+          fill="url(#bell)" stroke="#B1F6E0" stroke-width="1.2" stroke-linejoin="round"/>
+    <path d="M190 159L208 166 219 177 224 189V214L233 231H190Z" fill="#087E99" opacity=".27"/>
+    <path d="M152 213L141 232H239L228 213 218 223H162Z" fill="#063F54" opacity=".26"/>
+    <path d="M159 207V190L164 177 173 169 182 166 M152 231H228"
+          fill="none" stroke="#E0FFF4" stroke-opacity=".68" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M178 244H202L198 251 193 254H187L182 251Z" fill="#72E4CF" stroke="#AEF8E8"/>
+
+    <circle cx="247" cy="155" r="45" fill="url(#ping-glow)"/>
+    <circle cx="247" cy="155" r="11.5" fill="#201D1C" stroke="#F59E0B" stroke-opacity=".8"/>
+    <circle cx="247" cy="155" r="5" fill="#FCD34D"/>
+    <circle cx="247" cy="155" r="2" fill="#FFF6D5"/>
+    <path d="M246 136A19 19 0 0 1 266 156 M246 127A28 28 0 0 1 275 156"
+          fill="none" stroke="#FCD34D" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M246 119A36 36 0 0 1 283 156" fill="none" stroke="#F59E0B" stroke-opacity=".42" stroke-linecap="round"/>
+  </g>
+
+  <!-- Right Copy Column -->
+  <g>
+    <rect x="462" y="102" width="332" height="32" rx="16" fill="#0F262A" stroke="#2D6A64"/>
+    <circle cx="482" cy="118" r="4" fill="#34D399"/>
+    <text x="496" y="122.5" fill="#A7F3D0" font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="700" letter-spacing=".8">OPEN SOURCE · LOCAL-FIRST AGENT</text>
+
+    <text x="458" y="226" fill="#F8FAFC" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="94" font-weight="700" letter-spacing="3">WAKEME</text>
+    <text x="462" y="278" fill="#E8F5F5" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="28" font-weight="700">Tell it what to watch in plain English.</text>
+    <text x="462" y="316" fill="#A8BCCB" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="17">Prowls the web 24/7 — only wakes you up when something actually matters.</text>
+
+    <!-- Compact Live Alert Strip -->
+    <rect x="462" y="352" width="754" height="92" rx="16" fill="url(#alert)" stroke="#384C5E"/>
+    <path d="M486 352H720" stroke="url(#amber-edge)" stroke-width="1.6"/>
+    <circle cx="496" cy="398" r="20" fill="url(#ping-glow)"/>
+    <circle cx="496" cy="398" r="8" fill="none" stroke="#F59E0B" stroke-opacity=".65"/>
+    <circle cx="496" cy="398" r="3.8" fill="#FCD34D"/>
+    <text x="522" y="387" fill="#FCD34D" font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="700" letter-spacing="1">HIGH · WAKE-UP SIGNAL</text>
+    <text x="522" y="420" fill="#F8FAFC" font-family="DejaVu Sans, Arial, Helvetica, sans-serif" font-size="20" font-weight="700">Competitor Pro Plan Cut 50% ($99 -&gt; $49)</text>
+    <rect x="1054" y="378" width="138" height="40" rx="12" fill="#0F2D29" stroke="#2D7568"/>
+    <text x="1123" y="403" text-anchor="middle" fill="#6EE7B7" font-family="DejaVu Sans Mono, monospace" font-size="13.5" font-weight="700">0 Noise</text>
+  </g>
+
+  <!-- Bottom 4 Feature Pills -->
+  <g fill="url(#glass)" stroke="#355063">
+    <rect x="64" y="498" width="272" height="50" rx="25"/>
+    <rect x="354" y="498" width="278" height="50" rx="25"/>
+    <rect x="650" y="498" width="278" height="50" rx="25"/>
+    <rect x="946" y="498" width="270" height="50" rx="25"/>
+  </g>
+  <g fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M88 517H106 M91 523H103 M95 529H99" stroke="#6EE7B7"/>
+    <path d="M380 517L385 523 380 529 M389 529H397" stroke="#67E8F9"/>
+    <rect x="674" y="516" width="18" height="14" rx="3" stroke="#6EE7B7"/>
+    <path d="M675 521H691 M679 526H687" stroke="#6EE7B7"/>
+    <path d="M972 522V528L979 532 986 528V522L979 518Z M979 518V514 M986 522L990 520 M972 522L968 520" stroke="#67E8F9"/>
+  </g>
+  <g font-family="DejaVu Sans Mono, monospace" font-weight="700" font-size="13" fill="#DEF1F2">
+    <text x="118" y="528">0-Token L1 Diff Gate</text>
+    <text x="408" y="528">10 Zero-Key AI CLIs</text>
+    <text x="704" y="528">14 LLM APIs &amp; Chat</text>
+    <text x="1002" y="528">MCP &amp; mcpfs Ready</text>
+  </g>
+</svg>
